@@ -6,6 +6,8 @@ import os
 import re
 from pathlib import Path
 
+from .images import MAX_IMAGE_BYTES
+
 
 class DatasetError(ValueError):
     pass
@@ -23,7 +25,7 @@ def _hash(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_dataset(path: Path, root: Path, max_bytes: int = 25 * 1024 * 1024) -> list[dict]:
+def load_dataset(path: Path, root: Path, max_bytes: int = MAX_IMAGE_BYTES) -> list[dict]:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -87,11 +89,14 @@ def load_dataset(path: Path, root: Path, max_bytes: int = 25 * 1024 * 1024) -> l
 
 
 def validate_image(path: Path) -> None:
+    from .images import ImageError, validate_bgr
+
     try:
         import cv2
     except ImportError as exc:
         raise DatasetError("evaluation OpenCV dependency is not installed") from exc
-    image = cv2.imread(os.fspath(path), cv2.IMREAD_COLOR)
-    if image is None or image.size == 0:
-        raise DatasetError(f"invalid or corrupt image: {path.name}")
+    try:
+        validate_bgr(cv2.imread(os.fspath(path), cv2.IMREAD_COLOR))
+    except (cv2.error, ImageError):
+        raise DatasetError("invalid, corrupt or oversized image") from None
 

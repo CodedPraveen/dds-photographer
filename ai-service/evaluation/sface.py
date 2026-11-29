@@ -7,9 +7,13 @@ import time
 from pathlib import Path
 from typing import Callable
 
+import numpy as np
+
 from .artifacts import Artifact, ArtifactError, verify_artifact
 from .dataset import DatasetError, load_dataset
+from .images import ImageError, validate_bgr
 from .metrics import classification_metrics
+from .yunet import YuNetError, validate_face_rows
 
 
 class SFaceBlocked(ArtifactError):
@@ -21,6 +25,7 @@ class SFaceError(ValueError):
 
 
 _PSEUDONYMOUS_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+EMBEDDING_DIMENSION = 128
 
 
 def require_sface_approval(artifact: Artifact) -> None:
@@ -28,30 +33,42 @@ def require_sface_approval(artifact: Artifact) -> None:
         raise SFaceBlocked(f"SFace is blocked: {artifact.approval}")
 
 
-def _as_detection(detection):
+def _single_face(output) -> np.ndarray:
     try:
-        import numpy as np
-        value = np.asarray(detection, dtype=np.float32)
-    except (ImportError, TypeError, ValueError) as exc:
-        raise SFaceError("invalid face detection") from exc
-    if value.ndim == 2 and value.shape[0] == 1:
-        value = value[0]
-    if value.ndim != 1 or value.size < 15 or not np.isfinite(value).all():
-        raise SFaceError("face detection must contain 15 finite values")
-    if value[2] <= 0 or value[3] <= 0:
-        raise SFaceError("face detection dimensions must be positive")
-    return value.reshape(1, -1)
-
-
-def _validate_detector_output(output):
-    try:
-        import numpy as np
-        value = np.asarray(output, dtype=np.float32)
-    except (ImportError, TypeError, ValueError):
-        raise SFaceError("invalid face detector output") from None
-    if value.ndim != 2 or value.shape[0] != 1:
+        rows = validate_face_rows(output)
+    except YuNetError:
+        raise SFaceError("invalid face detection") from None
+    if rows is None or len(rows) != 1:
         raise SFaceError("SFace evaluation requires exactly one face detection")
-    return _as_detection(value[0])
+    return rows
+
+
+def _alignment_face(detection) -> np.ndarray:
+    try:
+        row = np.asarray(detection)
+    except (TypeError, ValueError, OverflowError):
+        raise SFaceError("invalid face detection") from None
+    face = _single_face(row[np.newaxis, :] if row.ndim == 1 else row)
+    landmarks = face[0, 4:14].reshape(5, 2).astype(np.float64)
+    if len(np.unique(landmarks, axis=0)) != 5 or np.linalg.matrix_rank(landmarks - landmarks[0]) != 2:
+        raise SFaceError("invalid face landmarks for alignment")
+    return face
+
+
+def _finite_vector(value, dtype) -> np.ndarray:
+    try:
+        vector = np.asarray(value)
+        if vector.ndim == 2 and vector.shape[0] == 1:
+            vector = vector[0]
+        if vector.ndim != 1 or not vector.size or vector.dtype.kind not in "fiu":
+            raise ValueError
+        with np.errstate(over="ignore", invalid="ignore"):
+            vector = vector.astype(dtype, copy=False)
+    except (TypeError, ValueError, OverflowError):
+        raise SFaceError("invalid embedding") from None
+    if not np.isfinite(vector).all() or not np.any(vector):
+        raise SFaceError("embedding must be finite and have non-zero norm")
+    return vector
 
 
 class SFaceAdapter:
@@ -70,46 +87,35 @@ class SFaceAdapter:
         except Exception:
             raise SFaceError("unable to initialize OpenCV FaceRecognizerSF") from None
 
-    def extract_embedding(self, image, detection):
+    def extract_embedding(self, image: np.ndarray, detection) -> np.ndarray:
         try:
-            import numpy as np
-            image_array = np.asarray(image)
-        except (ImportError, TypeError, ValueError) as exc:
-            raise SFaceError("invalid image") from exc
-        if image_array.ndim != 3 or image_array.shape[2] != 3 or image_array.size == 0 or not np.isfinite(image_array).all():
-            raise SFaceError("image must be a finite non-empty BGR image")
-        face = _as_detection(detection)
+            image = validate_bgr(image)
+        except ImageError:
+            raise SFaceError("invalid image") from None
+        face = _alignment_face(detection)
         try:
-            aligned = self.recognizer.alignCrop(image_array, face)
+            aligned = validate_bgr(self.recognizer.alignCrop(image, face))
+        except Exception:
+            raise SFaceError("SFace alignment failed") from None
+        try:
             embedding = self.recognizer.feature(aligned)
-            vector = np.asarray(embedding, dtype=np.float32)
-        except (RuntimeError, TypeError, ValueError):
-            raise SFaceError("SFace inference failed") from None
         except Exception:
             raise SFaceError("SFace inference failed") from None
-        if vector.ndim == 2 and vector.shape[0] == 1:
-            vector = vector[0]
-        if vector.ndim != 1 or vector.size == 0 or not np.isfinite(vector).all():
-            raise SFaceError("embedding must be a finite non-empty vector")
-        norm = float(np.linalg.norm(vector))
-        if not math.isfinite(norm) or norm == 0:
-            raise SFaceError("embedding norm must be non-zero")
+        vector = _finite_vector(embedding, np.float32)
+        if vector.shape != (EMBEDDING_DIMENSION,):
+            raise SFaceError("SFace embedding must have 128 dimensions")
         return vector
 
     @staticmethod
     def cosine_similarity(first, second) -> float:
-        try:
-            import numpy as np
-            left = np.asarray(first, dtype=np.float32).reshape(-1)
-            right = np.asarray(second, dtype=np.float32).reshape(-1)
-        except (ImportError, TypeError, ValueError) as exc:
-            raise SFaceError("invalid embedding") from exc
-        if left.size == 0 or left.size != right.size or not np.isfinite(left).all() or not np.isfinite(right).all():
-            raise SFaceError("embeddings must be finite and have equal non-zero shape")
-        denominator = float(np.linalg.norm(left) * np.linalg.norm(right))
-        if denominator == 0 or not math.isfinite(denominator):
-            raise SFaceError("embedding norm must be non-zero")
-        return float(np.dot(left, right) / denominator)
+        left = _finite_vector(first, np.float64)
+        right = _finite_vector(second, np.float64)
+        if left.shape != right.shape:
+            raise SFaceError("embeddings must have equal dimensions")
+        left = left / np.max(np.abs(left))
+        right = right / np.max(np.abs(right))
+        score = np.dot(left, right) / (np.linalg.norm(left) * np.linalg.norm(right))
+        return float(np.clip(score, -1.0, 1.0))
 
 
 def load_pairs(manifest_path: Path, dataset_root: Path) -> tuple[list[dict], list[dict]]:
@@ -166,7 +172,7 @@ def evaluate_pairs(cases: list[dict], pairs: list[dict], adapter: SFaceAdapter, 
         if image is None:
             raise SFaceError(f"invalid image for case {case_id}")
         try:
-            detection = _validate_detector_output(detector(image))
+            detection = _single_face(detector(image))
         except SFaceError:
             raise
         except Exception:

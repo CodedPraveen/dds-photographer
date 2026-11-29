@@ -79,6 +79,9 @@ class FakeDnn:
     DNN_TARGET_CPU = 0
 
 
+FACE_ROW = [0, 0, 4, 4, 1, 1, 3, 1, 2, 2, 1, 3, 3, 3, 0.95]
+
+
 class FakeRecognizer:
     def __init__(self):
         self.aligned = None
@@ -88,7 +91,7 @@ class FakeRecognizer:
         return image[:2, :2]
 
     def feature(self, aligned):
-        return [[3.0, 4.0]]
+        return [[3.0, 4.0, *([0.0] * 126)]]
 
 
 class FakeFaceRecognizerSF:
@@ -133,8 +136,8 @@ def approved_sface(tmp_path):
 def test_sface_adapter_aligns_and_extracts_mocked_embedding(tmp_path):
     import numpy as np
     adapter = SFaceAdapter(approved_sface(tmp_path), tmp_path, FakeCv2)
-    embedding = adapter.extract_embedding(np.zeros((4, 4, 3), dtype=np.uint8), [1, 1, 2, 2, *([0.0] * 11)])
-    assert embedding.tolist() == [3.0, 4.0]
+    embedding = adapter.extract_embedding(np.zeros((4, 4, 3), dtype=np.uint8), FACE_ROW)
+    assert embedding.tolist() == [3.0, 4.0, *([0.0] * 126)]
     assert FakeFaceRecognizerSF.instance.aligned is not None
     assert SFaceAdapter.cosine_similarity([1, 0], [1, 0]) == 1.0
 
@@ -151,8 +154,8 @@ def test_sface_normalizes_opencv_initialization_and_alignment_errors(tmp_path):
         SFaceAdapter(approved_sface(tmp_path), tmp_path, FailingSFaceCv2)
     adapter = SFaceAdapter(approved_sface(tmp_path), tmp_path, FakeCv2)
     adapter.recognizer = FailingRecognizer()
-    with pytest.raises(SFaceError, match="inference"):
-        adapter.extract_embedding(np.zeros((4, 4, 3), dtype=np.uint8), [1, 1, 2, 2, *([0.0] * 11)])
+    with pytest.raises(SFaceError, match="alignment"):
+        adapter.extract_embedding(np.zeros((4, 4, 3), dtype=np.uint8), FACE_ROW)
 
 
 class FakeYuNetDetector:
@@ -215,7 +218,7 @@ def test_sface_pair_manifest_and_aggregate_metrics(tmp_path):
     manifest_path = tmp_path / "pairs.json"; manifest_path.write_text(json.dumps(manifest))
     cases, pairs = load_pairs(manifest_path, tmp_path)
     adapter = SFaceAdapter(approved_sface(tmp_path), tmp_path, FakeCv2)
-    report = evaluate_pairs(cases, pairs, adapter, lambda _image: [[1, 1, 2, 2, *([0.0] * 11)]], image_loader=lambda _path: np.zeros((4, 4, 3), dtype=np.uint8))
+    report = evaluate_pairs(cases, pairs, adapter, lambda _image: [FACE_ROW], image_loader=lambda _path: np.zeros((4, 4, 3), dtype=np.uint8))
     assert report["pair_count"] == 1 and report["tp"] == 1 and report["threshold"] == 0.363
 
 
