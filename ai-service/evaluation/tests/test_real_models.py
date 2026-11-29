@@ -15,7 +15,7 @@ def test_pinned_models_initialize_and_run_real_inference():
     models = load_manifest(ROOT / "models.json")
     model_dir = ROOT / "models"
     for artifact in models.values():
-        verify_artifact(artifact, model_dir, strict_onnx=True)
+        verify_artifact(artifact, model_dir)
 
     yunet = YuNetAdapter(models["yunet"], model_dir)
     sface = SFaceAdapter(models["sface"], model_dir)

@@ -59,3 +59,15 @@ jobs:
           printf '%s\n' "$output"
           test "$status" -ne 0
           printf '%s\n' "$output" | grep -q 'production/database/storage environment variables are present'
+      - name: Run evaluation suite and loopback API integration tests
+        run: >-
+          docker run --rm
+          --network none
+          --read-only
+          --cap-drop=ALL
+          --security-opt no-new-privileges
+          --cpus=2
+          --memory=2g
+          --tmpfs /tmp:rw,noexec,nosuid,size=128m
+          dds-face-eval:ci
+          python -m pytest evaluation/tests -q -p no:cacheprovider

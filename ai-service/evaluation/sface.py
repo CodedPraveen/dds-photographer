@@ -9,7 +9,7 @@ from typing import Callable
 
 import numpy as np
 
-from .artifacts import Artifact, ArtifactError, verify_artifact
+from .artifacts import Artifact, ArtifactError, require_evaluation_approval, verify_artifact
 from .dataset import DatasetError, load_dataset
 from .images import ImageError, validate_bgr
 from .metrics import classification_metrics
@@ -29,7 +29,9 @@ EMBEDDING_DIMENSION = 128
 
 
 def require_sface_approval(artifact: Artifact) -> None:
-    if artifact.approval != "APPROVED":
+    try:
+        require_evaluation_approval(artifact)
+    except ArtifactError:
         raise SFaceBlocked(f"SFace is blocked: {artifact.approval}")
 
 
@@ -74,7 +76,7 @@ def _finite_vector(value, dtype) -> np.ndarray:
 class SFaceAdapter:
     def __init__(self, artifact: Artifact, model_dir: Path, cv2_module=None):
         require_sface_approval(artifact)
-        self.path = verify_artifact(artifact, model_dir, strict_onnx=cv2_module is None)
+        self.path = verify_artifact(artifact, model_dir)
         try:
             started = time.perf_counter()
             self.cv2 = cv2_module or __import__("cv2")

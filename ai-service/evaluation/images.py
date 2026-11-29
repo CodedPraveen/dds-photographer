@@ -54,9 +54,14 @@ def _png_dimensions(data: bytes) -> tuple[int, int]:
     # Accept the minimal PNG layout and reject embedded metadata, animation,
     # transparency and extra data before handing the image to the decoder.
     view = memoryview(data)
-    offset = 8
+    if zlib.crc32(view[12:29]) != struct.unpack_from(">I", data, 29)[0]:
+        raise ImageError("invalid PNG header checksum")
+
+    # The header is consumed. Only a consecutive run of IDAT chunks and a
+    # single, empty terminal IEND can follow it.
+    offset = 33
     chunks = []
-    for _ in range(4096):
+    for _ in range(4095):
         if offset + 12 > len(data):
             break
         length, kind = struct.unpack_from(">I4s", data, offset)
@@ -64,13 +69,14 @@ def _png_dimensions(data: bytes) -> tuple[int, int]:
         end = crc_offset + 4
         if end > len(data) or zlib.crc32(view[offset + 4:crc_offset]) != struct.unpack_from(">I", data, crc_offset)[0]:
             break
-        if kind == b"IEND" and length == 0 and end == len(data) and chunks:
-            _check_png_pixels(chunks, height, width)
-            return height, width
-        if kind == b"IDAT":
-            chunks.append(view[offset + 8:crc_offset])
-        elif offset != 8:
+        if kind == b"IEND":
+            if length == 0 and end == len(data) and any(chunks):
+                _check_png_pixels(chunks, height, width)
+                return height, width
             break
+        if kind != b"IDAT":
+            break
+        chunks.append(view[offset + 8:crc_offset])
         offset = end
     raise ImageError("malformed or unsupported PNG")
 

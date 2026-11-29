@@ -12,7 +12,8 @@ RUN useradd --create-home evaluator \
     && chown -R evaluator:evaluator /evaluation
 USER evaluator
 
-# No EXPOSE and no CMD: callers must choose the offline CLI command explicitly.
+# No EXPOSE and no CMD. Select the offline CLI or the loopback-only
+# evaluation API explicitly with python -m evaluation.api.
 # Recommended runtime flags:
 # docker run --rm --network none --read-only --cap-drop=ALL --security-opt no-new-privileges \
 #   --cpus=2 --memory=2g \

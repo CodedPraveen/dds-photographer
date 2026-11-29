@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .artifacts import Artifact, require_approved, verify_artifact
+from .artifacts import Artifact, verify_artifact
 from .images import ImageError, validate_bgr
 
 
@@ -37,8 +37,7 @@ class YuNetAdapter:
     def __init__(self, artifact: Artifact, model_dir: Path, confidence: float = 0.9, cv2_module=None):
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
             raise YuNetError("YuNet confidence must be finite and within [0, 1]")
-        require_approved(artifact)
-        self._path = verify_artifact(artifact, model_dir, strict_onnx=cv2_module is None)
+        self._path = verify_artifact(artifact, model_dir)
         try:
             cv2 = cv2_module or __import__("cv2")
         except ImportError:

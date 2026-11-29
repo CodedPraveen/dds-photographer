@@ -18,6 +18,6 @@ license must be reviewed separately from the ONNX model-weight license.
 - Model-weight licensing: Apache-2.0 is declared in the model directory, but exact pretrained-weight scope, training-data provenance, commercial-use rights, and redistribution conditions remain unresolved.
 - Training-data provenance for SFace remains unresolved and is not inferred from the Apache-2.0 declaration.
 - Commercial-use approval: **Not approved**.
-- Manifest state: `APPROVED` for evaluation artifact verification and isolated evaluation only; this is not production approval.
+- Manifest fields: `approval: APPROVED_FOR_EVALUATION` and `production_authorized: false` for each artifact. Evaluation manifests reject attempts to grant production authorization.
 
 This record is not legal advice and does not constitute production or commercial legal approval. Face-search activation remains blocked pending separate privacy, licensing, provenance, and production security approval.

@@ -76,6 +76,34 @@ def test_corrupt_png_payload_with_valid_chunk_crc_is_rejected(bgr, compressed):
         preprocess_image(corrupted)
 
 
+def png_chunk(kind, payload=b""):
+    content = kind + payload
+    return struct.pack(">I", len(payload)) + content + struct.pack(">I", zlib.crc32(content))
+
+
+def test_png_accepts_only_header_then_consecutive_data_then_one_empty_end(bgr, monkeypatch):
+    source = png(bgr)
+    signature, header, image_data, end = source[:8], source[8:33], source[33:-12], source[-12:]
+    stream = zlib.compress((b"\x00" + bgr[0, :, ::-1].tobytes()) * len(bgr))
+    first, second = png_chunk(b"IDAT", stream[:5]), png_chunk(b"IDAT", stream[5:])
+    split = signature + header + first + png_chunk(b"IDAT") + second + end
+    assert np.array_equal(preprocess_image(split), bgr)
+
+    monkeypatch.setattr(cv2, "imdecode", lambda *_: pytest.fail("malformed chunks reached the decoder"))
+    for chunks in (
+        image_data + header + end,
+        header + header + image_data + end,
+        header + first + png_chunk(b"tEXt", b"a\x00b") + second + end,
+        header + end,
+        header + image_data + png_chunk(b"IEND", b"x"),
+        header + image_data + end + end,
+        header + image_data + end + image_data,
+        header + struct.pack(">I", 0x7fffffff) + b"IDAT" + end,
+    ):
+        with pytest.raises(ImageError):
+            preprocess_image(signature + chunks)
+
+
 class ControlledDetector:
     rows = None
 
