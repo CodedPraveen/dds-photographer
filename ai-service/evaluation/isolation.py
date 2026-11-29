@@ -60,7 +60,7 @@ def verify_ipv4_routes(text: str) -> None:
         raise IsolationError("invalid IPv4 route table")
     for line in lines[1:]:
         fields = line.split()
-        if len(fields) < 8:
+        if len(fields) != 12:
             raise IsolationError("invalid IPv4 route entry")
         if fields[0] != "lo":
             raise IsolationError("external IPv4 route present")
@@ -88,7 +88,7 @@ def verify_ipv6_routes(text: str) -> None:
     }
     for line in text.splitlines():
         fields = line.split()
-        if len(fields) < 10:
+        if len(fields) != 10:
             raise IsolationError("invalid IPv6 route entry")
         try:
             destination = ipaddress.IPv6Address(int(fields[0], 16))

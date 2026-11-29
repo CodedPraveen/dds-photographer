@@ -43,6 +43,17 @@ def _as_detection(detection):
     return value.reshape(1, -1)
 
 
+def _validate_detector_output(output):
+    try:
+        import numpy as np
+        value = np.asarray(output, dtype=np.float32)
+    except (ImportError, TypeError, ValueError):
+        raise SFaceError("invalid face detector output") from None
+    if value.ndim != 2 or value.shape[0] != 1:
+        raise SFaceError("SFace evaluation requires exactly one face detection")
+    return _as_detection(value[0])
+
+
 class SFaceAdapter:
     def __init__(self, artifact: Artifact, model_dir: Path, cv2_module=None):
         require_sface_approval(artifact)
@@ -154,9 +165,12 @@ def evaluate_pairs(cases: list[dict], pairs: list[dict], adapter: SFaceAdapter, 
         image = image_loader(by_id[case_id]["_path"])
         if image is None:
             raise SFaceError(f"invalid image for case {case_id}")
-        detection = detector(image)
-        if detection is None or len(detection) != 1:
-            raise SFaceError(f"expected exactly one detected face for case {case_id}")
+        try:
+            detection = _validate_detector_output(detector(image))
+        except SFaceError:
+            raise
+        except Exception:
+            raise SFaceError(f"invalid face detector output for case {case_id}") from None
         embeddings[case_id] = adapter.extract_embedding(image, detection[0])
     labels = []
     predictions = []

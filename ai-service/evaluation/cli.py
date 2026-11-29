@@ -89,33 +89,39 @@ def main(argv=None) -> int:
         artifact = models["yunet"]; adapter = YuNetAdapter(artifact, args.model_dir)
         cleanup_stale(args.temp_root)
         run_dir = create_run_dir(args.temp_root)
+        processing_error = None
         report = None
         try:
-            eligible = [case for case in cases if case["eligible"]]
-            results = [adapter.detect(case["_path"]) for case in eligible]
-            expected = [int(case.get("expected_face_count", -1)) for case in eligible]
-            actual = [result[0] for result in results]
-            report = {
-                "run_id": run_dir.name,
-                "model": {"id": artifact.id, "version": artifact.version, "sha256": artifact.sha256},
-                "dataset_id": json.loads(args.manifest.read_text(encoding="utf-8"))["dataset_id"],
-                "case_count": len(eligible),
-                "detected_count": sum(count == 1 for count in actual),
-                "expected_count_matches": sum(a == e for a, e in zip(actual, expected)),
-                "false_detection_cases": sum(e == 0 and a > 0 for a, e in zip(actual, expected)),
-                "missed_detection_cases": sum(e > 0 and a == 0 for a, e in zip(actual, expected)),
-                "confidence": {"max": max((result[1] for result in results), default=None)},
-                "latency": latency_summary([result[2] for result in results]),
-                "model_load_ms": adapter.model_load_ms,
-            }
-            cleanup_ok = cleanup_run(run_dir)
-            report["cleanup_status"] = "complete" if cleanup_ok else "failed"
-            print(json.dumps(report)); return 0 if cleanup_ok else 2
+            try:
+                eligible = [case for case in cases if case["eligible"]]
+                results = [adapter.detect(case["_path"]) for case in eligible]
+                expected = [int(case.get("expected_face_count", -1)) for case in eligible]
+                actual = [result[0] for result in results]
+                report = {
+                    "run_id": run_dir.name,
+                    "model": {"id": artifact.id, "version": artifact.version, "sha256": artifact.sha256},
+                    "dataset_id": json.loads(args.manifest.read_text(encoding="utf-8"))["dataset_id"],
+                    "case_count": len(eligible),
+                    "detected_count": sum(count == 1 for count in actual),
+                    "expected_count_matches": sum(a == e for a, e in zip(actual, expected)),
+                    "false_detection_cases": sum(e == 0 and a > 0 for a, e in zip(actual, expected)),
+                    "missed_detection_cases": sum(e > 0 and a == 0 for a, e in zip(actual, expected)),
+                    "confidence": {"max": max((result[1] for result in results), default=None)},
+                    "latency": latency_summary([result[2] for result in results]),
+                    "model_load_ms": adapter.model_load_ms,
+                }
+            except (ArtifactError, DatasetError, SFaceError, YuNetError, KeyError) as exc:
+                processing_error = exc
         finally:
-            # cleanup_run is idempotent; retry only if processing failed before
-            # the normal cleanup point, never by rewriting a pending report.
-            if run_dir.exists():
-                cleanup_run(run_dir)
+            cleanup_ok = cleanup_run(run_dir)
+        if processing_error is not None:
+            if not cleanup_ok:
+                print(json.dumps({"status": "blocked", "error": str(processing_error), "cleanup_error": "temporary evaluation cleanup failed"}), file=sys.stderr)
+            else:
+                print(json.dumps({"status": "blocked", "error": str(processing_error)}), file=sys.stderr)
+            return 2
+        report["cleanup_status"] = "complete" if cleanup_ok else "failed"
+        print(json.dumps(report)); return 0 if cleanup_ok else 2
     except (IsolationError, ArtifactError, DatasetError, SFaceBlocked, SFaceError, YuNetError, KeyError) as exc:
         print(json.dumps({"status": "blocked", "error": str(exc)}), file=sys.stderr); return 2
 

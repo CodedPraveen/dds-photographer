@@ -30,6 +30,8 @@ def load_manifest(path: Path) -> dict[str, Artifact]:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ArtifactError("invalid model manifest JSON") from exc
+    if not isinstance(raw, dict):
+        raise ArtifactError("model manifest must be an object")
     models = raw.get("models")
     if not isinstance(models, list):
         raise ArtifactError("model manifest requires a models array")
@@ -38,16 +40,21 @@ def load_manifest(path: Path) -> dict[str, Artifact]:
         if not isinstance(item, dict):
             raise ArtifactError("invalid model manifest entry")
         try:
+            required = ("id", "version", "source", "license", "sha256", "approval")
+            if any(not isinstance(item.get(field), str) for field in required):
+                raise ArtifactError("invalid model manifest entry")
             artifact_path = item.get("path")
             if artifact_path is None:
                 artifact_path = item["artifact"]
+            if not isinstance(artifact_path, str):
+                raise ArtifactError("invalid model manifest entry")
             artifact = Artifact(
                 id=item["id"], path=Path(artifact_path),
                 version=item["version"], source=item["source"],
                 license=item["license"], sha256=item["sha256"].lower(),
                 approval=item["approval"],
             )
-        except (KeyError, TypeError) as exc:
+        except (KeyError, TypeError, AttributeError) as exc:
             raise ArtifactError("invalid model manifest entry") from exc
         if artifact.id in result:
             raise ArtifactError(f"duplicate model id: {artifact.id}")
