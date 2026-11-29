@@ -437,7 +437,7 @@ They must:
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Submitted selfie                  | Memory-only; never persist; discard after request.                                                              | Supported formats, input limits, and secure buffer behavior.           |
 | Temporary image buffers           | Memory-only until processing succeeds or fails.                                                                 | Runtime-specific buffer release behavior.                              |
-| Face embeddings                   | Retain only until consent withdrawal, subject-authorization withdrawal, or approved gallery retention deadline. | Exact gallery deadline and backup/replica expiry schedule.             |
+| Face embeddings                   | Retain only until the corresponding photographed-subject authorization is withdrawn or the approved gallery retention deadline applies. Searcher-consent withdrawal alone does not delete persistent subject embeddings. | Exact gallery deadline and backup/replica expiry schedule. |
 | Consent and verification evidence | Retain only the minimum evidence needed for the approved purpose.                                               | Exact periods, legal holds, and verification evidence retention.       |
 | Consent events                    | Append-only, data-minimized history.                                                                            | Exact audit retention period and immutable notice publication process. |
 | Deletion records                  | Minimal evidence for idempotency, recovery, and audit.                                                          | Exact retention and completion evidence.                               |
@@ -448,11 +448,42 @@ Backup expiry, replica expiry, disaster-recovery restoration behavior, and conse
 
 ## 9. Consent withdrawal and deletion
 
-Withdrawal must stop face-search use immediately.
+Withdrawal must stop the affected face-search permission immediately. Searcher consent and photographed-subject authorization are separate controls with separate deletion scopes.
 
 Deletion must be reliable across the main Prisma database and the separate AI database.
 
 These databases cannot participate in one ordinary atomic transaction. The main Prisma database therefore owns durable deletion orchestration. The AI service performs idempotent gallery-scoped deletion in `ai_private` and returns an outcome; no distributed transaction is assumed.
+
+### Approved withdrawal behavior — owner decision recorded 2026-11-30
+
+The owner-approved interpretation below **supersedes the earlier ambiguous phrase “consent withdrawal” as a general embedding-deletion trigger**. Searcher consent withdrawal is not photographed-subject authorization withdrawal.
+
+#### Searcher face-search consent withdrawal
+
+- Immediately revoke that visitor's permission to initiate further face searches.
+- Next.js must stop issuing new AI search assertions for that visitor.
+- Discard transient selfie and query-derived data, including any in-flight query buffers when safely possible.
+- Do not automatically delete persistent gallery-photo embeddings belonging to photographed subjects.
+- Searcher consent withdrawal does not imply photographed-subject authorization withdrawal.
+- Ordinary private-gallery access remains available.
+
+#### Photographed-subject authorization withdrawal
+
+- Immediately block further indexing and searching under that authorization.
+- Delete embeddings matching the exact `gallery_id` and `subject_authorization_id`.
+- Preserve embeddings belonging to unrelated authorized subjects, including subjects appearing in the same photographs.
+
+#### Gallery retention deadline
+
+- Stop all face-search operations for the gallery.
+- Delete all embeddings scoped to that gallery.
+- Reconcile deletion across required replicas, backups, and restores according to the separately approved retention policy. The deadline and backup/replica schedule remain unresolved.
+
+#### Identity relationship
+
+- Never infer that a searcher is a photographed subject.
+- Do not infer relationships from email, visitor ID, gallery cookie, surname, or face similarity.
+- If the same person is both searcher and photographed subject, their subject embeddings are deleted only when their corresponding subject authorization is withdrawn or the gallery retention deadline applies.
 
 ### Approved withdrawal sequence
 
@@ -466,35 +497,38 @@ sequenceDiagram
 
     G->>N: Withdraw face-search consent
     N->>P: Mark consent withdrawn
-    P-->>N: Persist withdrawal and deletion request
-    N->>A: Authenticated deletion request
-    A->>V: Delete gallery-scoped embeddings
-    V-->>A: Deletion result
-    A-->>N: Completion status
-    N->>P: Record deletion completion
-    N-->>G: Confirm withdrawal
+    P-->>N: Persist withdrawal and block future search assertions
+    N->>N: Discard transient selfie/query data
+    N-->>G: Confirm withdrawal; gallery access remains available
 ```
 
-### Approved behavior
+Subject-authorization withdrawal and gallery retention expiry use separate deletion workflows. Subject withdrawal deletes only rows scoped to the exact gallery and authorization; gallery expiry deletes all rows scoped to the gallery. Both use durable, retryable, idempotent orchestration across the main Prisma and AI databases. A pending or failed deletion blocks the affected search/indexing scope.
+
+### Approved searcher-withdrawal behavior
 
 1. Record withdrawal in the main database.
-2. Immediately deny new face-search requests.
-3. Persist a durable deletion request.
-4. Delete associated embeddings in the AI database.
-5. Retry failed deletion operations safely with a stable deletion idempotency key.
-6. Record completion or failure.
-7. Ensure pending deletion prevents search.
-8. Never restore search permission merely because deletion failed.
+2. Immediately deny new face-search requests and stop issuing AI search assertions for that visitor.
+3. Discard transient selfie and query-derived data.
+4. Keep ordinary private-gallery access available.
+5. Do not automatically delete persistent gallery-photo embeddings; searcher withdrawal does not withdraw any subject's authorization.
+
+### Approved subject/gallery deletion behavior
+
+1. For subject-authorization withdrawal, block indexing and searching under that authorization before deletion begins.
+2. Persist a durable, idempotent deletion request scoped to exact `gallery_id` and `subject_authorization_id`; delete only those embeddings.
+3. For gallery retention expiry, stop all face-search operations and delete all embeddings scoped to that `gallery_id`.
+4. Reconcile required replicas, backups, and restored copies under the separately approved retention policy.
+5. Retry safely; record completion or failure. Pending or failed work continues to block the affected scope and never restores authorization.
 
 ### Deletion targets
 
 The deletion workflow must support:
 
-- One visitor's face-search data.
+- One visitor's face-search permission and transient query data (this does not automatically delete photographed-subject embeddings).
 - One subject's embeddings.
 - One photograph's embeddings.
 - One gallery's face-search data.
-- All face-search data associated with withdrawn authorization.
+- All embeddings associated with the exact withdrawn subject authorization.
 
 Gallery and media deletion must invalidate corresponding AI records.
 
@@ -701,8 +735,10 @@ No customer photographs, guest selfies, real embeddings, or real biometric recor
 
 ### Deletion tests
 
-- Visitor withdrawal deletes associated embeddings.
-- Subject authorization withdrawal deletes subject embeddings.
+- Searcher consent withdrawal blocks new assertions and discards transient query data but does not delete persistent subject embeddings.
+- Subject authorization withdrawal deletes only embeddings for the exact gallery and subject authorization.
+- Unrelated authorized subjects, including subjects in the same photo, remain searchable after another subject's withdrawal.
+- Gallery retention expiry stops search and deletes all embeddings scoped to that gallery.
 - Media deletion invalidates corresponding embeddings.
 - Gallery deletion removes all associated embeddings.
 - Repeated deletion is idempotent.
@@ -760,8 +796,8 @@ Approved in the project conversation on 2026-11-30. These decisions define the t
 | Guest identity        | Email OTP or signed verification link; email verification is sufficient subject to security controls. Submitted email, gallery entry, visitor ID, and gallery cookie alone are not proof. Evidence is bound to gallery and visitor; challenges are single-use and expire.                                                                                                              |
 | Photographed subjects | Only individually authorized subjects may be indexed. Guest selfie consent does not authorize other people. Unknown/unauthorized faces are excluded. Minors require verified guardian authorization.                                                                                                                                                                                   |
 | Searcher consent      | Separate, explicit, optional, unchecked-by-default consent. Declining does not restrict ordinary gallery access. Link consent to verified identity, visitor, and gallery; preserve notice version, purpose, data categories, grant and withdrawal timestamps, and append-only events. Existing `GalleryVisitor.consent` remains gallery-entry consent only.                            |
-| Retention             | Selfies are memory-only. Embeddings end at consent withdrawal, subject-authorization withdrawal, or approved gallery retention deadline. Biometric information is excluded from logs.                                                                                                                                                                                                  |
-| Withdrawal/deletion   | Withdrawal immediately blocks new operations. Durable, retryable, idempotent orchestration spans Prisma and AI DB. Pending/failed deletion blocks search. Support visitor, subject, media, and gallery scopes.                                                                                                                                                                         |
+| Retention             | Selfies are memory-only. Persistent subject embeddings end when the corresponding subject authorization is withdrawn or the approved gallery retention deadline applies. Searcher-consent withdrawal alone does not delete persistent subject embeddings. This interpretation supersedes the earlier ambiguous general “consent withdrawal” trigger. Biometric information is excluded from logs. |
+| Withdrawal/deletion   | Searcher withdrawal immediately blocks that visitor's new searches and discards transient query data while preserving ordinary gallery access; it does not withdraw subject authorization. Subject withdrawal deletes only exact gallery/subject-authorization embeddings. Gallery deadline deletes all gallery-scoped embeddings. Durable, retryable, idempotent orchestration remains required; pending/failed deletion blocks the affected scope. |
 | Database              | Main Prisma DB owns gallery, visitor, verification, consent, authorization, and deletion orchestration. Separate PostgreSQL `ai_private` owns biometric embeddings. pgvector is selected; dimension is 128. Prisma migrations own main DB; standalone SQL migrations own AI schema. An authorized administrator provisions pgvector. AI runtime uses a restricted role.                |
 | AI authentication     | Authenticated server-to-server only; Next.js is authorization gateway. Short-lived signed assertions carry issuer, audience, gallery ID, visitor ID, consent ID, verified identity reference, operation, issue time, expiry, and unique `jti`. Validate signature, audience, expiration, authorization, and replay. Browser cannot access the AI database or call internal operations. |
 | Production boundary   | `FACE_SEARCH_ENABLED=false`. No production biometric processing until independent production gates pass. Synthetic testing is permitted. Evaluation-only infrastructure is not repurposed as production service.                                                                                                                                                                       |
@@ -774,7 +810,7 @@ These remain explicit blockers; this document assigns no values:
 - Subject identity establishment, acceptable evidence, verifier responsibility, guardian-authority verification, and operational withdrawal handling.
 - Final consent notice, immutable notice publication/version process, audit evidence retention, and legal holds.
 - Gallery embedding deadline; backup/replica expiry; disaster recovery; consent/audit retention periods; and deletion completion evidence.
-- Operational mapping between searcher-consent withdrawal, visitor-scope deletion, and persistent gallery-photo embeddings. Selfie query embeddings are memory-only, while indexed gallery embeddings are authorized per photographed subject; the approved rule that embeddings end on consent withdrawal must be mapped to those distinct records without conflating searcher consent with subject authorization.
+- The owner-approved distinction between searcher-consent withdrawal and subject-authorization withdrawal is resolved. Visitor deletion semantics and any verified visitor-to-subject relationship remain unresolved; never infer that relationship. Do not infer biometric deletion from a visitor deletion unless a separately verified subject authorization is explicitly in scope.
 - Deletion retry schedule, alert thresholds, operator handling, and backup deletion/expiry verification.
 - Target PostgreSQL and pgvector versions, extension availability/ownership/schema, database roles/grants, and actual environment capability checks.
 - Final vector operator and ANN index strategy/parameters, synthetic performance targets, and benchmarks.
