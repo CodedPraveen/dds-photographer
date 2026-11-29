@@ -4,19 +4,19 @@
       "id": "yunet",
       "artifact": "face_detection_yunet_2023mar.onnx",
       "version": "2023mar",
-      "source": "opencv_zoo@IMMUTABLE_COMMIT_REQUIRED/models/face_detection_yunet",
+      "source": "https://github.com/opencv/opencv_zoo@48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
       "license": "MIT",
-      "sha256": "",
-      "approval": "BLOCKED_UNVERIFIED_ARTIFACT"
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "approval": "APPROVED"
     },
     {
       "id": "sface",
       "artifact": "face_recognition_sface_2021dec.onnx",
       "version": "2021dec",
-      "source": "opencv_zoo@IMMUTABLE_COMMIT_REQUIRED/models/face_recognition_sface",
+      "source": "https://github.com/opencv/opencv_zoo@48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",
       "license": "Apache-2.0",
-      "sha256": "",
-      "approval": "BLOCKED_LICENSING_PROVENANCE"
+      "sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+      "approval": "APPROVED"
     }
   ]
 }

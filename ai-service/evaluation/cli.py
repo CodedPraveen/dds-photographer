@@ -64,7 +64,7 @@ def main(argv=None) -> int:
             statuses = []
             for artifact in models.values():
                 try:
-                    statuses.append(verify_status(artifact, args.model_dir))
+                    statuses.append(verify_status(artifact, args.model_dir, strict_onnx=True))
                 except ArtifactError as exc:
                     statuses.append({"id": artifact.id, "status": "failed", "error": str(exc)})
             print(json.dumps({"status": "ok", "models": statuses}))

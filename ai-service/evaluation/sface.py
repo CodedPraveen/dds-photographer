@@ -57,7 +57,7 @@ def _validate_detector_output(output):
 class SFaceAdapter:
     def __init__(self, artifact: Artifact, model_dir: Path, cv2_module=None):
         require_sface_approval(artifact)
-        self.path = verify_artifact(artifact, model_dir)
+        self.path = verify_artifact(artifact, model_dir, strict_onnx=cv2_module is None)
         try:
             started = time.perf_counter()
             self.cv2 = cv2_module or __import__("cv2")

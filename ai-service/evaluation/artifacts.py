@@ -79,7 +79,7 @@ def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
     return digest.hexdigest()
 
 
-def verify_artifact(artifact: Artifact, model_dir: Path) -> Path:
+def verify_artifact(artifact: Artifact, model_dir: Path, strict_onnx: bool = False) -> Path:
     if not artifact.path.is_absolute():
         path = (model_dir / artifact.path).resolve()
     else:
@@ -87,6 +87,12 @@ def verify_artifact(artifact: Artifact, model_dir: Path) -> Path:
     root = model_dir.resolve()
     if root not in path.parents or not path.is_file():
         raise ArtifactError(f"missing model artifact: {artifact.id}")
+    if strict_onnx:
+        prefix = path.read_bytes()[:512]
+        if b"git-lfs.github.com/spec/v1" in prefix:
+            raise ArtifactError(f"artifact is a Git LFS pointer, not an ONNX object: {artifact.id}")
+        if path.stat().st_size < 256 or prefix[:1] not in {b"\x08", b"\x0a", b"\x12", b"\x1a", b"\x22", b"\x2a", b"\x32", b"\x3a", b"\x42", b"\x4a", b"\x52", b"\x5a", b"\x62", b"\x6a", b"\x72", b"\x7a"}:
+            raise ArtifactError(f"artifact is not an ONNX protobuf object: {artifact.id}")
     if sha256_file(path) != artifact.sha256:
         raise ArtifactError(f"checksum mismatch: {artifact.id}")
     return path
@@ -97,9 +103,9 @@ def require_approved(artifact: Artifact) -> None:
         raise ArtifactError(f"{artifact.id} is not approved: {artifact.approval}")
 
 
-def verify_status(artifact: Artifact, model_dir: Path) -> dict:
+def verify_status(artifact: Artifact, model_dir: Path, strict_onnx: bool = False) -> dict:
     if artifact.approval != "APPROVED":
         return {"id": artifact.id, "status": "blocked", "approval": artifact.approval}
-    path = verify_artifact(artifact, model_dir)
+    path = verify_artifact(artifact, model_dir, strict_onnx=strict_onnx)
     return {"id": artifact.id, "status": "verified", "approval": artifact.approval, "path": str(path)}
 

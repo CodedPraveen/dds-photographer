@@ -16,7 +16,7 @@ class YuNetAdapter:
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
             raise YuNetError("YuNet confidence must be finite and within [0, 1]")
         require_approved(artifact)
-        self._path = verify_artifact(artifact, model_dir)
+        self._path = verify_artifact(artifact, model_dir, strict_onnx=cv2_module is None)
         try:
             cv2 = cv2_module or __import__("cv2")
         except ImportError:

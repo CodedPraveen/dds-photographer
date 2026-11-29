@@ -24,6 +24,18 @@ def test_artifact_checksum_and_failure(tmp_path):
     with pytest.raises(ArtifactError): verify_artifact(bad, tmp_path)
 
 
+def test_artifact_rejects_non_onnx_and_lfs_pointer(tmp_path):
+    path = tmp_path / "model.onnx"
+    path.write_bytes(b"not an onnx object" + b"x" * 300)
+    artifact = Artifact("x", Path(path.name), "v", "repo@0123456789abcdef0123456789abcdef01234567", "MIT", digest(path), "APPROVED")
+    with pytest.raises(ArtifactError, match="ONNX"):
+        verify_artifact(artifact, tmp_path, strict_onnx=True)
+    path.write_bytes(b"version https://git-lfs.github.com/spec/v1\n" + b"x" * 300)
+    artifact = Artifact("x", Path(path.name), "v", "repo@0123456789abcdef0123456789abcdef01234567", "MIT", digest(path), "APPROVED")
+    with pytest.raises(ArtifactError, match="LFS pointer"):
+        verify_artifact(artifact, tmp_path, strict_onnx=True)
+
+
 @pytest.mark.parametrize("payload", [[], {"models": {}}, {"models": [{"id": "x"}]}, {"models": [None]}])
 def test_manifest_malformed_structures_are_artifact_errors(tmp_path, payload):
     path = tmp_path / "models.json"; path.write_text(json.dumps(payload))
