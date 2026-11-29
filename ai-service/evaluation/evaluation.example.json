@@ -5,7 +5,7 @@
   "cases": [
     {
       "id": "single-face-example",
-      "path": "images/single-face.jpg",
+      "path": "images/single-face.png",
       "sha256": "REPLACE_WITH_SHA256",
       "expected_face_count": 1,
       "eligible": true,
@@ -13,7 +13,7 @@
     },
     {
       "id": "group-exclusion-example",
-      "path": "images/group.jpg",
+      "path": "images/group.png",
       "sha256": "REPLACE_WITH_SHA256",
       "expected_face_count": 2,
       "eligible": false,

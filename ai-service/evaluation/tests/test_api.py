@@ -4,6 +4,8 @@ import os
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 import cv2
 import httpx
@@ -211,15 +213,69 @@ def test_bad_and_ambiguous_json_returns_safe_error(service):
         assert response.status_code == 400 and response.json()["code"] == "invalid_request"
 
 
-def test_local_boundary_blocks_browser_origins_and_untrusted_hosts(service):
+@pytest.mark.parametrize("header,value", [
+    ("Origin", "http://127.0.0.1:8000"), ("Sec-Fetch-Site", "same-origin"),
+    ("Sec-Fetch-Mode", "cors"), ("Sec-Fetch-Dest", "empty"), ("Sec-Fetch-User", "?1"),
+])
+def test_local_boundary_blocks_all_browser_indicators(service, header, value):
+    client, engine = service
+    response = client.post(SINGLE, content=image(), headers={**AUTHORIZED_PNG, header: value})
+    assert response.status_code == 403 and response.json()["code"] == "forbidden"
+    assert "access-control-allow-origin" not in response.headers and engine.singles == 0
+    assert client.post(SINGLE, content=image(), headers=AUTHORIZED_PNG).status_code == 200
+
+
+def test_local_boundary_blocks_untrusted_peers_and_hosts(service):
     client, _ = service
-    for headers in ({"Origin": "http://127.0.0.1:8000"}, {"Sec-Fetch-Site": "same-origin"}, {"Host": "external.invalid"}):
-        response = client.get("/health", headers=headers)
+    for host in ("external.invalid", "localhost", "127.0.0.1:9999"):
+        response = client.get("/health", headers={"Host": host})
         assert response.status_code == 403 and "access-control-allow-origin" not in response.headers
     with mock_client(ControlledEngine, peer="192.0.2.1") as remote:
-        assert remote.get("/health", headers={"X-Forwarded-For": api.LOOPBACK}).status_code == 403
+        assert remote.get("/health", headers={"X-Forwarded-For": api.LOOPBACK,
+                                              "Forwarded": "for=127.0.0.1"}).status_code == 403
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+
+
+def test_launcher_checks_isolation_and_uses_fixed_loopback_settings(monkeypatch):
+    import uvicorn
+    from evaluation.isolation import IsolationError
+
+    settings = []
+    monkeypatch.setattr(uvicorn, "run", lambda _app, **options: settings.append(options))
+
+    def blocked():
+        raise IsolationError("isolation not available")
+
+    monkeypatch.setattr(api, "check_environment", blocked)
+    assert api.main() == 2 and settings == []
+
+    monkeypatch.setattr(api, "check_environment", lambda: None)
+    assert api.main() == 0
+    assert settings[0] == {"host": "127.0.0.1", "port": 8000, "workers": 1, "lifespan": "on",
+                           "proxy_headers": False, "access_log": False, "ws": "none", "server_header": False}
+
+
+def test_processing_limit_keeps_health_available_during_inference(service, monkeypatch):
+    client, engine = service
+    entered, release = Event(), Event()
+
+    def hold(item):
+        entered.set()
+        assert release.wait(timeout=10)
+        return engine.result(item)
+
+    monkeypatch.setattr(engine, "process", hold)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(client.post, SINGLE, content=image(), headers=AUTHORIZED_PNG)
+        try:
+            assert entered.wait(timeout=5)
+            busy = client.post(BATCH, json={"images": [batch_image(image())]})
+            assert busy.status_code == 503 and busy.json()["code"] == "server_busy"
+            assert client.get("/health").status_code == 200
+        finally:
+            release.set()
+        assert first.result(timeout=5).status_code == 200
 
 
 def test_no_sensitive_data_in_responses_logs_or_files(service, tmp_path, monkeypatch, caplog, capsys):

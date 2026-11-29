@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import struct
 import zlib
+from pathlib import Path
 
 import numpy as np
 
@@ -98,3 +99,13 @@ def preprocess_image(source: np.ndarray | bytes) -> np.ndarray:
     if image.shape[:2] != (height, width):
         raise ImageError("PNG dimensions do not match the decoded image")
     return image
+
+
+def load_png(path: Path) -> np.ndarray:
+    """Read only a bounded PNG payload from an authorized evaluation path."""
+    try:
+        with path.open("rb") as stream:
+            data = stream.read(MAX_IMAGE_BYTES + 1)
+    except (OSError, ValueError):
+        raise ImageError("evaluation image could not be read") from None
+    return preprocess_image(data)

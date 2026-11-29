@@ -30,8 +30,8 @@ class Artifact:
 def load_manifest(path: Path) -> dict[str, Artifact]:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ArtifactError("invalid model manifest JSON") from exc
+    except (OSError, UnicodeError, ValueError, RecursionError):
+        raise ArtifactError("invalid model manifest JSON") from None
     if not isinstance(raw, dict):
         raise ArtifactError("model manifest must be an object")
     models = raw.get("models")
@@ -82,17 +82,22 @@ def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
 
 def verify_artifact(artifact: Artifact, model_dir: Path) -> Path:
     require_evaluation_approval(artifact)
-    if not artifact.path.is_absolute():
-        path = (model_dir / artifact.path).resolve()
-    else:
-        path = artifact.path.resolve()
-    root = model_dir.resolve()
+    try:
+        root = model_dir.resolve()
+        path = (root / artifact.path).resolve()
+    except (OSError, RuntimeError, ValueError):
+        raise ArtifactError(f"unreadable model artifact path: {artifact.id}") from None
     if root not in path.parents or not path.is_file():
         raise ArtifactError(f"missing model artifact: {artifact.id}")
-    with path.open("rb") as stream:
-        if stream.read(512).startswith(b"version https://git-lfs.github.com/spec/v1"):
-            raise ArtifactError(f"artifact is a Git LFS pointer, not an ONNX object: {artifact.id}")
-    if sha256_file(path) != artifact.sha256:
+    try:
+        with path.open("rb") as stream:
+            prefix = stream.read(512)
+        checksum = sha256_file(path)
+    except OSError:
+        raise ArtifactError(f"unreadable model artifact: {artifact.id}") from None
+    if prefix.startswith(b"version https://git-lfs.github.com/spec/v1"):
+        raise ArtifactError(f"artifact is a Git LFS pointer, not an ONNX object: {artifact.id}")
+    if checksum != artifact.sha256:
         raise ArtifactError(f"checksum mismatch: {artifact.id}")
     # Use real OpenCV here independently of any injected adapter backend.
     try:

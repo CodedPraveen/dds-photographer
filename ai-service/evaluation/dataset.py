@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import hashlib
 import json
-import os
 import re
 from pathlib import Path
 
-from .images import MAX_IMAGE_BYTES
+from .artifacts import sha256_file
+from .images import MAX_IMAGE_BYTES, ImageError, load_png
 
 
 class DatasetError(ValueError):
@@ -17,22 +16,31 @@ _EXCLUSIONS = {"group_photo", "minor", "unclear_consent", "ineligible"}
 _PSEUDONYMOUS_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
 
-def _hash(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def _dataset_file(root: Path, relative: Path, case_id: str, max_bytes: int) -> Path:
+    candidate = root
+    try:
+        for component in relative.parts:
+            candidate /= component
+            if candidate.is_symlink() or candidate.is_junction():
+                break
+        else:
+            if root in candidate.resolve().parents and candidate.is_file():
+                if candidate.stat().st_size > max_bytes:
+                    raise DatasetError(f"dataset input is oversized: {case_id}")
+                return candidate
+    except (OSError, RuntimeError):
+        raise DatasetError(f"unreadable dataset input: {case_id}") from None
+    raise DatasetError(f"dataset path is missing or contains a symlink: {case_id}")
 
 
 def load_dataset(path: Path, root: Path, max_bytes: int = MAX_IMAGE_BYTES) -> list[dict]:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise DatasetError("invalid dataset manifest JSON") from exc
+    except (OSError, ValueError, RecursionError):
+        raise DatasetError("invalid dataset manifest JSON") from None
     if not isinstance(raw, dict) or not isinstance(raw.get("dataset_id"), str) or not _PSEUDONYMOUS_ID.fullmatch(raw["dataset_id"]):
         raise DatasetError("dataset_id is required")
-    if raw.get("authorization") != "authorized" or raw.get("dataset_type") not in {"synthetic", "authorized_non_production"}:
+    if raw.get("authorization") != "authorized" or raw.get("dataset_type") not in ("synthetic", "authorized_non_production"):
         raise DatasetError("dataset is not explicitly authorized non-production data")
     root = root.resolve()
     cases = raw.get("cases")
@@ -50,7 +58,7 @@ def load_dataset(path: Path, root: Path, max_bytes: int = MAX_IMAGE_BYTES) -> li
         if not isinstance(case.get("eligible"), bool):
             raise DatasetError(f"eligible must be a boolean for {cid}")
         exclusion = case.get("exclusion")
-        if not case.get("eligible", False) and exclusion not in _EXCLUSIONS:
+        if not case["eligible"] and (not isinstance(exclusion, str) or exclusion not in _EXCLUSIONS):
             raise DatasetError(f"invalid exclusion for {cid}")
         if not isinstance(case.get("path"), str):
             raise DatasetError(f"path is required for {cid}")
@@ -59,25 +67,22 @@ def load_dataset(path: Path, root: Path, max_bytes: int = MAX_IMAGE_BYTES) -> li
         if "labels" in case and not isinstance(case["labels"], dict):
             raise DatasetError(f"labels metadata must be an object: {cid}")
         rel = Path(case["path"])
-        if rel.is_absolute() or ".." in rel.parts:
+        if rel.anchor or ".." in rel.parts or "\0" in case["path"]:
             raise DatasetError(f"unsafe dataset path for {cid}")
         if not case["eligible"]:
             # Excluded cases are metadata-only fixtures. Do not stat, hash, decode,
             # or otherwise open their image before exclusion is enforced.
             validated.append({**case, "_path": None})
             continue
-        unresolved = root / rel
-        if unresolved.is_symlink():
-            raise DatasetError(f"symlink dataset path is not allowed: {cid}")
-        candidate = unresolved.resolve()
-        if root not in candidate.parents or not candidate.is_file():
-            raise DatasetError(f"dataset path escapes root or is missing: {cid}")
-        if candidate.stat().st_size > max_bytes:
-            raise DatasetError(f"dataset input is oversized: {cid}")
+        candidate = _dataset_file(root, rel, cid, max_bytes)
         checksum = case.get("sha256")
         if not isinstance(checksum, str) or len(checksum) != 64 or any(c not in "0123456789abcdefABCDEF" for c in checksum):
             raise DatasetError(f"eligible case requires a valid SHA256: {cid}")
-        if _hash(candidate).lower() != checksum.lower():
+        try:
+            actual_checksum = sha256_file(candidate)
+        except OSError:
+            raise DatasetError(f"unreadable dataset input: {cid}") from None
+        if actual_checksum != checksum.lower():
             raise DatasetError(f"dataset checksum mismatch: {cid}")
         expected = case.get("expected_face_count")
         if not isinstance(expected, int) or isinstance(expected, bool) or expected < 0:
@@ -89,14 +94,8 @@ def load_dataset(path: Path, root: Path, max_bytes: int = MAX_IMAGE_BYTES) -> li
 
 
 def validate_image(path: Path) -> None:
-    from .images import ImageError, validate_bgr
-
     try:
-        import cv2
-    except ImportError as exc:
-        raise DatasetError("evaluation OpenCV dependency is not installed") from exc
-    try:
-        validate_bgr(cv2.imread(os.fspath(path), cv2.IMREAD_COLOR))
-    except (cv2.error, ImageError):
+        load_png(path)
+    except ImageError:
         raise DatasetError("invalid, corrupt or oversized image") from None
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from .artifacts import Artifact, verify_artifact
-from .images import ImageError, validate_bgr
+from .images import ImageError, load_png, validate_bgr
 
 
 class YuNetError(RuntimeError):
@@ -42,7 +42,6 @@ class YuNetAdapter:
             cv2 = cv2_module or __import__("cv2")
         except ImportError:
             raise YuNetError("OpenCV evaluation dependency is not installed") from None
-        self.cv2 = cv2
         started = time.perf_counter()
         try:
             self.detector = cv2.FaceDetectorYN.create(str(self._path), "", (320, 320), confidence, 0.3, 5000, cv2.dnn.DNN_BACKEND_OPENCV, cv2.dnn.DNN_TARGET_CPU)
@@ -52,11 +51,9 @@ class YuNetAdapter:
 
     def detect(self, image_path: Path) -> tuple[int, float, float]:
         try:
-            image = self.cv2.imread(str(image_path), self.cv2.IMREAD_COLOR)
-        except Exception:
-            raise YuNetError("YuNet image reading failed") from None
-        if image is None:
-            raise YuNetError("invalid image")
+            image = load_png(image_path)
+        except ImageError:
+            raise YuNetError("YuNet image reading or validation failed") from None
         return self.detect_image(image)
 
     def detect_image(self, image):

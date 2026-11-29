@@ -24,6 +24,7 @@ MAX_BATCH_BODY_BYTES = 36 * 1024 * 1024
 MAX_BASE64_IMAGE_LENGTH = ((MAX_IMAGE_BYTES + 2) // 3) * 4
 BODY_TIMEOUT_SECONDS = 10
 _MODEL_ROOT = Path(__file__).resolve().parent
+_BROWSER_HEADERS = {"origin", "sec-fetch-site", "sec-fetch-mode", "sec-fetch-dest", "sec-fetch-user"}
 _RESULT_STATUS = {
     ProcessingCode.OK: 200,
     ProcessingCode.UNAUTHORIZED: 403,
@@ -150,7 +151,7 @@ def create_app(engine_factory=_make_engine) -> FastAPI:
     async def guard_requests(request: Request, call_next):
         if (request.client is None or request.client.host != LOOPBACK
                 or request.headers.getlist("host") not in ([LOOPBACK], [f"{LOOPBACK}:{PORT}"])
-                or "origin" in request.headers or "sec-fetch-site" in request.headers):
+                or any(header in request.headers for header in _BROWSER_HEADERS)):
             return _status("forbidden", 403)
         try:
             return await call_next(request)

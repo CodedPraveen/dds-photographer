@@ -11,7 +11,7 @@ import numpy as np
 
 from .artifacts import Artifact, ArtifactError, require_evaluation_approval, verify_artifact
 from .dataset import DatasetError, load_dataset
-from .images import ImageError, validate_bgr
+from .images import ImageError, load_png, validate_bgr
 from .metrics import classification_metrics
 from .yunet import YuNetError, validate_face_rows
 
@@ -163,14 +163,13 @@ def evaluate_pairs(cases: list[dict], pairs: list[dict], adapter: SFaceAdapter, 
         raise SFaceError("threshold must be finite and within [-1, 1]")
     by_id = {case["id"]: case for case in cases}
     if image_loader is None:
-        try:
-            import cv2
-            image_loader = lambda path: cv2.imread(str(path), cv2.IMREAD_COLOR)
-        except ImportError as exc:
-            raise SFaceError("OpenCV evaluation dependency is not installed") from exc
+        image_loader = load_png
     embeddings = {}
     for case_id in {ref for pair in pairs for ref in (pair["left"], pair["right"])}:
-        image = image_loader(by_id[case_id]["_path"])
+        try:
+            image = image_loader(by_id[case_id]["_path"])
+        except ImageError:
+            raise SFaceError(f"invalid image for case {case_id}") from None
         if image is None:
             raise SFaceError(f"invalid image for case {case_id}")
         try:

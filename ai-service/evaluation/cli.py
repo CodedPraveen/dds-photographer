@@ -9,12 +9,15 @@ import time
 from pathlib import Path
 
 from .artifacts import ArtifactError, load_manifest, verify_status
-from .cleanup import cleanup_run, cleanup_stale, create_run_dir
+from .cleanup import CleanupError, cleanup_run, cleanup_stale, create_run_dir
 from .dataset import DatasetError, load_dataset, validate_image
 from .isolation import IsolationError, check_environment
 from .metrics import latency_summary
 from .sface import SFaceAdapter, SFaceBlocked, SFaceError, evaluate_pairs, load_pairs
 from .yunet import YuNetAdapter, YuNetError
+
+
+_REQUIRED_MODEL_IDS = ("yunet", "sface")
 
 
 def _common(parser):
@@ -67,8 +70,12 @@ def main(argv=None) -> int:
                     statuses.append(verify_status(artifact, args.model_dir))
                 except ArtifactError as exc:
                     statuses.append({"id": artifact.id, "status": "failed", "error": str(exc)})
-            print(json.dumps({"status": "ok", "models": statuses}))
-            return 0 if all(item["status"] != "failed" for item in statuses) else 2
+            for model_id in _REQUIRED_MODEL_IDS:
+                if model_id not in models:
+                    statuses.append({"id": model_id, "status": "failed", "error": "required model missing"})
+            all_verified = all(item["status"] == "verified" for item in statuses)
+            print(json.dumps({"status": "ok" if all_verified else "blocked", "models": statuses}))
+            return 0 if all_verified else 2
         if args.command == "run-sface":
             yunet_artifact = models.get("yunet")
             if yunet_artifact is None:
@@ -119,7 +126,7 @@ def main(argv=None) -> int:
             return 2
         report["cleanup_status"] = "complete" if cleanup_ok else "failed"
         print(json.dumps(report)); return 0 if cleanup_ok else 2
-    except (IsolationError, ArtifactError, DatasetError, SFaceBlocked, SFaceError, YuNetError, KeyError) as exc:
+    except (IsolationError, ArtifactError, CleanupError, DatasetError, SFaceBlocked, SFaceError, YuNetError, KeyError) as exc:
         print(json.dumps({"status": "blocked", "error": str(exc)}), file=sys.stderr); return 2
 
 

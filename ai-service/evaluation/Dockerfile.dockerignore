@@ -1,0 +1,16 @@
+**
+!evaluation/
+!evaluation/*.py
+!evaluation/models.json
+!evaluation/requirements.txt
+!evaluation/requirements.lock
+!evaluation/licenses/
+!evaluation/licenses/YUNET-MIT.txt
+!evaluation/licenses/SFACE-APACHE-2.0.txt
+!evaluation/models/
+!evaluation/models/face_detection_yunet_2023mar.onnx
+!evaluation/models/face_recognition_sface_2021dec.onnx
+!evaluation/tests/
+!evaluation/tests/*.py
+!evaluation/tests/fixtures/
+!evaluation/tests/fixtures/synthetic-portrait.png
