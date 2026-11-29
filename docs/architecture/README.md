@@ -43,8 +43,10 @@ future architecture. See the [Phase 6 product specification](../product/MEDIA_PI
 [system context](../diagrams/01-system-context.mmd), and
 [application architecture](../diagrams/02-application-architecture.mmd).
 
-The face-search database and privacy design remains
-`PROPOSED — NOT APPROVED FOR IMPLEMENTATION`; see the [Phase 4 design proposal](face-search-database-design-proposal.md).
+The face-search database and privacy design is
+`DESIGN DECISIONS APPROVED — IMPLEMENTATION NOT YET AUTHORIZED`; see the
+[Phase 4 design proposal](face-search-database-design-proposal.md). Its approval
+does not claim implementation or production readiness.
 
 ## Change control
 

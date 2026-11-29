@@ -1,17 +1,17 @@
 # Phase 4 — Face Search Architecture & Database Design
 
-**Status:** PROPOSED — NOT APPROVED FOR IMPLEMENTATION
+**Status:** DESIGN DECISIONS APPROVED — IMPLEMENTATION NOT YET AUTHORIZED
 **Project:** DDS Photographer Website  
 **Implementation branch:** `SFace-inte`  
 **Baseline commit:** `55541b1`  
 **Pull request:** #17 — remains open and unmerged  
 **Scope:** PostgreSQL + pgvector, identity verification, consent, retention, deletion, service security, and synthetic testing.
 
-> **PROPOSED — NOT APPROVED FOR IMPLEMENTATION**
+> **DESIGN DECISIONS APPROVED — IMPLEMENTATION NOT YET AUTHORIZED**
 >
-> This document proposes an architecture for review. It does not authorize migrations, face-search APIs, real-photo processing, or production activation.
+> Owner approval recorded in the project conversation on 2026-11-30 applies to the decisions stated in this document. It does not authorize Prisma or SQL migrations, database structure creation, API implementation, real-photo indexing, or production activation.
 
-> All decisions in this proposal remain pending unless separately approved in an owner decision record. Proposed defaults are not decisions.
+> Unspecified durations, limits, algorithms, versions, operational thresholds, and evidence procedures remain unresolved. This document does not silently choose values for them.
 
 ---
 
@@ -49,19 +49,19 @@ Phase 4 does not authorize:
 
 The following are existing repository behaviors, not proposed features.
 
-| Area | Current behavior |
-|---|---|
-| Gallery | `Gallery` is the gallery ownership boundary. |
-| Media | `GalleryMedia` belongs to one gallery. |
-| Visitor | `GalleryVisitor` belongs to one gallery. |
-| Visitor uniqueness | Unique constraint on `[galleryId, email]`. |
-| Gallery entry | `submitGalleryEntry` validates visitor details and gallery-entry consent. |
-| Visitor reuse | `upsertGalleryVisitor` reuses a record by gallery ID and normalized email. |
-| Access | A signed, gallery-scoped visitor cookie grants access. |
-| Main database | Managed through Prisma. |
-| AI database | Separate PostgreSQL `ai_private` schema. |
-| AI migrations | Standalone SQL migrations; never Prisma migrations. |
-| AI runtime | Restricted database role with schema-level privilege checks. |
+| Area               | Current behavior                                                           |
+| ------------------ | -------------------------------------------------------------------------- |
+| Gallery            | `Gallery` is the gallery ownership boundary.                               |
+| Media              | `GalleryMedia` belongs to one gallery.                                     |
+| Visitor            | `GalleryVisitor` belongs to one gallery.                                   |
+| Visitor uniqueness | Unique constraint on `[galleryId, email]`.                                 |
+| Gallery entry      | `submitGalleryEntry` validates visitor details and gallery-entry consent.  |
+| Visitor reuse      | `upsertGalleryVisitor` reuses a record by gallery ID and normalized email. |
+| Access             | A signed, gallery-scoped visitor cookie grants access.                     |
+| Main database      | Managed through Prisma.                                                    |
+| AI database        | Separate PostgreSQL `ai_private` schema.                                   |
+| AI migrations      | Standalone SQL migrations; never Prisma migrations.                        |
+| AI runtime         | Restricted database role with schema-level privilege checks.               |
 
 ### Important identity limitation
 
@@ -86,7 +86,7 @@ References:
 
 ---
 
-## 3. Proposed architecture
+## 3. Approved target architecture — not implemented
 
 The architecture keeps gallery authorization in Next.js and biometric processing in the separate AI service.
 
@@ -97,7 +97,7 @@ flowchart TD
     C --> D[Face Search Consent]
     D --> E[Next.js Server]
     E --> F[Authenticated AI Service]
-    F --> G[Consent and Authorization Check]
+    F --> G[Validate Signed Assertion and Scope]
     G --> H[Restricted AI Database]
     H --> I[Gallery-Scoped Vector Search]
     I --> F
@@ -120,6 +120,7 @@ flowchart TD
 
 - Validates the existing gallery token and visitor grant.
 - Establishes verified guest identity.
+- Checks current consent, identity, subject authorization, and deletion state before issuing an assertion.
 - Records consent and withdrawal.
 - Creates authenticated AI-service requests.
 - Revalidates gallery and visitor access before serving results.
@@ -127,7 +128,7 @@ flowchart TD
 **AI service**
 
 - Verifies the trusted server request.
-- Checks consent and gallery authorization.
+- Validates assertion signature, audience, expiry, replay state, operation, and gallery-scoped claims; it does not query Prisma.
 - Processes selfie data in memory.
 - Performs gallery-scoped vector search.
 - Returns authorized media identifiers and limited match metadata.
@@ -142,15 +143,13 @@ flowchart TD
 
 ---
 
-## 4. Guest identity verification
-
-### Proposed decision: verify identity before biometric consent
+## 4. Guest identity verification — APPROVED DESIGN
 
 A gallery-entry form submission is not sufficient identity verification.
 
-The recommended approach is an email one-time verification code or signed verification link.
+Use email OTP or a signed verification link. Email verification is sufficient, subject to security controls.
 
-Proposed flow:
+Approved flow:
 
 1. Guest enters the gallery through the existing access flow.
 2. Guest chooses to enable optional face search.
@@ -177,9 +176,13 @@ The verification grant must be server-generated and must not be constructible by
 - Bind the verified identity to the gallery and visitor context.
 - Revoke or invalidate the verification grant when its security conditions are no longer satisfied.
 
-### Open identity decision
+### Required behavior and unresolved parameters
 
-Email verification is the proposed default. The project owner must approve whether email verification is sufficient or whether mobile verification is also required.
+- Gallery entry, a submitted email address, a visitor ID, and a gallery cookie alone do not establish verified identity.
+- Bind verification evidence to both the gallery and visitor. The browser cannot create or alter this evidence.
+- Challenges are single-use and expire. Use rate limiting and responses that do not reveal whether an email is already associated with a visitor.
+- A successful verification grant is scoped to the verified identity, gallery, and visitor. Recheck that scope before consent and face-search operations.
+- **DECISION REQUIRED:** OTP/challenge lifetime, maximum attempts, resend throttling, verification evidence retention, challenge storage format, grant revocation conditions, and channel delivery/abuse controls.
 
 ---
 
@@ -195,30 +198,35 @@ It must not be inferred from:
 - Selfie upload alone.
 - Photographer ownership of an uploaded photograph.
 
-### 5.1 Proposed consent record
+### 5.1 Logical Prisma model: `GalleryFaceSearchConsent` — APPROVED DESIGN
 
-Proposed main Prisma model: `GalleryFaceSearchConsent`.
+| Field            | Purpose                                                            |
+| ---------------- | ------------------------------------------------------------------ |
+| `id`             | Unique consent identifier                                          |
+| `galleryId`      | Gallery scope                                                      |
+| `visitorId`      | Associated gallery visitor                                         |
+| `verificationId` | Reference to gallery- and visitor-bound verified identity evidence |
+| `noticeVersion`  | Immutable notice version                                           |
+| `purpose`        | Purpose identifier/version shown in the approved notice            |
+| `dataCategories` | Data categories shown in the approved notice                       |
+| `status`         | `GRANTED`, `WITHDRAWN`, `EXPIRED`, or `REVOKED` lifecycle state    |
+| `grantedAt`      | Explicit grant timestamp                                           |
+| `withdrawnAt`    | Withdrawal timestamp                                               |
+| `createdAt`      | Record creation                                                    |
+| `updatedAt`      | Record update                                                      |
 
-| Field | Purpose |
-|---|---|
-| `id` | Unique consent identifier |
-| `galleryId` | Gallery scope |
-| `visitorId` | Associated gallery visitor |
-| `verifiedIdentityId` | Reference to the verified identity evidence |
-| `noticeVersion` | Immutable notice version |
-| `purpose` | Explicit face-search purpose |
-| `dataCategories` | Categories explained to the guest |
-| `status` | Granted, withdrawn, expired, or revoked |
-| `grantedAt` | Explicit grant timestamp |
-| `withdrawnAt` | Withdrawal timestamp |
-| `createdAt` | Record creation |
-| `updatedAt` | Record update |
+Logical relationships and integrity rules:
 
-The exact Prisma field types, relationships, indexes, and deletion behavior require approval before implementation.
+- Required relations to `Gallery`, `GalleryVisitor`, and the verified identity record; all three must agree on `galleryId` and the visitor relation.
+- `verificationId` must identify evidence for that same visitor and gallery.
+- Store the immutable notice version, purpose, and data-category snapshot/version needed to prove what was accepted. Do not copy unnecessary personal data into the consent row.
+- Index active consent lookup by gallery, visitor, and status; index verification reference and grant/withdrawal times for lifecycle operations.
+- Enforce at most one currently granted consent for a gallery/visitor/purpose scope. The physical partial-unique-index strategy must be validated against the selected Prisma/database versions before migration.
+- Gallery/visitor deletion behavior must not erase required consent evidence without an approved retention rule. Consent history is append-only; current state changes do not rewrite past event records.
 
-### 5.2 Consent events
+### 5.2 Logical Prisma model: `GalleryFaceSearchConsentEvent` — APPROVED DESIGN
 
-Proposed append-only model: `GalleryFaceSearchConsentEvent`.
+`GalleryFaceSearchConsentEvent` is append-only and records each consent lifecycle action.
 
 Each event should record:
 
@@ -244,9 +252,9 @@ Possible event types:
 
 Events must not contain selfie data, face crops, embeddings, or unnecessary personal information.
 
-Historical consent events must not be silently overwritten when consent changes.
+Historical consent events must not be silently overwritten when consent changes. Enforce append-only behavior in the application role and migration permissions; index by consent and occurrence time, and by gallery and occurrence time. Exact evidence retention and any legal hold behavior remain unresolved.
 
-### 5.3 Consent user experience
+### 5.3 Consent user experience — APPROVED DESIGN
 
 The face-search choice must be unchecked by default.
 
@@ -262,7 +270,7 @@ The notice must clearly explain:
 - What happens after withdrawal.
 - That ordinary gallery access remains available without face search.
 
-A consent notice version must be immutable after publication.
+A consent notice version must be immutable after publication. **DECISION REQUIRED:** final notice text, publication/versioning mechanism, approval owner, and exact audit evidence retention period.
 
 ---
 
@@ -274,7 +282,7 @@ A guest agreeing to submit a selfie does not authorize the system to index every
 
 Likewise, the photographer's possession of a photograph does not automatically establish permission for biometric indexing.
 
-### Proposed authorization model
+### Approved subject-authorization design
 
 Only faces belonging to subjects with the required documented authorization may be indexed.
 
@@ -298,166 +306,104 @@ If a photograph contains multiple people, the system must only index individuall
 
 If the system cannot reliably associate a detected face with an authorized subject, that face must be excluded.
 
-### Approval required
+### Unresolved subject-authorization operations
 
-The project owner must decide how subject authorization will be collected and verified, and who is responsible for confirming that a photograph is eligible for biometric indexing.
-
-Until that decision is approved, use synthetic fixtures only.
+**DECISION REQUIRED:** how subject identity is established; acceptable authorization evidence; responsible verifier; guardian-authority verification; and operational withdrawal handling. Until these controls are specified and separately authorized for implementation, subject records are conceptual and indexing is not authorized. Use synthetic fixtures only.
 
 ---
 
-## 7. Database architecture
+## 7. Database architecture — APPROVED LOGICAL DESIGN
 
-Two database ownership boundaries are proposed.
+Database ownership is deliberately split. The main Prisma database is the authority for gallery access, verification, consent, subject authorization, and deletion workflow. The separate PostgreSQL `ai_private` schema stores embeddings and the minimum AI-service request-replay state needed for signed-request replay protection. The AI runtime cannot read or write Prisma-owned tables. These are logical designs; no structures or migrations have been created.
 
-### 7.1 Main Prisma database
+### 7.1 Main Prisma models
 
-The main database owns:
+Additive logical models and key fields follow. Exact naming can be mapped to repository naming conventions during implementation without changing the approved ownership and lifecycle rules.
 
-- Gallery.
-- Gallery media.
-- Gallery visitor.
-- Verified identity evidence.
-- Face-search consent.
-- Consent events.
-- Subject authorization.
-- Deletion requests and orchestration state.
+Prisma type convention for this logical design: identifiers and references are `String` values consistent with the existing CUID-based application records; timestamps are `DateTime`; retry/attempt counters are `Int`; immutable notice/data-category snapshots and minimal event metadata use `Json` only where structured values are necessary. Optionality follows the lifecycle described below. Exact enum/database representations and delete actions must be confirmed against the target Prisma/database versions and the retention requirements before DDL is generated.
 
-The main database remains the source of truth for gallery access and consent.
+| Model                                    | Logical fields and relationships                                                                                                                                                                                                                                                                                                                                                                                                 | Constraints and indexes                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GalleryFaceSearchVerification`          | `id`; `galleryId`; `visitorId`; verified channel (`EMAIL`); verified identity reference (email identity should be minimized and protected); verification time; status/revocation time; created/updated times. Required relations to Gallery and GalleryVisitor.                                                                                                                                                                  | Gallery/visitor pair must match the visitor's gallery. Index `(galleryId, visitorId, status)` and `(verifiedAt)`. Never infer identity from the visitor row or cookie. Retention and identity-data representation remain subject to the listed open parameters.                                                                                                                                                                                                                           |
+| `GalleryFaceSearchVerificationChallenge` | `id`; `galleryId`; `visitorId`; challenge verifier (never the raw OTP/token); channel and destination reference; creation/expiry; attempt state; consumed/revoked state; relation to verification record when completed.                                                                                                                                                                                                         | Single use; expiry enforced server-side; gallery/visitor scope enforced; unique challenge verifier; indexes for `(galleryId, visitorId, status)`, expiry cleanup, and destination abuse controls. OTP expiry, attempt ceiling, resend throttling, hashing scheme, and retention are unresolved.                                                                                                                                                                                           |
+| `GalleryFaceSearchConsent`               | `id`; `galleryId`; `visitorId`; `verificationId`; immutable `noticeVersion`; `purpose`; `dataCategories`; status; `grantedAt`; `withdrawnAt`; created/updated times. Relations to Gallery, GalleryVisitor, verification.                                                                                                                                                                                                         | Composite ownership consistency across gallery and visitor. At most one active grant per gallery/visitor/purpose. Index active lookup `(galleryId, visitorId, status)` and lifecycle timestamps. Implementing active uniqueness may require a database partial unique index outside the Prisma schema DSL; exact provider/version support is a prerequisite.                                                                                                                              |
+| `GalleryFaceSearchConsentEvent`          | `id`; `consentId`; `galleryId`; `visitorId`; event type; notice version; occurred time; actor type; verification reference; minimal reason/admin action. Relations to consent and scope owners.                                                                                                                                                                                                                                  | Append-only application behavior; no selfie, crop, embedding, or unnecessary personal data. Index `(consentId, occurredAt)` and `(galleryId, occurredAt)`. Retention period is unresolved.                                                                                                                                                                                                                                                                                                |
+| `FaceSubjectAuthorization`               | `id`; `galleryId`; pseudonymous subject reference; optional `visitorId` only when a separately verified process establishes the subject/visitor relationship; authorization status; purpose/policy version; evidence reference; authorizer type (`SUBJECT` or `GUARDIAN`); verified guardian reference where applicable; authorization/withdrawal times; created/updated times. Relation to Gallery and optional GalleryVisitor. | Unique subject reference within gallery; lookup `(galleryId, status)` and `(galleryId, visitorId)` plus evidence reference. No subject may be indexed unless this record is active and the face-to-subject association has been authorized. Identity establishment, evidence format, verifier, guardian checks, and withdrawal operations remain unresolved. Do not infer the visitor relationship from a face match or gallery-entry details; do not store face templates in this model. |
+| `FaceSearchDeletionRequest`              | `id`; `galleryId`; target scope (`VISITOR`, `SUBJECT`, `MEDIA`, `GALLERY`); nullable scoped references `visitorId`, `subjectAuthorizationId`, and `mediaId`; idempotency key; lifecycle status; requested/completed times; attempt count; last safe error classification; next-attempt time. Relation to Gallery and the applicable target model.                                                                                | Unique idempotency key; composite gallery-scoped foreign keys for target references; a check constraint requires exactly the reference selected by `targetType` (all are null for gallery-wide deletion); indexes `(status, nextAttemptAt)`, `(galleryId, visitorId)`, `(galleryId, subjectAuthorizationId)`, and `(galleryId, mediaId)`. Must not contain biometric payloads. Attempt schedule, alert thresholds, and evidence retention are unresolved.                                 |
 
-### 7.2 AI PostgreSQL database
+For safe composite ownership, use composite unique keys on referenced `(galleryId, id)` pairs where Prisma relations require them, then composite foreign keys from gallery-scoped children. Existing GalleryVisitor and GalleryMedia remain authoritative and retain their current semantics. `GalleryVisitor.consent` remains gallery-entry consent only. Deletion behavior must preserve the approved consent/audit evidence retention; cascade rules cannot be finalized until those retention periods and legal holds are specified.
 
-The separate `ai_private` schema owns:
-
-- Face embedding records.
-- Model and embedding version metadata.
-- Gallery-scoped search indexes.
-- Indexing state.
-- Deletion processing state, where required for AI database operations.
-
-The AI service must not modify Prisma-managed tables.
-
-### 7.3 Proposed logical ERD
-
-The following is conceptual. It is not an approved migration or final SQL schema.
+### 7.2 Logical ERD
 
 ```mermaid
 erDiagram
-    Gallery ||--o{ GalleryMedia : contains
     Gallery ||--o{ GalleryVisitor : records
-    Gallery ||--o{ GalleryFaceSearchConsent : controls
+    Gallery ||--o{ GalleryFaceSearchVerification : scopes
+    GalleryVisitor ||--o{ GalleryFaceSearchVerification : verifies
+    GalleryFaceSearchVerification ||--o{ GalleryFaceSearchVerificationChallenge : proves
+    Gallery ||--o{ GalleryFaceSearchConsent : scopes
     GalleryVisitor ||--o{ GalleryFaceSearchConsent : grants
+    GalleryFaceSearchVerification ||--o{ GalleryFaceSearchConsent : supports
     GalleryFaceSearchConsent ||--o{ GalleryFaceSearchConsentEvent : records
-    Gallery ||--o{ FaceSubjectAuthorization : authorizes
+    Gallery ||--o{ FaceSubjectAuthorization : scopes
     Gallery ||--o{ FaceSearchDeletionRequest : tracks
-
-    GalleryFaceSearchConsent {
-        string id PK
-        string galleryId FK
-        string visitorId FK
-        string verifiedIdentityId
-        string noticeVersion
-        string purpose
-        string status
-        datetime grantedAt
-        datetime withdrawnAt
-    }
-
-    GalleryFaceSearchConsentEvent {
-        string id PK
-        string consentId FK
-        string eventType
-        string noticeVersion
-        datetime occurredAt
-    }
-
-    FaceSubjectAuthorization {
-        string id PK
-        string galleryId FK
-        string subjectReference
-        string status
-        string evidenceReference
-        datetime authorizedAt
-        datetime withdrawnAt
-    }
-
-    FaceSearchDeletionRequest {
-        string id PK
-        string galleryId FK
-        string targetType
-        string targetId
-        string status
-        datetime requestedAt
-        datetime completedAt
-    }
 ```
 
-### 7.4 Proposed AI database entity
+### 7.3 AI PostgreSQL `ai_private` logical schema
 
-Conceptual `ai_private.face_embeddings` record:
+`pgvector` is approved; vector dimension is exactly 128. Schema objects are explicitly qualified. The AI runtime has access only to the approved AI objects and must never access Prisma tables or other application schemas.
 
-| Field | Purpose |
-|---|---|
-| `id` | Embedding record identifier |
-| `gallery_id` | Mandatory gallery boundary |
-| `media_id` | Reference to gallery media |
-| `subject_id` | Authorized subject reference |
-| `model_id` | Model identifier |
-| `model_version` | Model version |
-| `embedding` | 128-dimensional vector |
-| `created_at` | Creation timestamp |
+| Table                        | Logical columns                                                                                                                                                                                                                                                                                                                          | Constraints and indexes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ai_private.face_embeddings` | `embedding_id TEXT` primary key; required `gallery_id TEXT`, `media_id TEXT`, `subject_authorization_id TEXT`, `model_id TEXT`, `model_version TEXT`; required `embedding vector(128)`; `created_at TIMESTAMPTZ`. Gallery/media/authorization IDs are opaque references supplied by the trusted server, not cross-database foreign keys. | All scope/model references required; vector type enforces 128 dimensions; unique `(gallery_id, media_id, subject_authorization_id, model_id, model_version)` prevents duplicate index records. B-tree indexes `(gallery_id, model_id, model_version)`, `(gallery_id, subject_authorization_id, model_id, model_version)`, and `(gallery_id, media_id)` support scoped search/deletion. Search filters by gallery, active searcher consent asserted by Next.js, active subject authorization, eligible media, and approved model. Query consent authorizes the guest search and is not conflated with a photographed subject's indexing authorization. |
+| `ai_private.request_replays` | Required `jti TEXT` primary key; required `expires_at TIMESTAMPTZ`; `consumed_at TIMESTAMPTZ`. Request-security metadata only; no biometric data.                                                                                                                                                                                        | Unique `jti` provides atomic single-use enforcement; index `expires_at` for bounded cleanup. Replay claim must be committed before protected work so concurrent reuse is rejected. A retry uses a newly signed assertion and `jti`; deletion side effects additionally use the stable deletion idempotency key. Retention follows assertion expiry plus cleanup allowance, both unresolved.                                                                                                                                                                                                                                                           |
 
-Recommended constraints:
+The extension is provisioned separately by an authorized administrator; migrations must not issue `CREATE EXTENSION` or elevate privileges. The standalone AI migration runner owns its migration ledger. Use a B-tree scope index for filtering. **Vector ANN index type, operator class, build parameters, and whether an ANN index is warranted remain unresolved** until target versions and representative synthetic-data benchmarks are known. Do not claim gallery isolation from a vector index alone; gallery filtering belongs in each parameterized SQL query. No foreign key from `ai_private` into Prisma is assumed or allowed.
 
-- Mandatory gallery ID.
-- Mandatory media ID.
-- Mandatory subject ID.
-- Mandatory model version.
-- Vector dimension exactly 128 for the approved SFace model.
-- Foreign-key-like integrity checks against the authoritative records where feasible.
-- Appropriate uniqueness rules to prevent duplicate indexing.
-- Gallery and model-aware indexes.
-- No global search endpoint.
+### 7.4 Environment-dependent checks and unresolved parameters
 
-### 7.5 pgvector requirements
+Before implementation, record and verify rather than assume:
 
-The proposed design uses PostgreSQL with pgvector.
+- Actual target PostgreSQL version for each database, Prisma support, transaction/DDL behavior, and compatible `pgvector` release.
+- Whether the AI database permits `pgvector`, who installs it, its schema placement, and which role owns the extension.
+- Migration, runtime, and administrator roles; schema/table grants; ability to enforce append-only events; no AI runtime access to Prisma tables, including `SELECT`.
+- Prisma support for required composite relations, partial uniqueness, generated SQL and rollback/recovery in the deployed database.
+- AI migration-runner transaction and advisory/locking behavior; existing migration ledger and clean-up policy.
+- Vector distance metric/operator and ANN index strategy, gallery-scoped performance under synthetic volume, and query plans.
+- Encryption at rest/in transit, backup/replica behavior, restore procedures, access logging, and deletion propagation.
 
-Before migration approval:
+No PostgreSQL or extension version, retention duration, index parameters, verification limit, or performance target is assigned here.
 
-1. Confirm the PostgreSQL server version.
-2. Confirm whether pgvector is installed and available.
-3. Confirm the extension's supported version.
-4. Confirm who owns extension installation.
-5. Confirm the migration runner's privileges.
-6. Select the vector index strategy and similarity operator.
-7. Benchmark gallery-scoped queries with representative synthetic data.
+### 7.5 Migration ownership, ordering, prerequisites, and recovery
 
-The migration runner must not silently install extensions or acquire elevated privileges.
+**Ownership:** Prisma migrations own only the main application database models in §7.1. Numbered standalone SQL migrations under `ai-service/migrations/` own only explicitly qualified objects in `ai_private`, including the embedding and replay-protection tables. The AI migration runner maintains `ai_private.schema_migrations`, checks migration checksums, serializes runs with a PostgreSQL advisory lock, and runs each migration and ledger insertion in its own transaction. It does not run automatically at FastAPI startup. Never use Prisma migrations for `ai_private`, and never let the AI service modify Prisma tables.
 
-The extension should be provisioned by an appropriately authorized database administrator or infrastructure process.
+**Prerequisites before any implementation/migration authorization:**
 
-### 7.6 Gallery isolation
+1. Confirm exact PostgreSQL targets and compatibility for Prisma, migration behavior, and the selected `pgvector` release. These versions are environment-dependent and remain unset.
+2. Have an authorized administrator provision/enable pgvector separately. Confirm extension schema, owner, availability, and extension version; neither migration runner nor runtime silently installs it.
+3. Define separate least-privilege application, AI migration, and AI runtime roles. Verify the runtime cannot access any non-`ai_private` application object, including `SELECT`; verify it cannot create schemas/roles/databases or install extensions. The existing isolation checker must be reviewed and corrected to check outside-schema `SELECT` before it can serve as this gate.
+4. Confirm Prisma/database support for gallery-scoped composite foreign keys, active-consent uniqueness, append-only event enforcement, and any required partial indexes. Record generated DDL and rollback behavior for the actual target.
+5. Confirm extension/operator/index support and benchmark gallery-scoped queries with synthetic data before selecting a vector ANN index. There is no approved index type or parameter set yet.
+6. Back up both databases, verify restore procedures, define maintenance/feature-disable controls, and agree on deletion/backup reconciliation before any persisted biometric record can exist. Production feature flag remains `false`.
 
-Every vector-search query must include the trusted gallery ID.
+**Ordering:**
 
-The gallery filter must be applied inside the database query, not after retrieving global results.
+1. Verify backups, database/extension capabilities, role grants, migration checksums, and disabled face-search state.
+2. Apply the additive main Prisma migration first for verification, consent/events, subject authorization, and durable deletion orchestration. Validate foreign-key scope and uniqueness constraints. No runtime code is authorized by this design task.
+3. Have the administrator provision the extension and schema/roles as approved; run the standalone AI SQL migration runner as its dedicated migration role to create the checksum ledger and then the qualified tables/indexes in increasing numeric version order.
+4. Validate migration ledger/checksums and inspect both databases' grants. Test synthetic writes, gallery isolation, 128-dimensional vector constraints, replay rejection, deletion idempotency, and recovery procedures in an isolated environment.
+5. Keep search disabled. Schema success does not authorize APIs, real-photo indexing, or production activation.
 
-Search must also constrain:
+The exact point of extension provisioning relative to database creation is infrastructure-dependent; provisioning must precede any AI migration that uses the vector type/operator. The migration sequence must be recorded for the concrete environment before execution.
 
-- Authorized subject.
-- Eligible media.
-- Active authorization.
-- Approved model version.
-- Current consent and deletion state.
-
-Cross-gallery results must be impossible even if a caller submits a valid media ID or visitor ID belonging to another gallery.
+**Rollback and recovery:** Each standalone AI migration is transactional, but applied migration files are immutable and checksum-verified. Correct an applied migration only with a new, increasing forward migration. Prisma's migration history is also retained; do not assume generated Prisma migrations have safe automatic down migrations. Before any data exists, an owner-reviewed rollback may remove only newly added, unused structures after confirming no dependent release or migration ledger state. Once verification, consent, authorization, or biometric rows exist, prefer a corrective forward migration; never drop data or rewrite append-only events to simulate rollback. Keep the feature disabled, restore from verified backups only under the approved recovery procedure, then replay pending deletions and reconcile both databases before re-enabling any authorized operation. Backup/replica expiry and deletion-completion policy remain unresolved blockers.
 
 ---
 
 ## 8. Selfie and embedding lifecycle
 
-### Proposed selfie handling
+### Approved selfie handling
 
 Selfies should be processed in memory only.
 
@@ -485,22 +431,18 @@ They must:
 - Be protected by database access controls and encryption.
 - Never appear in application logs, analytics, or browser responses.
 
-### Retention proposal
+### Approved retention principles and unresolved periods
 
-The following is a proposed policy for approval:
+| Data                              | Approved behavior                                                                                               | Unresolved parameter                                                   |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Submitted selfie                  | Memory-only; never persist; discard after request.                                                              | Supported formats, input limits, and secure buffer behavior.           |
+| Temporary image buffers           | Memory-only until processing succeeds or fails.                                                                 | Runtime-specific buffer release behavior.                              |
+| Face embeddings                   | Retain only until consent withdrawal, subject-authorization withdrawal, or approved gallery retention deadline. | Exact gallery deadline and backup/replica expiry schedule.             |
+| Consent and verification evidence | Retain only the minimum evidence needed for the approved purpose.                                               | Exact periods, legal holds, and verification evidence retention.       |
+| Consent events                    | Append-only, data-minimized history.                                                                            | Exact audit retention period and immutable notice publication process. |
+| Deletion records                  | Minimal evidence for idempotency, recovery, and audit.                                                          | Exact retention and completion evidence.                               |
 
-| Data | Proposed retention |
-|---|---|
-| Submitted selfie | Memory-only; discard after request |
-| Temporary image buffers | Until processing completes or fails |
-| Face embeddings | Until consent withdrawal, authorization withdrawal, or the approved gallery retention deadline |
-| Consent records | Retain the minimum evidence required by the approved legal and business retention policy |
-| Consent event history | Retain according to the approved audit retention policy |
-| Deletion operation records | Retain minimal completion evidence under the approved audit policy |
-
-The exact gallery retention deadline and audit retention periods remain decisions for the project owner.
-
-No indefinite biometric retention should be assumed.
+Backup expiry, replica expiry, disaster-recovery restoration behavior, and consent/audit evidence retention periods remain unresolved. No duration is implied. No indefinite biometric retention is allowed by this design.
 
 ---
 
@@ -510,9 +452,9 @@ Withdrawal must stop face-search use immediately.
 
 Deletion must be reliable across the main Prisma database and the separate AI database.
 
-These databases cannot participate in one ordinary atomic transaction. The design therefore uses durable deletion orchestration.
+These databases cannot participate in one ordinary atomic transaction. The main Prisma database therefore owns durable deletion orchestration. The AI service performs idempotent gallery-scoped deletion in `ai_private` and returns an outcome; no distributed transaction is assumed.
 
-### Proposed withdrawal sequence
+### Approved withdrawal sequence
 
 ```mermaid
 sequenceDiagram
@@ -533,13 +475,13 @@ sequenceDiagram
     N-->>G: Confirm withdrawal
 ```
 
-### Required behavior
+### Approved behavior
 
 1. Record withdrawal in the main database.
 2. Immediately deny new face-search requests.
 3. Persist a durable deletion request.
 4. Delete associated embeddings in the AI database.
-5. Retry failed deletion operations safely.
+5. Retry failed deletion operations safely with a stable deletion idempotency key.
 6. Record completion or failure.
 7. Ensure pending deletion prevents search.
 8. Never restore search permission merely because deletion failed.
@@ -564,9 +506,9 @@ A retry must not recreate embeddings or restore consent.
 
 ### Backup and recovery
 
-The final design must define how deleted biometric data is handled in database backups, replicas, exports, and disaster recovery.
+Live-row deletion does not erase backups, replicas, exports, or snapshots. After restore, replay outstanding deletion requests/tombstones and reconcile affected scopes before face-search operations can resume. Keep affected searches disabled until reconciliation succeeds. Define backup/replica expiry, restore-point policy, deletion verification, and when deletion may be reported complete before implementation. Do not report backup erasure based only on deletion from the live database.
 
-A successful application-level deletion must not be represented as complete if recoverable copies remain outside the approved retention policy.
+**DECISION REQUIRED:** retry schedule, alert thresholds, operator/dead-letter handling, backup deletion/expiry verification, and deletion completion evidence. No values are assigned here.
 
 ---
 
@@ -576,7 +518,7 @@ The AI service must only accept trusted server-to-server requests.
 
 The browser must never directly access AI service endpoints.
 
-### Proposed authentication
+### Approved authentication design
 
 Next.js creates a short-lived signed assertion for each operation.
 
@@ -601,10 +543,14 @@ The AI service validates:
 - Request uniqueness.
 - Allowed operation.
 - Gallery and visitor relationship.
-- Current consent state.
-- Subject and media authorization.
+- Gallery/visitor/consent/verified-identity scope and allowed operation in the assertion.
+- Subject authorization and media eligibility claims issued by the trusted Next.js authorization gateway.
 
-The signing key must be stored securely and rotated through an approved process.
+The AI service does not connect to Prisma. Before issuing an assertion, Next.js reads current consent, verification, subject authorization, and deletion state; after withdrawal it must immediately refuse new search assertions. The AI service validates signed claims and scope but must not claim to query live Prisma consent state. Assertion expiry limits stale authorization; its duration is unresolved.
+
+Replay protection uses an atomic unique `jti` check in the shared `ai_private.request_replays` store before an operation executes. Concurrent duplicate assertions must not execute twice. Replay records expire after assertion expiry plus a cleanup allowance; both assertion lifetime and cleanup allowance remain unresolved.
+
+The signing key must be stored securely and rotated through an approved process. **DECISION REQUIRED:** signing algorithm and key identifier/rotation protocol, key storage/access controls, rotation overlap and revocation, assertion lifetime/clock-skew allowance, replay-store expiry, and service-to-service rate limits.
 
 An authenticated private network may be used as an additional control, not as a replacement for authorization checks.
 
@@ -612,15 +558,15 @@ An authenticated private network may be used as an additional control, not as a 
 
 These are logical operations, not approved public route contracts.
 
-| Operation | Purpose |
-|---|---|
-| Process selfie | Validate and create a temporary query embedding |
-| Search gallery | Search authorized embeddings in one gallery |
-| Index eligible media | Index only explicitly authorized subjects |
-| Delete subject data | Remove embeddings for one authorized subject |
-| Delete media data | Remove embeddings associated with one media item |
-| Delete gallery data | Remove all face-search records in a gallery |
-| Check readiness | Report whether the service and required database are ready |
+| Operation            | Purpose                                                    |
+| -------------------- | ---------------------------------------------------------- |
+| Process selfie       | Validate and create a temporary query embedding            |
+| Search gallery       | Search authorized embeddings in one gallery                |
+| Index eligible media | Index only explicitly authorized subjects                  |
+| Delete subject data  | Remove embeddings for one authorized subject               |
+| Delete media data    | Remove embeddings associated with one media item           |
+| Delete gallery data  | Remove all face-search records in a gallery                |
+| Check readiness      | Report whether the service and required database are ready |
 
 Final endpoint paths, methods, request formats, response formats, and error contracts must be approved before API implementation.
 
@@ -650,13 +596,13 @@ Next.js must revalidate gallery and visitor authorization before serving each re
 
 The AI service runtime role must remain restricted.
 
-Proposed privilege boundaries:
+Approved privilege boundaries:
 
-| Role | Responsibility |
-|---|---|
-| Database administrator | Provision PostgreSQL and pgvector |
-| Migration role | Apply approved `ai_private` SQL migrations |
-| AI runtime role | Read/write only the approved AI schema objects |
+| Role                    | Responsibility                                  |
+| ----------------------- | ----------------------------------------------- |
+| Database administrator  | Provision PostgreSQL and pgvector               |
+| Migration role          | Apply approved `ai_private` SQL migrations      |
+| AI runtime role         | Read/write only the approved AI schema objects  |
 | Prisma application role | Manage Prisma-owned gallery and consent records |
 
 Security requirements:
@@ -684,20 +630,20 @@ Database role verification must run as part of migration and deployment validati
 
 The system must fail closed for face search while preserving ordinary gallery access.
 
-| Failure | Expected behavior |
-|---|---|
-| Identity not verified | Do not allow biometric consent |
-| Consent missing | Reject face-search request |
-| Consent withdrawn | Reject search immediately |
-| Subject authorization missing | Do not index or match that subject |
-| Invalid gallery assertion | Reject request |
-| Gallery mismatch | Reject request without revealing other records |
-| AI database unavailable | Disable face search; gallery remains accessible |
-| pgvector unavailable | Do not start face-search functionality |
-| Deletion pending | Block affected search operations |
-| Deletion failure | Keep search disabled for affected records and retry |
-| Invalid selfie | Reject safely without persistent storage |
-| Model unavailable | Face search unavailable; gallery remains accessible |
+| Failure                       | Expected behavior                                   |
+| ----------------------------- | --------------------------------------------------- |
+| Identity not verified         | Do not allow biometric consent                      |
+| Consent missing               | Reject face-search request                          |
+| Consent withdrawn             | Reject search immediately                           |
+| Subject authorization missing | Do not index or match that subject                  |
+| Invalid gallery assertion     | Reject request                                      |
+| Gallery mismatch              | Reject request without revealing other records      |
+| AI database unavailable       | Disable face search; gallery remains accessible     |
+| pgvector unavailable          | Do not start face-search functionality              |
+| Deletion pending              | Block affected search operations                    |
+| Deletion failure              | Keep search disabled for affected records and retry |
+| Invalid selfie                | Reject safely without persistent storage            |
+| Model unavailable             | Face search unavailable; gallery remains accessible |
 
 `FACE_SEARCH_ENABLED=false` remains mandatory until all production approvals are complete.
 
@@ -705,7 +651,7 @@ The system must fail closed for face search while preserving ordinary gallery ac
 
 ## 13. Testing strategy
 
-All initial Phase 4 tests must use synthetic data.
+Any Phase 4 implementation tests must use synthetic data unless separate authorization explicitly permits another fixture class.
 
 No customer photographs, guest selfies, real embeddings, or real biometric records may be used during this approval stage.
 
@@ -783,21 +729,21 @@ Phase 4 is not complete until:
 
 ## 14. Production readiness gates
 
-The following remain independent approval requirements.
+Design approval does not satisfy these independent production-readiness gates.
 
-| Gate | Required evidence |
-|---|---|
-| SFace provenance | Verified training-data provenance |
-| Licensing | Commercial and redistribution rights reviewed |
-| Model authorization | Explicit production approval |
-| Accuracy | Validation on explicitly authorized real photographs |
-| False matches | Measured false acceptance and false rejection rates |
-| Subject authorization | Approved method for authorizing photographed people |
-| Identity | Approved guest verification method |
-| Privacy | Approved consent and retention policy |
-| Deletion | Verified deletion, retry, and backup behavior |
-| Security | Threat model and security testing approved |
-| Operations | Monitoring, incident response, and deployment plan |
+| Gate                  | Required evidence                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| SFace provenance      | Verified training-data provenance                                                                            |
+| Licensing             | Commercial and redistribution rights reviewed                                                                |
+| Model authorization   | Explicit production approval                                                                                 |
+| Accuracy              | Validation on explicitly authorized real photographs                                                         |
+| False matches         | Measured false acceptance and false rejection rates                                                          |
+| Subject authorization | Operational identity/evidence collection, verification, guardian checks, and withdrawal procedures completed |
+| Identity              | Verification limits, evidence retention, abuse controls, and implementation tested                           |
+| Privacy               | Final notice, retention periods, deletion/backup behavior, and applicable review completed                   |
+| Deletion              | Verified deletion, retry, and backup behavior                                                                |
+| Security              | Threat model and security testing approved                                                                   |
+| Operations            | Monitoring, incident response, and deployment plan                                                           |
 
 Passing synthetic tests does not establish real-world recognition accuracy.
 
@@ -805,43 +751,49 @@ The evaluation-only engine and its isolated API must not be repurposed as the pr
 
 ---
 
-## 15. Approval decisions required
+## 15. Approved design decision record
 
-These decisions should be resolved before implementation.
+Approved in the project conversation on 2026-11-30. These decisions define the target design and do not authorize implementation.
 
-| # | Decision | Proposed default |
-|---|---|---|
-| 1 | Guest identity verification | Email OTP or signed verification link |
-| 2 | Is email verification sufficient? | Yes, subject to owner approval |
-| 3 | Face-search consent | Separate, explicit, optional consent |
-| 4 | Photographed-subject authorization | Index only individually authorized subjects |
-| 5 | Minor authorization | Verified guardian authorization |
-| 6 | Embedding database | Separate PostgreSQL `ai_private` schema with pgvector |
-| 7 | Embedding dimensions | 128 |
-| 8 | Selfie retention | Memory-only |
-| 9 | Embedding retention | Until withdrawal, authorization withdrawal, or approved gallery deadline |
-| 10 | Withdrawal behavior | Immediately block search, then durable deletion |
-| 11 | Cross-database deletion | Durable, retryable orchestration |
-| 12 | AI service access | Authenticated server-to-server only |
-| 13 | Production feature flag | `FACE_SEARCH_ENABLED=false` |
-| 14 | Migration ownership | Main DB via Prisma; AI DB via standalone SQL runner |
+| Area                  | Approved decision                                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guest identity        | Email OTP or signed verification link; email verification is sufficient subject to security controls. Submitted email, gallery entry, visitor ID, and gallery cookie alone are not proof. Evidence is bound to gallery and visitor; challenges are single-use and expire.                                                                                                              |
+| Photographed subjects | Only individually authorized subjects may be indexed. Guest selfie consent does not authorize other people. Unknown/unauthorized faces are excluded. Minors require verified guardian authorization.                                                                                                                                                                                   |
+| Searcher consent      | Separate, explicit, optional, unchecked-by-default consent. Declining does not restrict ordinary gallery access. Link consent to verified identity, visitor, and gallery; preserve notice version, purpose, data categories, grant and withdrawal timestamps, and append-only events. Existing `GalleryVisitor.consent` remains gallery-entry consent only.                            |
+| Retention             | Selfies are memory-only. Embeddings end at consent withdrawal, subject-authorization withdrawal, or approved gallery retention deadline. Biometric information is excluded from logs.                                                                                                                                                                                                  |
+| Withdrawal/deletion   | Withdrawal immediately blocks new operations. Durable, retryable, idempotent orchestration spans Prisma and AI DB. Pending/failed deletion blocks search. Support visitor, subject, media, and gallery scopes.                                                                                                                                                                         |
+| Database              | Main Prisma DB owns gallery, visitor, verification, consent, authorization, and deletion orchestration. Separate PostgreSQL `ai_private` owns biometric embeddings. pgvector is selected; dimension is 128. Prisma migrations own main DB; standalone SQL migrations own AI schema. An authorized administrator provisions pgvector. AI runtime uses a restricted role.                |
+| AI authentication     | Authenticated server-to-server only; Next.js is authorization gateway. Short-lived signed assertions carry issuer, audience, gallery ID, visitor ID, consent ID, verified identity reference, operation, issue time, expiry, and unique `jti`. Validate signature, audience, expiration, authorization, and replay. Browser cannot access the AI database or call internal operations. |
+| Production boundary   | `FACE_SEARCH_ENABLED=false`. No production biometric processing until independent production gates pass. Synthetic testing is permitted. Evaluation-only infrastructure is not repurposed as production service.                                                                                                                                                                       |
 
-The proposed defaults are recommendations, not approved decisions.
+### Unresolved decisions and operational parameters
+
+These remain explicit blockers; this document assigns no values:
+
+- OTP/challenge expiry, maximum attempts, resend throttling, verification evidence retention, and challenge-storage protection.
+- Subject identity establishment, acceptable evidence, verifier responsibility, guardian-authority verification, and operational withdrawal handling.
+- Final consent notice, immutable notice publication/version process, audit evidence retention, and legal holds.
+- Gallery embedding deadline; backup/replica expiry; disaster recovery; consent/audit retention periods; and deletion completion evidence.
+- Operational mapping between searcher-consent withdrawal, visitor-scope deletion, and persistent gallery-photo embeddings. Selfie query embeddings are memory-only, while indexed gallery embeddings are authorized per photographed subject; the approved rule that embeddings end on consent withdrawal must be mapped to those distinct records without conflating searcher consent with subject authorization.
+- Deletion retry schedule, alert thresholds, operator handling, and backup deletion/expiry verification.
+- Target PostgreSQL and pgvector versions, extension availability/ownership/schema, database roles/grants, and actual environment capability checks.
+- Final vector operator and ANN index strategy/parameters, synthetic performance targets, and benchmarks.
+- Signed assertion algorithm, key management/rotation/revocation, lifetime/clock-skew allowance, replay-store expiry, and rate limits.
+- Exact API routes and request/response/error contracts remain outside this logical design and require a separately approved implementation contract.
 
 ---
 
-## 16. Implementation plan after approval
+## 16. Implementation sequencing after separate authorization
 
-Implementation should be split into controlled stages.
+The following is a dependency sequence only. A separate owner instruction must authorize implementation before any model, migration, API, or biometric structure is created.
 
 ### Phase 4A — Database foundation
 
 - Confirm PostgreSQL and pgvector availability.
-- Approve the logical ERD and exact schema.
-- Approve Prisma consent and audit models.
-- Approve AI database tables and indexes.
-- Approve migration ownership and privileges.
-- Apply migrations only after approval.
+- Resolve environment and operational blockers in §7.4–7.5 and this section.
+- Translate the approved logical design into reviewed physical Prisma and AI SQL migrations.
+- Approve generated DDL, privileges, indexes, migration ordering, and recovery steps for the actual environment.
+- Apply migrations only after separate implementation authorization and successful prerequisites.
 - Validate with synthetic data.
 
 ### Phase 4B — Identity and consent
@@ -873,23 +825,19 @@ Implementation should be split into controlled stages.
 
 ---
 
-## 17. Approval record
+## 17. Approval and authorization record
 
-No approval should be inferred from this draft.
+| Item                                                                                                                 | Status                                                       |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Logical identity, consent, subject-authorization, retention principles, and deletion behavior                        | DESIGN DECISIONS APPROVED — 2026-11-30                       |
+| Logical Prisma ownership and AI PostgreSQL/pgvector design                                                           | DESIGN DECISIONS APPROVED — 2026-11-30                       |
+| Signed server-to-server assertion design                                                                             | DESIGN DECISIONS APPROVED — 2026-11-30                       |
+| Environment-specific versions, index strategy, and operational limits                                                | DECISION REQUIRED                                            |
+| Final notice, subject-evidence operations, retention periods, deletion/backup operations, and signing-key parameters | DECISION REQUIRED                                            |
+| Physical Prisma models, SQL migrations, database structures, and APIs                                                | NOT AUTHORIZED                                               |
+| Real-photo indexing or biometric processing                                                                          | NOT AUTHORIZED                                               |
+| Production face-search activation                                                                                    | NOT AUTHORIZED; `FACE_SEARCH_ENABLED=false` remains approved |
 
-| Approval item | Status |
-|---|---|
-| Logical database architecture | Pending |
-| pgvector schema and indexes | Pending |
-| Guest identity verification | Pending |
-| Face-search consent design | Pending |
-| Photographed-subject authorization | Pending |
-| Retention policy | Pending |
-| Deletion and backup policy | Pending |
-| API authentication design | Pending |
-| Security and threat model | Pending |
-| Implementation authorization | Pending |
-
-**Final implementation rule:** No migrations, face-search API, or real biometric processing until the relevant design decisions are approved.
+**Implementation rule:** Do not create Prisma models, SQL migrations, database structures, APIs, or process real biometric data until separate implementation authorization is given and environment prerequisites pass.
 
 **Repository safety rule:** Continue work on `SFace-inte`. Keep PR #17 open and unmerged. Do not switch branches or modify the production feature flag as part of this design-only task.
