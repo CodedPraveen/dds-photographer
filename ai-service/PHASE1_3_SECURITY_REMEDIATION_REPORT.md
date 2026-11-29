@@ -39,6 +39,7 @@ git diff --check
 - **Docker suite** 183 passed, zero skipped. The only pytest warning was Starlette's existing HTTPX TestClient deprecation. This run includes the CLI matrix, PNG parser, inference and batch tests, live FastAPI tests, authorization and isolation checks, and cleanup.
 - **Runtime and models** Python 3.12.16, OpenCV 4.10.0, and a clean `pip check`. Isolation passed. YuNet and SFace both returned `verified` with `APPROVED_FOR_EVALUATION` and `production_authorized: false`. The expected SHA-256 values and model bytes were preserved.
 - **Host suite** 179 passed and four skipped. The skipped tests require the isolated container or Linux symbolic links and all ran in Docker.
+- **Workflow syntax** Parsed all three workflow files locally. The lock-install command uses a folded YAML scalar because the pip option contains a colon.
 - **Hosted checks** The remediation commit's status is tracked in [PR #17 checks](https://github.com/CodedPraveen/dds-photographer/pull/17/checks).
 
 ## Remaining items
