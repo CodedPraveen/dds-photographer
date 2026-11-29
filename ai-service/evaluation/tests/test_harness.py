@@ -24,6 +24,12 @@ def test_artifact_checksum_and_failure(tmp_path):
     with pytest.raises(ArtifactError): verify_artifact(bad, tmp_path)
 
 
+@pytest.mark.parametrize("payload", [[], {"models": {}}, {"models": [{"id": "x"}]}, {"models": [None]}])
+def test_manifest_malformed_structures_are_artifact_errors(tmp_path, payload):
+    path = tmp_path / "models.json"; path.write_text(json.dumps(payload))
+    with pytest.raises(ArtifactError): load_manifest(path)
+
+
 def test_blocked_manifest_entry_does_not_block_approved_entry(tmp_path):
     model = tmp_path / "yunet.onnx"; model.write_bytes(b"model")
     manifest = {
@@ -304,6 +310,14 @@ def test_ipv6_malformed_route_is_rejected():
     with pytest.raises(IsolationError): verify_ipv6_routes("0" * 32 + " 00 malformed")
 
 
+def test_route_entries_with_extra_fields_are_rejected():
+    from evaluation.isolation import IsolationError, verify_ipv4_routes, verify_ipv6_routes
+    ipv4 = "Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT\nlo 0000007F 00000000 0001 0 0 0 000000FF 0 0 0 0 extra"
+    ipv6 = "0" * 32 + " 00 " + "0" * 32 + " 00 " + "0" * 32 + " ffffffff 00000001 00000000 00200200 lo extra"
+    with pytest.raises(IsolationError): verify_ipv4_routes(ipv4)
+    with pytest.raises(IsolationError): verify_ipv6_routes(ipv6)
+
+
 def test_default_relative_model_path_is_resolved_before_mount_check(monkeypatch, tmp_path):
     from evaluation import isolation
     for name in isolation.forbidden_environment_names(dict(__import__("os").environ)):
@@ -392,6 +406,20 @@ def test_cleanup_success_and_stale(tmp_path):
     import os, time
     old = time.time() - 7200; os.utime(stale, (old, old))
     assert cleanup_stale(tmp_path) >= 1
+
+
+@pytest.mark.parametrize("confidence", [-0.1, 1.1, float("nan"), True, "0.9"])
+def test_yunet_rejects_invalid_confidence_before_model_init(tmp_path, confidence):
+    with pytest.raises(YuNetError): YuNetAdapter(approved_yunet(tmp_path), tmp_path, confidence)
+
+
+def test_sface_rejects_malformed_detector_output(tmp_path):
+    import numpy as np
+    adapter = SFaceAdapter(approved_sface(tmp_path), tmp_path, FakeCv2)
+    cases = [{"id": "a", "_path": tmp_path / "a.jpg", "eligible": True, "expected_face_count": 1}, {"id": "b", "_path": tmp_path / "b.jpg", "eligible": True, "expected_face_count": 1}]
+    pairs = [{"id": "p", "left": "a", "right": "b", "same": True}]
+    with pytest.raises(SFaceError):
+        evaluate_pairs(cases, pairs, adapter, lambda _image: "malformed", image_loader=lambda _path: np.zeros((4, 4, 3), dtype=np.uint8))
 
 
 def test_cli_reports_cleanup_failure_without_pending_report(monkeypatch, tmp_path, capsys):
