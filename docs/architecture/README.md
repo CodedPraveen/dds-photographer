@@ -48,7 +48,9 @@ The face-search database and privacy design is
 [Phase 4 design proposal](face-search-database-design-proposal.md). Its approval
 does not claim implementation or production readiness. See the
 [Phase 4 final readiness audit](phase4-readiness-audit.md) for open decisions,
-isolation findings, and migration prerequisites.
+isolation findings, and migration prerequisites, and the
+[Phase 4 owner decision register](phase4-owner-decisions.md) for unresolved
+owner choices before implementation.
 
 ## Change control
 
