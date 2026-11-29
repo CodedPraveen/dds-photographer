@@ -10,6 +10,20 @@ jobs:
   quality:
     name: Build and quality checks
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: isolated_test_password
+          POSTGRES_DB: ai_isolation_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_isolation_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout repository
@@ -50,3 +64,5 @@ jobs:
       - name: Test AI service
         run: python -m pytest -q -rs
         working-directory: ai-service
+        env:
+          AI_ISOLATION_TEST_DATABASE_URL: postgresql://postgres:isolated_test_password@127.0.0.1:5432/ai_isolation_test
