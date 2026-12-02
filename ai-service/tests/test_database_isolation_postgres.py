@@ -140,8 +140,22 @@ def _verify_runtime(fixture, monkeypatch):
 
 
 def _assert_runtime_rejected(fixture, monkeypatch):
-    with pytest.raises(RuntimeError, match="effective privileges outside ai_private"):
+    with pytest.raises(RuntimeError, match="privileges|owns protected objects"):
         _verify_runtime(fixture, monkeypatch)
+
+
+def _ai_relation(fixture, role, statement: str):
+    name = f"protected_{uuid4().hex[:12]}"
+    identifier = sql.Identifier("ai_private", name)
+    with fixture["admin"].cursor() as cursor:
+        cursor.execute(sql.SQL(statement).format(name=identifier))
+        cursor.execute(
+            sql.SQL("ALTER {} OWNER TO {}").format(
+                sql.SQL("SEQUENCE" if statement.startswith("CREATE SEQUENCE") else "TABLE"),
+                sql.Identifier(role),
+            )
+        )
+    return identifier
 
 
 def test_table_wide_select_is_rejected(isolated_database, monkeypatch):
@@ -199,6 +213,70 @@ def test_public_select_is_rejected(isolated_database, monkeypatch):
         )
         cursor.execute(sql.SQL("GRANT SELECT ON TABLE {} TO PUBLIC").format(table))
 
+    _assert_runtime_rejected(isolated_database, monkeypatch)
+
+
+def test_public_create_on_ai_private_is_rejected(isolated_database, monkeypatch):
+    with isolated_database["admin"].cursor() as cursor:
+        cursor.execute("GRANT CREATE ON SCHEMA ai_private TO PUBLIC")
+    try:
+        _assert_runtime_rejected(isolated_database, monkeypatch)
+    finally:
+        with isolated_database["admin"].cursor() as cursor:
+            cursor.execute("REVOKE CREATE ON SCHEMA ai_private FROM PUBLIC")
+
+
+def test_public_trigger_on_ai_private_object_is_rejected(isolated_database, monkeypatch):
+    table = sql.Identifier("ai_private", f"public_trigger_{uuid4().hex[:8]}")
+    with isolated_database["admin"].cursor() as cursor:
+        cursor.execute(sql.SQL("CREATE TABLE {} (id integer)").format(table))
+        cursor.execute(sql.SQL("GRANT TRIGGER ON TABLE {} TO PUBLIC").format(table))
+    try:
+        _assert_runtime_rejected(isolated_database, monkeypatch)
+    finally:
+        with isolated_database["admin"].cursor() as cursor:
+            cursor.execute(sql.SQL("REVOKE TRIGGER ON TABLE {} FROM PUBLIC").format(table))
+            cursor.execute(sql.SQL("DROP TABLE {}").format(table))
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "CREATE TABLE {name} (id integer)",
+        "CREATE SEQUENCE {name}",
+    ],
+)
+def test_runtime_owned_ai_table_or_sequence_is_rejected(
+    isolated_database, monkeypatch, statement
+):
+    _ai_relation(isolated_database, isolated_database["runtime_role"], statement)
+    _assert_runtime_rejected(isolated_database, monkeypatch)
+
+
+def test_runtime_owned_ai_view_is_rejected(isolated_database, monkeypatch):
+    view_name = f"protected_view_{uuid4().hex[:12]}"
+    with isolated_database["admin"].cursor() as cursor:
+        cursor.execute(
+            sql.SQL("CREATE VIEW ai_private.{} AS SELECT 1 AS value").format(
+                sql.Identifier(view_name)
+            )
+        )
+        cursor.execute(
+            sql.SQL("ALTER VIEW ai_private.{} OWNER TO {}").format(
+                sql.Identifier(view_name), sql.Identifier(isolated_database["runtime_role"])
+            )
+        )
+    _assert_runtime_rejected(isolated_database, monkeypatch)
+
+
+def test_runtime_ai_trigger_privilege_is_rejected(isolated_database, monkeypatch):
+    table = _table(isolated_database, f"runtime_trigger_{uuid4().hex[:8]}")
+    with isolated_database["admin"].cursor() as cursor:
+        cursor.execute(
+            sql.SQL("GRANT TRIGGER ON TABLE {} TO {}").format(
+                table, sql.Identifier(isolated_database["runtime_role"])
+            )
+        )
     _assert_runtime_rejected(isolated_database, monkeypatch)
 
 
@@ -345,3 +423,18 @@ def test_migrator_role_with_ai_private_create_passes(isolated_database, monkeypa
     with isolated_database["connect_as"](isolated_database["migrator_role"]) as connection:
         with connection.cursor() as cursor:
             assert migration_runner.verify_migration_permissions(cursor) is None
+
+
+def test_migrator_outside_schema_select_is_rejected(isolated_database, monkeypatch):
+    table = _table(isolated_database, f"migrator_read_{uuid4().hex[:8]}")
+    role = isolated_database["migrator_role"]
+    _grant_schema_usage(isolated_database, role)
+    with isolated_database["admin"].cursor() as cursor:
+        cursor.execute(
+            sql.SQL("GRANT SELECT ON TABLE {} TO {}").format(table, sql.Identifier(role))
+        )
+    monkeypatch.setattr(migration_runner, "EXPECTED_ROLE", role)
+    with isolated_database["connect_as"](role) as connection:
+        with connection.cursor() as cursor:
+            with pytest.raises(RuntimeError, match="failed ai_private isolation"):
+                migration_runner.verify_migration_permissions(cursor)
