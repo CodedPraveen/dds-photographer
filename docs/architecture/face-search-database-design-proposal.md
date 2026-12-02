@@ -5,7 +5,9 @@
 **Implementation branch:** `SFace-inte`  
 **Baseline commit:** `55541b1`  
 **Pull request:** #17 — remains open and unmerged  
-**Scope:** PostgreSQL + pgvector, identity verification, consent, retention, deletion, service security, and synthetic testing.
+**Scope:** PostgreSQL + pgvector, guest access and face-search authorization boundaries, consent, retention, deletion, service security, and synthetic testing.
+
+For the connected current-application audit, end-to-end photographer/guest flows, logical API contract outline, threat model, performance plan, and dependency/readiness map, see the [Phase 4 integrated architecture](phase4-integration-architecture.md). That companion does not change this proposal's approved decisions or authorize implementation.
 
 > **DESIGN DECISIONS APPROVED — IMPLEMENTATION NOT YET AUTHORIZED**
 >
@@ -23,9 +25,9 @@ The intended guest experience:
 
 1. A guest opens their private gallery using the existing gallery-access flow.
 2. The guest can optionally choose to use face search.
-3. The guest completes a separate identity-verification step.
-4. The guest reviews a dedicated face-search notice and explicitly grants consent.
-5. The guest submits a selfie for temporary, in-memory processing.
+3. The guest reviews a dedicated face-search notice and may explicitly grant separate consent.
+4. The guest follows the owner-approved face-search authorization process once that process is decided. Its exact identity-verification requirements remain unresolved.
+5. The guest submits a selfie for temporary, in-memory processing only if authorization is approved.
 6. The system searches only authorized face records belonging to that gallery.
 7. Matching photo IDs are returned through the existing private-gallery authorization flow.
 
@@ -93,17 +95,18 @@ The architecture keeps gallery authorization in Next.js and biometric processing
 ```mermaid
 flowchart TD
     A[Guest Browser] --> B[Existing Private Gallery]
-    B --> C[Verify Guest Identity]
-    C --> D[Face Search Consent]
-    D --> E[Next.js Server]
-    E --> F[Authenticated AI Service]
-    F --> G[Validate Signed Assertion and Scope]
-    G --> H[Restricted AI Database]
-    H --> I[Gallery-Scoped Vector Search]
-    I --> F
-    F --> E
-    E --> J[Existing Gallery Media Authorization]
-    J --> A
+    B --> C[Optional Face Search]
+    C --> D[Separate Explicit Consent]
+    D --> E[Face Search Authorization Model — Decision Needed]
+    E --> F[Next.js Authorization Gateway]
+    F --> G[Authenticated AI Service]
+    G --> H[Validate Signed Assertion and Scope]
+    H --> I[Restricted AI Database]
+    I --> J[Gallery-Scoped Vector Search]
+    J --> G
+    G --> F
+    F --> K[Existing Gallery Media Authorization]
+    K --> A
 ```
 
 ### Component responsibilities
@@ -119,8 +122,8 @@ flowchart TD
 **Next.js server**
 
 - Validates the existing gallery token and visitor grant.
-- Establishes verified guest identity.
-- Checks current consent, identity, subject authorization, and deletion state before issuing an assertion.
+- Applies the no-OTP gallery-access preference without treating contact fields as identity proof.
+- Checks current consent, any owner-approved face-search authorization, subject authorization, and deletion state before issuing an assertion. The face-search authorization/identity model is unresolved; no assertion may be issued until approved controls are defined.
 - Records consent and withdrawal.
 - Creates authenticated AI-service requests.
 - Revalidates gallery and visitor access before serving results.
@@ -143,52 +146,54 @@ flowchart TD
 
 ---
 
-## 4. Guest identity verification — APPROVED DESIGN
+## 4. Guest access preferences and face-search identity — UPDATED 2026-12-02
 
-A gallery-entry form submission is not sufficient identity verification.
+### Owner preferences for ordinary gallery access
 
-Use email OTP or a signed verification link. Email verification is sufficient, subject to security controls.
+- No OTP anywhere in the guest gallery-access flow.
+- One shared six-digit PIN per gallery is the owner-selected access step: the photographer creates it when creating the gallery, and guests scan the gallery QR code and enter it. No OTP, password, or guest account is required. The shared PIN is not personal identity verification. The PIN and QR flow are not implemented in current code.
+- Mobile number and email address are required contact fields. Neither verifies identity or ownership; neither may be described or used as verified identity.
+- Face search remains separate from gallery access. Contact submission does not authorize biometric processing.
+- The desired behavior is for the guest session to expire when the browser tab closes. This is a desired outcome, not a guarantee browsers can provide for ordinary cookies.
+- Server-side expiry and revocation safeguards are required. Exact session lifetime and server-side mechanism remain open implementation parameters.
 
-Approved flow:
+These are owner preferences for the guest access flow. They do not remove the existing, separate gallery-entry consent requirement or change the meaning of `GalleryVisitor.consent`.
 
-1. Guest enters the gallery through the existing access flow.
-2. Guest chooses to enable optional face search.
-3. Server sends a one-time verification challenge to the submitted email address.
-4. Guest completes verification.
-5. Server issues a short-lived, signed verification grant bound to:
-   - Gallery ID.
-   - Visitor ID.
-   - Verified email identity.
-   - Verification time.
-   - Expiration.
-6. Only then can the guest grant face-search consent.
+Owner-selected entry order: open the gallery QR/link, enter the shared gallery PIN, provide name/email/mobile contact fields, see optional face-search consent during initial entry, and continue to ordinary gallery access whether consent is declined or granted. The selfie capture/upload step is presented only in the explicit opt-in branch; no selfie is accepted or processed after decline. Email/mobile are required contact fields; whether name is required remains unresolved. The result selection is all matching photos inside this gallery, and remains subject to individual photographed-subject authorization and a still-unresolved match threshold/metric.
 
-The verification grant must be server-generated and must not be constructible by the browser.
+### Existing implementation (status as inspected)
 
-### Identity requirements
+- The current entry validator requires name, mobile, email, and affirmative gallery-entry consent. It does not send an OTP and does not require a password or guest account.
+- Submitted mobile and email are stored as visitor contact fields; the implementation does not verify their ownership.
+- The access cookie is signed, HTTP-only, SameSite=Lax, scoped to `/gallery`, Secure in production, and currently has `Max-Age=12 hours`. Its signed token also has a server-checked 12-hour expiration.
+- The current cookie is persistent for 12 hours, not a browser-session cookie. There is no dedicated per-session record with individual revocation state. The server rechecks the visitor record and its gallery-entry consent.
 
-- Never trust an email address simply because it was submitted.
-- Never trust a visitor ID supplied by the browser.
-- Never treat an existing visitor cookie as proof of email ownership.
-- Verification challenges must expire and be single-use.
-- Rate-limit verification attempts and code delivery.
-- Do not reveal whether an email already belongs to a visitor.
-- Bind the verified identity to the gallery and visitor context.
-- Revoke or invalidate the verification grant when its security conditions are no longer satisfied.
+This describes current code; no access/session code is changed by this design update.
 
-### Required behavior and unresolved parameters
+### Browser-session limitation and safeguards
 
-- Gallery entry, a submitted email address, a visitor ID, and a gallery cookie alone do not establish verified identity.
-- Bind verification evidence to both the gallery and visitor. The browser cannot create or alter this evidence.
-- Challenges are single-use and expire. Use rate limiting and responses that do not reveal whether an email is already associated with a visitor.
-- A successful verification grant is scoped to the verified identity, gallery, and visitor. Recheck that scope before consent and face-search operations.
-- **DECISION REQUIRED:** OTP/challenge lifetime, maximum attempts, resend throttling, verification evidence retention, challenge storage format, grant revocation conditions, and channel delivery/abuse controls.
+A cookie with `Max-Age` or `Expires` is persistent. A browser-session cookie is created without those attributes, but the browser defines when its session ends; some browsers restore session cookies when restoring a prior session. Cookies are shared across tabs for the same browser profile and are not inherently scoped to one tab. Therefore, a browser-session cookie cannot reliably guarantee deletion at the instant a particular tab closes. See [MDN's cookie guide](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies) for session restoration behavior.
+
+Recommended design safeguards, not yet implemented:
+
+- If approved, set a browser-session cookie by omitting `Max-Age` and `Expires`, retaining `HttpOnly`, `Secure` in production, `SameSite=Lax`, and the narrow `/gallery` path.
+- Enforce an independently stored server-side expiry and revocation state on every protected gallery request. A browser-held signed token expiry alone cannot provide immediate per-session revocation.
+- Keep explicit idle/absolute lifetime values, logout/revocation behavior, and storage design as owner/technical decisions. Do not rely solely on `beforeunload` or `unload`; those events are not guaranteed to run on tab close, process termination, or device failure.
+- State the achievable behavior as browser-session best effort plus server-enforced expiration/revocation, not guaranteed tab-close logout.
+
+### Previously approved face-search identity design — applicability unresolved
+
+The 2026-11-30 design approval recorded email OTP or a signed verification link as the guest identity-verification method for face search and said email verification could be sufficient subject to controls. That prior design also required identity evidence bound to gallery and visitor before face-search consent. The 2026-12-02 owner preference says no OTP anywhere in guest access and says submitted mobile/email are contact information only, not proof.
+
+The no-OTP preference is clear for ordinary gallery access. Whether optional face-search authorization is within the prohibited guest-access flow, and what identity or authorization evidence may be used for face search, has not been decided. The previous OTP/link design must not silently be treated as the current implementation path. Do not issue face-search authorization based solely on mobile/email, gallery entry, visitor ID, or cookie. Do not introduce an OTP requirement. Keep the precise face-search authorization model unresolved pending explicit owner reconciliation.
 
 ---
 
 ## 5. Consent architecture
 
 Face-search consent is a separate, optional permission.
+
+The separate-consent framework remains approved, including its link to verified identity, visitor, and gallery. The mechanism for establishing face-search identity is unresolved because the previously approved email OTP/link design conflicts with the newer no-OTP guest-access preference and contact-only treatment of mobile/email. The logical verification reference below is not approval to implement OTP or proof that a contact field is verified. Do not authorize or process face search until that identity/authorization conflict is resolved.
 
 It must not be inferred from:
 
@@ -218,6 +223,7 @@ It must not be inferred from:
 Logical relationships and integrity rules:
 
 - Required relations to `Gallery`, `GalleryVisitor`, and the verified identity record; all three must agree on `galleryId` and the visitor relation.
+- The existence, source, and exact representation of face-search identity evidence remain unresolved under §4; this logical relation does not select OTP or establish that submitted contact information is verified.
 - `verificationId` must identify evidence for that same visitor and gallery.
 - Store the immutable notice version, purpose, and data-category snapshot/version needed to prove what was accepted. Do not copy unnecessary personal data into the consent row.
 - Index active consent lookup by gallery, visitor, and status; index verification reference and grant/withdrawal times for lifecycle operations.
@@ -296,7 +302,9 @@ A subject authorization must be associated with:
 - Authorization status.
 - Grant and withdrawal timestamps.
 
-For minors, an appropriate verified guardian authorization process must be defined before processing.
+For minors, an appropriate verified guardian authorization process must be defined before processing. A later owner preference against guardian-specific consent UX conflicts with the previously approved verified-guardian-authorization requirement. This is unresolved and requires an explicit owner decision and appropriate privacy/legal review. Until resolved, minors' faces must not be indexed. Do not silently remove the guardian requirement or allow unrestricted indexing of children's faces.
+
+Authorization must also be tied to eligible media. A gallery-scoped subject authorization does not by itself prove that a particular detected face in a particular photograph belongs to that subject. The logical data design therefore requires an explicit authorization-to-media/face eligibility relation (or an equivalent reviewed record) with status and evidence reference before indexing. The face association method, verifier, accepted evidence, and whether manual review is required remain unresolved. Unknown or uncertain associations are excluded.
 
 ### Indexing rule
 
@@ -320,6 +328,8 @@ Database ownership is deliberately split. The main Prisma database is the author
 
 Additive logical models and key fields follow. Exact naming can be mapped to repository naming conventions during implementation without changing the approved ownership and lifecycle rules.
 
+These remain logical proposals only. In particular, the verification/challenge model and its relation to face-search consent do not select OTP or any other guest face-search identity method. Ordinary gallery access does not use OTP. The exact face-search identity/authorization model is unresolved under §4; do not implement these models or treat contact fields as verified evidence.
+
 Prisma type convention for this logical design: identifiers and references are `String` values consistent with the existing CUID-based application records; timestamps are `DateTime`; retry/attempt counters are `Int`; immutable notice/data-category snapshots and minimal event metadata use `Json` only where structured values are necessary. Optionality follows the lifecycle described below. Exact enum/database representations and delete actions must be confirmed against the target Prisma/database versions and the retention requirements before DDL is generated.
 
 | Model                                    | Logical fields and relationships                                                                                                                                                                                                                                                                                                                                                                                                 | Constraints and indexes                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -329,6 +339,8 @@ Prisma type convention for this logical design: identifiers and references are `
 | `GalleryFaceSearchConsent`               | `id`; `galleryId`; `visitorId`; `verificationId`; immutable `noticeVersion`; `purpose`; `dataCategories`; status; `grantedAt`; `withdrawnAt`; created/updated times. Relations to Gallery, GalleryVisitor, verification.                                                                                                                                                                                                         | Composite ownership consistency across gallery and visitor. At most one active grant per gallery/visitor/purpose. Index active lookup `(galleryId, visitorId, status)` and lifecycle timestamps. Implementing active uniqueness may require a database partial unique index outside the Prisma schema DSL; exact provider/version support is a prerequisite.                                                                                                                              |
 | `GalleryFaceSearchConsentEvent`          | `id`; `consentId`; `galleryId`; `visitorId`; event type; notice version; occurred time; actor type; verification reference; minimal reason/admin action. Relations to consent and scope owners.                                                                                                                                                                                                                                  | Append-only application behavior; no selfie, crop, embedding, or unnecessary personal data. Index `(consentId, occurredAt)` and `(galleryId, occurredAt)`. Retention period is unresolved.                                                                                                                                                                                                                                                                                                |
 | `FaceSubjectAuthorization`               | `id`; `galleryId`; pseudonymous subject reference; optional `visitorId` only when a separately verified process establishes the subject/visitor relationship; authorization status; purpose/policy version; evidence reference; authorizer type (`SUBJECT` or `GUARDIAN`); verified guardian reference where applicable; authorization/withdrawal times; created/updated times. Relation to Gallery and optional GalleryVisitor. | Unique subject reference within gallery; lookup `(galleryId, status)` and `(galleryId, visitorId)` plus evidence reference. No subject may be indexed unless this record is active and the face-to-subject association has been authorized. Identity establishment, evidence format, verifier, guardian checks, and withdrawal operations remain unresolved. Do not infer the visitor relationship from a face match or gallery-entry details; do not store face templates in this model. |
+| `FaceSubjectMediaEligibility` (logical proposal) | `id`; `galleryId`; `subjectAuthorizationId`; `mediaId`; eligibility/review status; evidence reference; reviewer/actor reference; created/updated and review timestamps. Relates one active subject authorization to one gallery media item; any face-instance reference must use a reviewed, non-biometric opaque identifier if needed. | Composite gallery-scoped relations to authorization and media; unique authorization/media scope or another explicitly reviewed cardinality; indexes for active eligibility by gallery/media and gallery/authorization. No face crop, landmark, image, or embedding belongs here. Status must be active before indexing. Association evidence, verifier, cardinality, and retention remain unresolved; uncertain association means no index. |
+| `FaceIndexJob` (logical proposal) | `id`; `galleryId`; `mediaId`; `subjectAuthorizationId`; eligibility reference; model ID/version; status; unique idempotency key; attempt count; safe error code; queued/started/completed timestamps; optional queue job reference. | Composite gallery-scoped relations to media, authorization, and eligibility; unique idempotency key; indexes for `(status, nextAttemptAt)` and gallery/media/authorization scope. Queue payload contains only the opaque job ID. Never store image bytes, detected landmarks, face crops, or embeddings here. Worker sharing, status transitions, retry policy, and queue reference representation remain technical decisions; media upload alone never creates an eligible job. |
 | `FaceSearchDeletionRequest`              | `id`; `galleryId`; target scope (`VISITOR`, `SUBJECT`, `MEDIA`, `GALLERY`); nullable scoped references `visitorId`, `subjectAuthorizationId`, and `mediaId`; idempotency key; lifecycle status; requested/completed times; attempt count; last safe error classification; next-attempt time. Relation to Gallery and the applicable target model.                                                                                | Unique idempotency key; composite gallery-scoped foreign keys for target references; a check constraint requires exactly the reference selected by `targetType` (all are null for gallery-wide deletion); indexes `(status, nextAttemptAt)`, `(galleryId, visitorId)`, `(galleryId, subjectAuthorizationId)`, and `(galleryId, mediaId)`. Must not contain biometric payloads. Attempt schedule, alert thresholds, and evidence retention are unresolved.                                 |
 
 For safe composite ownership, use composite unique keys on referenced `(galleryId, id)` pairs where Prisma relations require them, then composite foreign keys from gallery-scoped children. Existing GalleryVisitor and GalleryMedia remain authoritative and retain their current semantics. `GalleryVisitor.consent` remains gallery-entry consent only. Deletion behavior must preserve the approved consent/audit evidence retention; cascade rules cannot be finalized until those retention periods and legal holds are specified.
@@ -346,6 +358,10 @@ erDiagram
     GalleryFaceSearchVerification ||--o{ GalleryFaceSearchConsent : supports
     GalleryFaceSearchConsent ||--o{ GalleryFaceSearchConsentEvent : records
     Gallery ||--o{ FaceSubjectAuthorization : scopes
+    Gallery ||--o{ GalleryMedia : contains
+    FaceSubjectAuthorization ||--o{ FaceSubjectMediaEligibility : authorizes
+    GalleryMedia ||--o{ FaceSubjectMediaEligibility : eligible_media
+    FaceSubjectMediaEligibility ||--o{ FaceIndexJob : enqueues
     Gallery ||--o{ FaceSearchDeletionRequest : tracks
 ```
 
@@ -359,6 +375,8 @@ erDiagram
 | `ai_private.request_replays` | Required `jti TEXT` primary key; required `expires_at TIMESTAMPTZ`; `consumed_at TIMESTAMPTZ`. Request-security metadata only; no biometric data.                                                                                                                                                                                        | Unique `jti` provides atomic single-use enforcement; index `expires_at` for bounded cleanup. Replay claim must be committed before protected work so concurrent reuse is rejected. A retry uses a newly signed assertion and `jti`; deletion side effects additionally use the stable deletion idempotency key. Retention follows assertion expiry plus cleanup allowance, both unresolved.                                                                                                                                                                                                                                                           |
 
 The extension is provisioned separately by an authorized administrator; migrations must not issue `CREATE EXTENSION` or elevate privileges. The standalone AI migration runner owns its migration ledger. Use a B-tree scope index for filtering. **Vector ANN index type, operator class, build parameters, and whether an ANN index is warranted remain unresolved** until target versions and representative synthetic-data benchmarks are known. Do not claim gallery isolation from a vector index alone; gallery filtering belongs in each parameterized SQL query. No foreign key from `ai_private` into Prisma is assumed or allowed.
+
+**Deletion blocking technical gate:** the two logical tables above do not by themselves document how an already-issued assertion is prevented from searching or re-inserting a scope while deletion is pending. Before implementation, select and test an AI-side durable exact-scope block/tombstone or an equivalently safe protocol, including atomic ordering with search/index writes and cross-database retry behavior. A possible technical design is a minimal `ai_private` deletion-scope block record keyed by gallery plus optional subject-authorization/media scope; it contains no biometric payload and remains blocking while deletion is pending/failed or the authorization is permanently withdrawn. This is a proposal, not an approved physical table. Main Prisma remains the durable deletion orchestrator; the AI store's block is enforcement state, not a competing source of authorization. The exact schema, lock/isolation behavior, and cleanup are unresolved technical prerequisites.
 
 ### 7.4 Environment-dependent checks and unresolved parameters
 
@@ -703,11 +721,9 @@ No customer photographs, guest selfies, real embeddings, or real biometric recor
 
 ### Identity and consent tests
 
-- Unverified email cannot grant face-search consent.
-- Existing visitor reuse cannot prove identity.
-- Verification grant is gallery-bound.
-- Verification grant expires.
-- Verification challenge cannot be reused.
+- Submitted email/mobile, existing visitor reuse, visitor ID, or gallery cookie alone cannot establish identity or authorize face search.
+- Face-search consent remains separate and explicit; no face-search authorization is issued until its identity/authorization model is approved.
+- If an owner-approved non-OTP verification mechanism is later selected, test its gallery/visitor binding, expiry, revocation, and one-time challenge behavior as specified by that approval.
 - Consent is unchecked by default.
 - Consent is independent from gallery-entry consent.
 - Withdrawal immediately blocks search.
@@ -793,21 +809,27 @@ Approved in the project conversation on 2026-11-30. These decisions define the t
 
 | Area                  | Approved decision                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Guest identity        | Email OTP or signed verification link; email verification is sufficient subject to security controls. Submitted email, gallery entry, visitor ID, and gallery cookie alone are not proof. Evidence is bound to gallery and visitor; challenges are single-use and expire.                                                                                                              |
+| Guest access preference | Owner selection dated 2026-12-02: the shared six-digit gallery PIN is the selected gallery-entry code; no separate guest OTP, password, or account is required. Mobile/email are required contact fields only, not identity or ownership proof. This supersedes the earlier shared wedding-password direction for this selected guest flow; whether the older roadmap item was intended for a separate optional use remains a documentation-scope question, not a guest-flow requirement. |
+| Face-search identity | Prior 2026-11-30 approval recorded email OTP or signed verification link for face-search identity. The 2026-12-02 no-OTP guest-access preference creates a scope conflict; the exact identity/authorization model remains unresolved. No OTP is introduced into ordinary guest access, and submitted contact details are not verification. |
 | Photographed subjects | Only individually authorized subjects may be indexed. Guest selfie consent does not authorize other people. Unknown/unauthorized faces are excluded. Minors require verified guardian authorization.                                                                                                                                                                                   |
 | Searcher consent      | Separate, explicit, optional, unchecked-by-default consent. Declining does not restrict ordinary gallery access. Link consent to verified identity, visitor, and gallery; preserve notice version, purpose, data categories, grant and withdrawal timestamps, and append-only events. Existing `GalleryVisitor.consent` remains gallery-entry consent only.                            |
+| Guest session         | Owner preference: expire when the browser tab closes. A browser-session cookie is not reliably tab-scoped and may be restored. Server-side expiry/revocation checks are required; session lifetime and mechanism remain unresolved. Current implementation is a 12-hour persistent signed cookie. |
 | Retention             | Selfies are memory-only. Persistent subject embeddings end when the corresponding subject authorization is withdrawn or the approved gallery retention deadline applies. Searcher-consent withdrawal alone does not delete persistent subject embeddings. This interpretation supersedes the earlier ambiguous general “consent withdrawal” trigger. Biometric information is excluded from logs. |
 | Withdrawal/deletion   | Searcher withdrawal immediately blocks that visitor's new searches and discards transient query data while preserving ordinary gallery access; it does not withdraw subject authorization. Subject withdrawal deletes only exact gallery/subject-authorization embeddings. Gallery deadline deletes all gallery-scoped embeddings. Durable, retryable, idempotent orchestration remains required; pending/failed deletion blocks the affected scope. |
 | Database              | Main Prisma DB owns gallery, visitor, verification, consent, authorization, and deletion orchestration. Separate PostgreSQL `ai_private` owns biometric embeddings. pgvector is selected; dimension is 128. Prisma migrations own main DB; standalone SQL migrations own AI schema. An authorized administrator provisions pgvector. AI runtime uses a restricted role.                |
 | AI authentication     | Authenticated server-to-server only; Next.js is authorization gateway. Short-lived signed assertions carry issuer, audience, gallery ID, visitor ID, consent ID, verified identity reference, operation, issue time, expiry, and unique `jti`. Validate signature, audience, expiration, authorization, and replay. Browser cannot access the AI database or call internal operations. |
 | Production boundary   | `FACE_SEARCH_ENABLED=false`. No production biometric processing until independent production gates pass. Synthetic testing is permitted. Evaluation-only infrastructure is not repurposed as production service.                                                                                                                                                                       |
 
+The five guest-flow selections dated 2026-12-02 are recorded in §4: shared six-digit gallery PIN/QR entry, optional separate face-search consent, selfie step only after opt-in, all matching photos within the current gallery subject to individual subject authorization, and desired tab-close expiry with server-side safeguards. They do not implement or authorize the PIN/QR or biometric flow. A later preference against guardian-specific consent UX conflicts with the approved verified-guardian requirement; decision #4 remains blocking and minors are excluded from indexing until resolved.
+
 ### Unresolved decisions and operational parameters
 
 These remain explicit blockers; this document assigns no values:
 
-- OTP/challenge expiry, maximum attempts, resend throttling, verification evidence retention, and challenge-storage protection.
-- Subject identity establishment, acceptable evidence, verifier responsibility, guardian-authority verification, and operational withdrawal handling.
+- Face-search identity/authorization model and its conflict with the no-OTP guest-access preference. If an owner-approved verification challenge is selected for face search, its expiry, attempt limit, resend controls, verifier protection, and evidence retention remain to be decided; no OTP method or values are currently selected.
+- Browser-session cookie and server-side session/revocation mechanism, session idle/absolute expiry, revocation storage, and re-entry behavior; the requested tab-close behavior cannot be guaranteed by a cookie alone.
+- Whether the older roadmap's shared wedding-password item was intended for a separate optional use; it is not part of the owner-selected PIN guest flow and must not be added as another access requirement without explicit approval.
+- Subject identity establishment, acceptable evidence, verifier responsibility, guardian-authority verification, the conflict between guardian-specific consent UX preference and verified guardian authorization, and operational withdrawal handling.
 - Final consent notice, immutable notice publication/version process, audit evidence retention, and legal holds.
 - Gallery embedding deadline; backup/replica expiry; disaster recovery; consent/audit retention periods; and deletion completion evidence.
 - The owner-approved distinction between searcher-consent withdrawal and subject-authorization withdrawal is resolved. Visitor deletion semantics and any verified visitor-to-subject relationship remain unresolved; never infer that relationship. Do not infer biometric deletion from a visitor deletion unless a separately verified subject authorization is explicitly in scope.
@@ -834,7 +856,7 @@ The following is a dependency sequence only. A separate owner instruction must a
 
 ### Phase 4B — Identity and consent
 
-- Implement verified identity flow.
+- Resolve the guest face-search identity/authorization model and its conflict with the no-OTP guest-access preference before implementation.
 - Implement separate consent lifecycle.
 - Implement consent event history.
 - Implement subject authorization records.
