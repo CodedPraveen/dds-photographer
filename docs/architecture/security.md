@@ -202,8 +202,9 @@ The target security architecture is accepted when verified implementation proves
   photo matching.
 - Video and Cloudflare Stream.
 - Any public photo hosting or original-file guest delivery.
-- Shared wedding-password implementation and its final rotation/abuse policy,
-  which remains a separate selected/pending feature.
+- The owner-selected shared gallery PIN/QR flow and its storage, rotation,
+  attempt-control, throttling, and abuse-monitoring decisions; these remain
+  unimplemented, and their mechanisms/values are not selected.
 - Production verification of R2 provisioning, Upstash/BullMQ compatibility,
   worker deployment, retention jobs, backups, and incident recovery.
 

@@ -37,7 +37,7 @@ If the requested change conflicts with Eraser or an owner decision, stop and ask
 - Do not mass-format unrelated legacy documentation.
 - Keep implemented, selected, evaluation-only, and deferred work clearly separated.
 - Do not implement Cloudflare Stream while video remains on hold.
-- Do not integrate R2, Redis/BullMQ, shared passwords, or the selected face-search
+- Do not integrate R2, Redis/BullMQ, the selected gallery PIN/QR flow, or the face-search
   pipeline ahead of an approved implementation phase.
   for the relevant implementation phase.
 

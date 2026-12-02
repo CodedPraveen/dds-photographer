@@ -270,7 +270,9 @@ class ReferenceStore:
             current = (
                 job is not None and job[1] == "running" and auth is not None
                 and eligible is not None and auth[0] == lease.generation
-                and job[0] == lease.generation and eligible[0] == lease.generation
+                and job[0] == lease.generation and job[2] == lease.media_id
+                and job[3] == lease.subject_authorization_id
+                and eligible[0] == lease.generation
                 and auth[1] == 1 and auth[2] == 0 and eligible[1] == 1 and not blocked
             )
             if not current:
@@ -307,15 +309,18 @@ class ReferenceStore:
     ) -> str:
         with self._transaction():
             prior = self._run(
-                "SELECT deletion_id, scope, visitor_id, media_id, authorization_id "
+                "SELECT gallery_id, deletion_id, scope, visitor_id, media_id, authorization_id "
                 "FROM deletion_requests WHERE idempotency_key = ?",
                 (idempotency_key,),
             ).fetchone()
             expected = self._deletion_targets(scope, target_id)
             if prior is not None:
-                if (prior[1], prior[2], prior[3], prior[4]) != (scope, *expected):
+                if prior[0] != gallery_id or (prior[2], prior[3], prior[4], prior[5]) != (
+                    scope,
+                    *expected,
+                ):
                     raise ValueError("idempotency_conflict")
-                return str(prior[0])
+                return str(prior[1])
 
             self._run(
                 "INSERT INTO deletion_requests VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')",
@@ -419,9 +424,51 @@ class ReferenceStore:
         with self._transaction():
             if not self.search_allowed(gallery_id, visitor_id):
                 raise ValueError("search_blocked")
+            active_consent = self._run(
+                "SELECT 1 FROM consents WHERE gallery_id = ? AND visitor_id = ? "
+                "AND consent_id = ? AND identity_ref = ? AND active = 1",
+                (gallery_id, visitor_id, consent_id, identity_ref),
+            ).fetchone()
+            if active_consent is None:
+                raise ValueError("consent_not_active")
             self._run(
                 "INSERT INTO search_requests VALUES (?, ?, ?, ?, ?, 'search')",
                 (gallery_id, request_id, visitor_id, consent_id, identity_ref),
+            )
+
+    def searchable_embedding_ids(
+        self,
+        gallery_id: str,
+        visitor_id: str,
+        consent_id: str,
+        identity_ref: str,
+        authorization_id: str | None = None,
+    ) -> tuple[str, ...]:
+        """Return only embeddings whose gallery, visitor, consent and scope remain active."""
+        with self._lock:
+            if not self.search_allowed(gallery_id, visitor_id, authorization_id):
+                return ()
+            consent = self._run(
+                "SELECT 1 FROM consents WHERE gallery_id = ? AND visitor_id = ? "
+                "AND consent_id = ? AND identity_ref = ? AND active = 1",
+                (gallery_id, visitor_id, consent_id, identity_ref),
+            ).fetchone()
+            if consent is None:
+                return ()
+            query = (
+                "SELECT embedding_id, media_id, authorization_id FROM embeddings "
+                "WHERE gallery_id = ?"
+            )
+            params: tuple = (gallery_id,)
+            if authorization_id is not None:
+                query += " AND authorization_id = ?"
+                params += (authorization_id,)
+            rows = self._run(query + " ORDER BY embedding_id", params).fetchall()
+            return tuple(
+                str(row[0])
+                for row in rows
+                if not self._pending_deletion(gallery_id, "media", str(row[1]))
+                and not self._pending_deletion(gallery_id, "subject", str(row[2]))
             )
 
     def search_allowed(

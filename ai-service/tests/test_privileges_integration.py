@@ -32,7 +32,7 @@ def cleanup_test_resources(cursor, created_roles, created_schemas):
         except Exception as error:
             failures.append(RuntimeError(f"cleanup failed for {label}: {error}"))
 
-    cleanup("RESET ROLE", "RESET ROLE")
+    cleanup("RESET SESSION AUTHORIZATION", "RESET SESSION AUTHORIZATION")
     memberships = (
         ("elevated -> runtime", "ai_elevated_test_", "ai_runtime_test_"),
         ("outside-writer -> runtime", "ai_writer_test_", "ai_runtime_test_"),
@@ -81,7 +81,7 @@ def test_cleanup_reports_failures_and_continues():
     )
     assert len(failures) == len(cursor.calls)
     assert len(failures) >= 7
-    assert any("RESET ROLE" in str(failure) for failure in failures)
+    assert any("RESET SESSION AUTHORIZATION" in str(failure) for failure in failures)
     assert any("drop schema" in str(failure) for failure in failures)
     assert any("drop role" in str(failure) for failure in failures)
 
@@ -155,63 +155,63 @@ def test_restricted_roles_have_effective_ai_private_boundary():
                 cursor.execute(sql.SQL("CREATE VIEW {}.updatable_view AS SELECT id, value FROM {}.view_base").format(sql.Identifier(outside_schema), sql.Identifier(outside_schema)))
                 cursor.execute(sql.SQL("GRANT SELECT, UPDATE ON TABLE {}.updatable_view TO {}").format(sql.Identifier(outside_schema), sql.Identifier(view_writer)))
 
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(runtime)))
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(runtime)))
                 verify_database_isolation(cursor, runtime, False, ai_schema)
-                cursor.execute("RESET ROLE")
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(migrator)))
+                cursor.execute("RESET SESSION AUTHORIZATION")
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(migrator)))
                 verify_database_isolation(cursor, migrator, True, ai_schema)
-                cursor.execute("RESET ROLE")
+                cursor.execute("RESET SESSION AUTHORIZATION")
 
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(runtime)))
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(runtime)))
                 with pytest.raises(psycopg.errors.InsufficientPrivilege):
                     cursor.execute(sql.SQL("CREATE TABLE {}.blocked (id integer)").format(sql.Identifier(outside_schema)))
-                cursor.execute("RESET ROLE")
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(runtime)))
+                cursor.execute("RESET SESSION AUTHORIZATION")
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(runtime)))
                 verify_database_isolation(cursor, runtime, False, ai_schema)
-                cursor.execute("RESET ROLE")
+                cursor.execute("RESET SESSION AUTHORIZATION")
 
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(migrator)))
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(migrator)))
                 with pytest.raises(psycopg.errors.InsufficientPrivilege):
                     cursor.execute(sql.SQL("CREATE TABLE {}.blocked (id integer)").format(sql.Identifier(outside_schema)))
-                cursor.execute("RESET ROLE")
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(migrator)))
+                cursor.execute("RESET SESSION AUTHORIZATION")
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(migrator)))
                 verify_database_isolation(cursor, migrator, True, ai_schema)
-                cursor.execute("RESET ROLE")
+                cursor.execute("RESET SESSION AUTHORIZATION")
 
                 cursor.execute(sql.SQL("GRANT {} TO {}").format(sql.Identifier(elevated), sql.Identifier(runtime)))
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(runtime)))
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(runtime)))
                 with pytest.raises(RuntimeError):
                     verify_database_isolation(cursor, runtime, False, ai_schema)
-                cursor.execute("RESET ROLE")
+                cursor.execute("RESET SESSION AUTHORIZATION")
 
                 cursor.execute(sql.SQL("GRANT {} TO {}").format(sql.Identifier(outside_writer), sql.Identifier(runtime)))
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(runtime)))
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(runtime)))
                 with pytest.raises(RuntimeError):
                     verify_database_isolation(cursor, runtime, False, ai_schema)
-                cursor.execute("RESET ROLE")
+                cursor.execute("RESET SESSION AUTHORIZATION")
                 cursor.execute(sql.SQL("GRANT {} TO {}").format(sql.Identifier(outside_writer), sql.Identifier(migrator)))
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(migrator)))
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(migrator)))
                 with pytest.raises(RuntimeError):
                     verify_database_isolation(cursor, migrator, True, ai_schema)
-                cursor.execute("RESET ROLE")
+                cursor.execute("RESET SESSION AUTHORIZATION")
                 cursor.execute(sql.SQL("REVOKE {} FROM {}").format(sql.Identifier(outside_writer), sql.Identifier(runtime)))
                 cursor.execute(sql.SQL("REVOKE {} FROM {}").format(sql.Identifier(outside_writer), sql.Identifier(migrator)))
                 cursor.execute(sql.SQL("GRANT {} TO {}").format(sql.Identifier(view_writer), sql.Identifier(runtime)))
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(runtime)))
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(runtime)))
                 cursor.execute(sql.SQL("SELECT id, value FROM {}.updatable_view").format(sql.Identifier(outside_schema)))
                 with pytest.raises(psycopg.errors.InsufficientPrivilege):
                     cursor.execute(sql.SQL("CREATE TABLE {}.view_blocked (id integer)").format(sql.Identifier(outside_schema)))
                 with pytest.raises(RuntimeError):
                     verify_database_isolation(cursor, runtime, False, ai_schema)
-                cursor.execute("RESET ROLE")
+                cursor.execute("RESET SESSION AUTHORIZATION")
                 cursor.execute(sql.SQL("GRANT {} TO {}").format(sql.Identifier(view_writer), sql.Identifier(migrator)))
-                cursor.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(migrator)))
+                cursor.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(migrator)))
                 cursor.execute(sql.SQL("SELECT id, value FROM {}.updatable_view").format(sql.Identifier(outside_schema)))
                 with pytest.raises(psycopg.errors.InsufficientPrivilege):
                     cursor.execute(sql.SQL("CREATE TABLE {}.view_blocked (id integer)").format(sql.Identifier(outside_schema)))
                 with pytest.raises(RuntimeError):
                     verify_database_isolation(cursor, migrator, True, ai_schema)
-                cursor.execute("RESET ROLE")
+                cursor.execute("RESET SESSION AUTHORIZATION")
         except BaseException as error:
             original_error = error
         finally:

@@ -23,20 +23,18 @@
 The current `GalleryVisitor.consent` and `consentedAt` fields document the
 existing gallery-entry consent. They are not face-search consent.
 
-## 2. Selected guest-password requirement — not implemented
+## 2. Owner-selected gallery PIN — not implemented
 
-The owner selected one shared password per wedding gallery.
+The owner selected one shared six-digit PIN per gallery, created by the photographer during gallery creation and entered after QR scanning. No OTP, separate password, or guest account is required in the selected guest flow. The PIN is not personal identity verification.
 
-Requirements for implementation:
+Security details remain unresolved and must be reviewed before implementation:
 
-- Store only a modern password hash; never store or return plaintext.
-- Compare passwords server-side using a suitable password-hashing library.
-- Rate-limit attempts and add temporary abuse controls.
-- Support admin rotation and immediate revocation.
-- Avoid logging passwords or including them in URLs, analytics, or error data.
-- Keep password verification separate from gallery-link validation and
+- Select protected storage and verification methods; never log or expose the PIN.
+- Define attempt limiting, throttling and abuse monitoring; numeric limits remain unselected.
+- Define rotation/reissue, revocation, and audit behavior.
+- Keep PIN verification separate from gallery-link validation and
   visitor access authorization.
-- A shared password is a gallery gate, not proof of a unique guest identity.
+- The shared PIN is a gallery gate, not proof of a guest's identity.
 
 ## 3. Face-search consent — mandatory product requirement before processing
 

@@ -51,6 +51,6 @@ rate limiter, audit log, dashboard route, dependency, environment variable, or
 Prisma migration. Those remain implementation work for Phase 5 and must be
 verified against source before being described as implemented.
 
-Shared wedding-password policy, gallery expiry policy, R2, Redis/BullMQ, uploads,
+Shared gallery-PIN policy, gallery expiry policy, R2, Redis/BullMQ, uploads,
 processing, and other production-readiness decisions remain separate from this
 ADR and retain their existing statuses.

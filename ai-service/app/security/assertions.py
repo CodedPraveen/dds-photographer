@@ -34,6 +34,7 @@ _BOUND_FIELDS = (
     "authorization_generation",
     "idempotency_key",
 )
+_REQUEST_FIELDS = frozenset((*_BOUND_FIELDS, "request_id"))
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,8 @@ def validate_bound_request(
     """Authenticate via injected verifier, bind every resource, then claim replay state."""
     if not isinstance(token, str) or not token or not isinstance(request, Mapping):
         raise AssertionErrorCode("invalid_assertion")
+    if set(request) != _REQUEST_FIELDS:
+        raise AssertionErrorCode("invalid_request")
     try:
         claims = verify_signature(token)
     except Exception:

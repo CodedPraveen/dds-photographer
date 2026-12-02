@@ -27,7 +27,7 @@ multi-tenant SaaS product. The current product scope is photos only.
 - `APPROVED_NOT_IMPLEMENTED` Admin authentication architecture in
   [ADR-001](../development/decisions/ADR-001-admin-authentication.md); the admin
   dashboard and implementation remain Phase 5 work. Upload/processing pipeline,
-  shared wedding password, and extendable expiry policy remain planned or
+  the owner-selected gallery PIN flow, and extendable expiry policy remain planned or
   decision-dependent.
 - `SELECTED_NOT_INTEGRATED` YuNet + SFace ONNX + OpenCV face-search pipeline,
   served by FastAPI and backed by PostgreSQL + pgvector. No face-search feature
@@ -67,7 +67,9 @@ is not authorized. The
 [security findings](phase4-security-findings.md),
 [integration gap analysis](phase4-integration-gap-analysis.md), and
 [final blocker register](phase4-final-blocker-register.md) record source-level
-evidence and unresolved implementation gates; they do not authorize changes. The
+evidence and unresolved implementation gates; the [security foundation
+verification](phase4-security-foundation-verification.md) records local
+regression evidence and its limits. None authorizes production changes. The
 [face-search Phase 5 readiness handoff](phase5-readiness-handoff.md) summarizes
 remaining implementation and production gates for review; it does not authorize
 Phase 5 work.

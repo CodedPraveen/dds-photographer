@@ -19,7 +19,7 @@ change, audit-event writes/review, protected dashboard routes, gallery
 create/list/edit/activate/deactivate operations, private-link display, immediate
 token revocation, safe gallery deletion, and repeatable session cleanup.
 
-Not implemented: security-reset recovery flow, shared wedding passwords, gallery
+Not implemented: security-reset recovery flow, shared gallery PIN/QR access, gallery
 expiry policy, uploads, R2 delivery, and production operational verification.
 
 ## Implemented scope
@@ -76,7 +76,7 @@ Use `docs/design-system/architecture/13-roadmap.md` for the current detailed pla
 
 | Area                   | Direction                                                   | Status                           |
 | ---------------------- | ----------------------------------------------------------- | -------------------------------- |
-| Wedding guest password | One shared password per wedding                             | Selected; not implemented        |
+| Guest gallery access  | Shared six-digit PIN per gallery                          | Owner-selected; not implemented   |
 | Gallery expiry         | Extendable                                                  | Selected; policy details pending |
 | Photo storage          | Cloudflare R2                                               | Selected; not integrated         |
 | Background processing  | Redis + BullMQ                                              | Selected; not integrated         |
@@ -105,7 +105,7 @@ used as face-search consent.
 
 - Admin authentication and authorization.
 - Gallery creation and management UI.
-- Shared wedding password implementation, hashing, rate limiting, rotation.
+- Shared gallery PIN implementation, storage, rate limiting, rotation/reissue.
 - Extendable expiry controls and retention/deletion policy.
 - Production PostgreSQL configuration, migrations, backups, restore testing.
 - Cloudflare R2 private storage and authorized media delivery.

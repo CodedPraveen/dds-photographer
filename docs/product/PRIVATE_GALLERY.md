@@ -33,19 +33,19 @@ The current implementation is a foundation, not a complete production gallery pl
 
 ### Selected but not implemented
 
-- One shared password per wedding.
+- One shared six-digit PIN per gallery, owner-selected 2026-12-02; implementation details pending.
 - Extendable gallery expiry.
 - Photographer/admin controls for gallery creation and lifecycle.
 - QR-code generation and distribution workflow.
 - Production private media storage/delivery through Cloudflare R2.
 
-Do not describe the current gallery entry form as already password-protected. The shared wedding password is selected future functionality.
+Do not describe the current gallery entry form as already PIN- or password-protected. The selected PIN/QR flow is future functionality. No OTP, separate password, or guest account is required in the selected guest flow. PIN storage, rotation, and abuse controls remain unspecified.
 
 ## 4. Intended guest journey
 
 1. Guest opens a gallery link or scans a future QR code.
 2. System validates link signature, token expiry, gallery state, and token version.
-3. If the gallery requires its shared password, guest enters it; password handling is not yet implemented.
+3. Guest enters the gallery's shared PIN after scanning its QR code; PIN handling is not yet implemented.
 4. Guest completes the gallery-entry form and accepts the gallery-entry notice/consent.
 5. Server validates fields and consent.
 6. Server records or updates the visitor in the context of that gallery.
@@ -88,7 +88,7 @@ The product must handle:
 - Expired link.
 - Revoked link / token-version mismatch.
 - Gallery inactive or outside its availability window.
-- Incorrect shared password (once implemented).
+- Incorrect gallery PIN (once implemented).
 - Missing or expired visitor grant.
 - Media not found in this gallery.
 - Temporary service/storage failure.
@@ -107,17 +107,15 @@ Extendable expiry is selected, but default duration, maximum lifetime, extension
 - Every gallery and media read is scoped to the validated gallery.
 - Link revocation must prevent old token versions from granting access.
 - Visitor grants must be gallery-scoped and time-limited.
-- Shared password must be stored as a secure hash, never plaintext.
-- Password attempts must have abuse controls and not leak into logs/URLs.
+- PIN storage and verification method require a technical decision before implementation.
+- PIN attempts require abuse controls; never log the PIN or place it in URLs.
 - Face-search is optional and separate; declining it cannot block ordinary access.
 - Define deletion/retention for visitor records and media before production launch.
 - Do not use public object URLs for private photographs.
 
 ## 10. Open decisions
 
-- Exact shared-password prompt order relative to visitor details.
-- Whether all galleries require the shared password.
-- Password rotation, recovery, and failed-attempt policy.
+- PIN storage/verification, rotation/reissue, attempt limiting, throttling, and monitoring.
 - Default/max gallery availability and extension permissions.
 - Guest re-entry behavior after cookie expiry.
 - Cover visibility before visitor entry.

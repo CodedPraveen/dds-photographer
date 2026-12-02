@@ -56,12 +56,12 @@ Planned, not implemented:
 - Dashboard and gallery/event management
 - Gallery create/edit/activate/deactivate/revoke controls
 - Gallery availability and extendable expiry controls
-- Shared password management for each wedding
+- Owner-selected shared six-digit gallery PIN and QR entry (not implemented; security details pending)
 - Media metadata and ordering management
 - Production database, migrations, monitoring, backups, and recovery
 - Cloudflare R2 private photo storage integration
 
-The shared wedding password is a product decision, not current functionality. Store only a modern password hash; support rate limiting, rotation, and revocation. It does not replace visitor consent or gallery-scoped authorization.
+The shared gallery PIN is an owner-selected product decision, not current functionality. The PIN is not identity proof. Storage, attempt controls, throttling, rotation/reissue, and monitoring remain technical decisions; do not infer a mechanism or numeric limit. The PIN does not replace visitor consent or gallery-scoped authorization.
 
 ## Planned workstreams — phase assignment/order to be confirmed
 
@@ -77,13 +77,13 @@ R2 and Redis + BullMQ are selected directions; neither is integrated yet.
 
 ### Guest gallery lifecycle
 
-- One shared password per wedding
+- One shared six-digit PIN per gallery, entered after QR scan
 - Extendable gallery expiry
 - Admin extend/close/reopen/revoke controls
 - QR-code generation
 - Preserve per-visitor entry consent and gallery-scoped authorization
 
-Default expiry, maximum lifetime, retention/deletion schedule, and password rotation policy remain to be specified. Distinguish gallery availability, gallery-link token expiry (currently 30 days), visitor cookie expiry (currently 12 hours), and permanent retention/deletion.
+Default expiry, maximum lifetime, retention/deletion schedule, and PIN rotation/reissue and abuse controls remain to be specified. Distinguish gallery availability, gallery-link token expiry (currently 30 days), visitor cookie expiry (currently 12 hours), and permanent retention/deletion.
 
 ### Face-recognition architecture and privacy
 
@@ -112,7 +112,7 @@ Mobile apps, multi-studio support, payments, and SaaS/multi-tenant features are 
 
 | Decision            | Direction                                                   | Boundary                         |
 | ------------------- | ----------------------------------------------------------- | -------------------------------- |
-| Guest password      | One shared password per wedding                             | Selected; implementation pending |
+| Gallery entry       | Shared six-digit PIN per gallery                            | Owner-selected; implementation pending |
 | Gallery expiry      | Extendable                                                  | Selected; policy details pending |
 | Photo storage       | Cloudflare R2                                               | Selected; integration pending    |
 | Video               | Cloudflare Stream                                           | On hold; photo-only              |

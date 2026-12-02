@@ -14,7 +14,7 @@
 | Photo worker                    | Separate process/container in same repository        | APPROVED / PLANNED                              |
 | Deployment                      | Docker Compose on AWS Lightsail VPS, 4 GB RAM target | APPROVED / PLANNED; not deployed                |
 | Reverse proxy                   | Nginx                                                | APPROVED / PLANNED; not deployed                |
-| Wedding password                | One shared password per wedding                      | SELECTED_NOT_INTEGRATED                         |
+| Guest gallery access            | Shared six-digit PIN per gallery                     | OWNER_SELECTED / NOT_INTEGRATED; controls pending |
 | Face detection                  | YuNet                                                | SELECTED_NOT_INTEGRATED                         |
 | Face recognition embeddings     | SFace ONNX                                           | SELECTED_NOT_INTEGRATED                         |
 | Face image processing/inference | OpenCV                                               | SELECTED_NOT_INTEGRATED                         |

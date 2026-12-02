@@ -1,6 +1,6 @@
 # Phase 4 — Implementation Readiness Scorecard
 
-**Status: NOT READY FOR IMPLEMENTATION — DOCUMENTATION AUDIT, 2026-12-02**
+**Status: NOT READY FOR IMPLEMENTATION — SECURITY FOUNDATION VERIFIED LOCALLY, 2026-12-02**
 
 This scorecard reflects repository evidence and current owner records. “Ready” would mean evidence exists for that area, not production approval. No completion percentage is assigned. Implementation remains unauthorized; `FACE_SEARCH_ENABLED=false`; PR #17 remains open and unmerged.
 
@@ -15,7 +15,7 @@ This scorecard reflects repository evidence and current owner records. “Ready�
 | Subject authorization | **Blocked**                 | Individual subject authorization and per-photo eligibility are required. Identity evidence, face-to-subject association, verifier, guardian policy conflict, withdrawal operation and minors exclusion block indexing.                                                                     |
 | Deletion              | **Partially ready**         | Exact searcher-vs-subject-vs-gallery semantics and durable idempotent fail-closed orchestration are approved. Retry/alert/operator values, backup expiry, restore reconciliation, completion proof and visitor-subject semantics remain open.                                              |
 | Retention             | **Blocked**                 | Data-category principles are approved; exact gallery deadline, replicas/backups, consent/audit evidence periods, legal holds and restore behavior are not.                                                                                                                                 |
-| Testing               | **Partially ready**         | Phase 1–3 tests and isolation PostgreSQL regression suite exist. Phase 4 synthetic integration, role grants on actual target, cross-store race, restore, rate-limit and API security tests are not yet implemented; no real-photo validation authorization.                                |
+| Testing               | **Partially ready**         | Isolated PostgreSQL 18.4 suite: 28 passed. Phase 4 synthetic security reference suite: 32 passed. Full AI-service suite: 266 passed, 4 skipped, 1 warning. Actual target grants, cross-store race, backup/restore, rate-limit/API deployment tests and authorized real-photo validation remain open. |
 | Deployment            | **Blocked**                 | AI service evaluation-only boundary is documented; actual production AI service, private network, target DB/extension, queue capability, backups/monitoring/keys and `FACE_SEARCH_ENABLED` deployment values need environment evidence.                                                    |
 
 ## Readiness interpretation
@@ -28,3 +28,7 @@ This scorecard reflects repository evidence and current owner records. “Ready�
 ## Decision
 
 **Phase 4 is not ready for actual implementation.** The next safe step is owner review of [the approval checklist](phase4-owner-approval-checklist.md) and technical evidence gathering. Do not create Prisma models, migrations, database structures, APIs or production biometric workflows until separate implementation authorization and prerequisites are documented.
+
+## 2026-12-02 security-foundation verification addendum
+
+The local regression evidence is recorded in [Phase 4 Security Foundation Verification](phase4-security-foundation-verification.md). It demonstrates the isolated checker and synthetic reference contracts only. It does not clear production role, distributed deletion, API, operational, owner-decision, licensing, or accuracy gates; the readiness decision remains **NOT READY**.

@@ -22,7 +22,7 @@ from app.security.multi_face import (
     FaceOutcomeCode,
     process_authorized_detections,
 )
-from app.security.reference_store import ReferenceStore
+from app.security.reference_store import IndexLease, ReferenceStore
 
 
 _TEST_KEY = b"unit-test-only-key-not-for-production"
@@ -138,6 +138,13 @@ def test_modified_token_signature_is_rejected():
         )
 
 
+def test_unbound_request_fields_are_rejected():
+    request = _request()
+    request["unbound_threshold"] = 0.01
+    with pytest.raises(AssertionErrorCode, match="invalid_request"):
+        _authenticate(request)
+
+
 def test_replayed_request_id_is_rejected():
     request = _request()
     token = _signed_token(_claims(request))
@@ -234,6 +241,32 @@ def test_search_request_requires_consent_bound_to_same_gallery(reference_store):
             )
 
 
+def test_search_request_requires_the_exact_active_consent(reference_store):
+    reference_store.grant_consent("gallery-a", "visitor-a", "consent-a2", "identity-a")
+    with reference_store._transaction():
+        reference_store._run(
+            "UPDATE consents SET active = 0 WHERE gallery_id = ? AND consent_id = ?",
+            ("gallery-a", "consent-a"),
+        )
+    with pytest.raises(ValueError, match="consent_not_active"):
+        reference_store.create_search_request(
+            "gallery-a", "request-stale-consent", "visitor-a", "consent-a", "identity-a"
+        )
+    reference_store.create_search_request(
+        "gallery-a", "request-current-consent", "visitor-a", "consent-a2", "identity-a"
+    )
+
+
+def test_deletion_idempotency_key_cannot_cross_gallery(reference_store):
+    reference_store.request_deletion(
+        "gallery-a", "delete-a", "media", "media-a", "shared-delete-key"
+    )
+    with pytest.raises(ValueError, match="idempotency_conflict"):
+        reference_store.request_deletion(
+            "gallery-b", "delete-b", "media", "media-b", "shared-delete-key"
+        )
+
+
 def test_idempotent_withdrawal_fences_stale_worker_and_preserves_other_subject(
     reference_store,
 ):
@@ -299,6 +332,31 @@ def test_concurrent_withdrawal_wins_against_late_worker_commit(reference_store):
     assert reference_store.embedding_ids("gallery-a", "subject-a") == ()
 
 
+def test_index_lease_cannot_substitute_media_or_subject(reference_store):
+    reference_store.add_media("gallery-a", "media-a2")
+    reference_store.authorize_subject("gallery-a", "subject-a2")
+    reference_store.authorize_media("gallery-a", "media-a2", "subject-a")
+    reference_store.authorize_media("gallery-a", "media-a", "subject-a2")
+    lease = reference_store.start_index(
+        "gallery-a", "bound-job", "media-a", "subject-a", "bound-index"
+    )
+
+    forged_media = IndexLease(
+        lease.gallery_id, lease.job_id, "media-a2", lease.subject_authorization_id, lease.generation
+    )
+    assert not reference_store.commit_index(forged_media, "wrong-media-embedding")
+    assert reference_store.embedding_ids("gallery-a") == ()
+
+    valid_lease = reference_store.start_index(
+        "gallery-a", "bound-job-2", "media-a", "subject-a", "bound-index-2"
+    )
+    forged_subject = IndexLease(
+        valid_lease.gallery_id, valid_lease.job_id, valid_lease.media_id, "subject-a2", valid_lease.generation
+    )
+    assert not reference_store.commit_index(forged_subject, "wrong-subject-embedding")
+    assert reference_store.embedding_ids("gallery-a") == ()
+
+
 def test_pending_deletion_blocks_search_and_retry_does_not_reauthorize(reference_store):
     lease = reference_store.start_index(
         "gallery-a", "pending-job", "media-a", "subject-a", "pending-index"
@@ -313,6 +371,34 @@ def test_pending_deletion_blocks_search_and_retry_does_not_reauthorize(reference
     assert not reference_store.search_allowed("gallery-a", "visitor-a", "subject-a")
     with pytest.raises(ValueError, match="subject_not_active"):
         reference_store.authorize_media("gallery-a", "media-a", "subject-a")
+
+
+def test_pending_media_deletion_excludes_only_affected_media_from_search(reference_store):
+    reference_store.add_media("gallery-a", "media-a2")
+    reference_store.authorize_media("gallery-a", "media-a2", "subject-a")
+    other_media_lease = reference_store.start_index(
+        "gallery-a", "other-media-job", "media-a2", "subject-a", "other-media-index"
+    )
+    assert reference_store.commit_index(other_media_lease, "other-media-embedding")
+    target_media_lease = reference_store.start_index(
+        "gallery-a", "target-media-job", "media-a", "subject-a", "target-media-index"
+    )
+    assert reference_store.commit_index(target_media_lease, "target-media-embedding")
+    delete_id = reference_store.request_deletion(
+        "gallery-a", "media-delete", "media", "media-a", "media-delete-idem"
+    )
+
+    assert reference_store.searchable_embedding_ids(
+        "gallery-a", "visitor-a", "consent-a", "identity-a"
+    ) == ("other-media-embedding",)
+    assert reference_store.embedding_ids("gallery-a", "subject-a") == (
+        "other-media-embedding",
+        "target-media-embedding",
+    )
+    assert reference_store.complete_deletion("gallery-a", delete_id)
+    assert reference_store.searchable_embedding_ids(
+        "gallery-a", "visitor-a", "consent-a", "identity-a"
+    ) == ("other-media-embedding",)
 
 
 def test_searcher_withdrawal_does_not_delete_subject_embeddings(reference_store):

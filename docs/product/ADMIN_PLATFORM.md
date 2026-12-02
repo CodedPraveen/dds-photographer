@@ -15,7 +15,7 @@ This is an internal tool for one photographer/business, not a multi-tenant SaaS 
 
 - Needs to create and manage event galleries.
 - Needs to upload, order, publish, and remove photos.
-- Needs to configure guest access, shared password, availability, and QR delivery.
+- Needs to configure guest access using the owner-selected shared gallery PIN, availability, and QR delivery (planned; security details pending).
 - Needs to close, reopen, extend, or revoke a gallery according to the approved lifecycle policy.
 
 No separate editor, staff role, client account, or multi-studio role hierarchy is approved by the current product decisions.
@@ -50,7 +50,7 @@ Admin authentication method, MFA, recovery, session duration, and account provis
 1. Photographer starts a new wedding/event gallery.
 2. Enters a title and any approved display metadata.
 3. Configures availability dates if required.
-4. Sets the shared password for that wedding.
+4. Creates the gallery's shared six-digit PIN (planned; PIN security details remain pending).
 5. Saves the gallery in a non-public/draft state until ready.
 6. Adds photos and reviews the gallery.
 7. Publishes/activates it and generates the private link/QR.
@@ -70,8 +70,8 @@ Upload and processing implementation is not present. See `MEDIA_PIPELINE.md`.
 
 ### 4.4 Manage guest access
 
-- Set/change the one shared password for the wedding.
-- Rotate or revoke a compromised password.
+- Set/change/reissue the shared PIN for the gallery.
+- Apply owner-approved PIN attempt controls and rate limiting; numeric limits remain unspecified.
 - View/copy the gallery link.
 - Generate and download/print a QR code.
 - Extend gallery availability according to approved policy.

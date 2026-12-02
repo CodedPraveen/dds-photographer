@@ -55,7 +55,7 @@ Final states, transitions, and labels require owner approval.
 
 - Photographer creates the gallery in the future admin platform.
 - Gallery remains unavailable until intentionally activated/published.
-- Availability dates and shared password are configured.
+- Availability dates and the shared gallery PIN are configured (planned; PIN security details pending).
 - Photos are uploaded, processed, reviewed, and published.
 - Link/QR is generated and shared.
 
@@ -76,7 +76,7 @@ Final states, transitions, and labels require owner approval.
 ### Reopen
 
 - Only an authorized admin may reopen a gallery.
-- Reopening must follow the approved policy for links, passwords, and visitor grants.
+- Reopening must follow the approved policy for links, gallery PINs, and visitor grants.
 - The system must not accidentally reactivate a revoked credential.
 
 ### Revoke

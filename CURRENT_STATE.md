@@ -63,7 +63,7 @@ No production admin/user/face-search/job/upload model should be assumed to exist
 
 ## Selected — not implemented
 
-- One shared password per wedding.
+- One shared six-digit gallery PIN (owner-selected 2026-12-02; PIN/QR flow not implemented).
 - Extendable gallery expiry.
 - Cloudflare R2 private photo storage.
 - Redis + BullMQ photo-processing jobs.
@@ -80,7 +80,7 @@ No production admin/user/face-search/job/upload model should be assumed to exist
   are implemented.
 - Dashboard overview and gallery listing/creation/editing/activation controls are
   implemented, including private-link display, immediate token revocation, and
-  safe gallery deletion. Shared wedding passwords, gallery expiry policy, uploads,
+  safe gallery deletion. Gallery PIN/QR flow, gallery expiry policy, uploads,
   and production media delivery remain unimplemented.
 - Production uploads and private media delivery pipeline.
 - QR-code generation.
@@ -128,7 +128,7 @@ gallery access must remain available to guests who decline face search.
 
 - Default and maximum gallery lifetime.
 - Retention/deletion schedule and backup expiry.
-- Shared password rotation policy and abuse thresholds.
+- Gallery PIN storage, rotation/reissue, and abuse-control mechanisms/thresholds.
 - R2 bucket layout, upload authorization, derivatives, and lifecycle rules.
 - BullMQ worker deployment, retries, idempotency, and monitoring.
 - Face-search notice wording, data lifecycle, model/license review, thresholds,
