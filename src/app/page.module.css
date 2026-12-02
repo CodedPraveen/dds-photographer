@@ -1,3 +1,21 @@
+.site {
+  --dds-color-background: #10100f;
+  --dds-color-foreground: #f4f0e9;
+  --dds-color-muted: #aaa49a;
+  --dds-color-surface: #1b1a18;
+  --dds-color-border: #393632;
+  --dds-color-inverse-background: #10100f;
+  --dds-color-inverse-foreground: #f4f0e9;
+  --dds-color-focus: #c5b49a;
+  --dds-color-surface-raised: #252320;
+  --dds-color-gold: #c5b49a;
+  --dds-color-gold-hover: #e0d0b8;
+  --dds-color-text-subtle: #8c867d;
+  min-height: 100svh;
+  background: var(--dds-color-background);
+  color: var(--dds-color-foreground);
+}
+
 .skipLink {
   position: fixed;
   inset: var(--dds-space-2) auto auto var(--dds-space-2);

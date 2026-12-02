@@ -1,7 +1,8 @@
 .section {
   position: relative;
   overflow: clip;
-  background: var(--dds-color-background);
+  background: #10100f;
+  color: #f4f0e9;
 }
 
 .content {
@@ -12,7 +13,7 @@
 .header {
   display: grid;
   gap: var(--dds-space-8);
-  margin-bottom: var(--dds-space-12);
+  margin-bottom: clamp(4rem, 10vw, 9rem);
 }
 
 .eyebrow {
@@ -28,7 +29,7 @@
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--dds-space-4);
+  gap: var(--dds-space-3);
   align-items: start;
 }
 
@@ -37,7 +38,7 @@
   min-width: 0;
   overflow: hidden;
   aspect-ratio: var(--portfolio-ratio);
-  background: var(--dds-color-border);
+  background: #292724;
   content-visibility: auto;
   contain-intrinsic-size: auto 24rem;
   transition:
@@ -57,7 +58,7 @@
   justify-content: space-between;
   gap: var(--dds-space-3);
   padding: var(--dds-space-4);
-  background: rgb(9 9 9 / 0.78);
+  background: rgb(16 16 15 / 0.78);
   color: var(--dds-color-inverse-foreground);
   font-size: var(--dds-font-size-caption);
 }
@@ -89,7 +90,7 @@
 
   .grid {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: var(--dds-space-6);
+    gap: var(--dds-space-8) var(--dds-space-6);
   }
 
   .item:nth-child(6n + 1) {
@@ -97,7 +98,7 @@
   }
   .item:nth-child(6n + 2) {
     grid-column: span 7;
-    margin-top: var(--dds-space-12);
+    margin-top: var(--dds-space-24);
   }
   .item:nth-child(6n + 3) {
     grid-column: span 4;

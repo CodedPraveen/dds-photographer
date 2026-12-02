@@ -18,17 +18,14 @@ export const metadata = {
 
 export default function Home() {
   return (
-    <>
+    <div className={styles.site}>
       <a className={styles.skipLink} href="#main-content">
         Skip to main content
       </a>
       <Navbar items={publicSiteContent.navigation} />
       <MotionExperience />
       <main id="main-content">
-        <Hero
-          content={publicSiteContent.hero}
-          items={publicSiteContent.portfolio.slice(0, 4)}
-        />
+        <Hero items={publicSiteContent.portfolio.slice(0, 4)} />
         <About content={publicSiteContent.about} />
         <Portfolio items={publicSiteContent.portfolio} />
         <Services items={publicSiteContent.services} />
@@ -40,6 +37,6 @@ export default function Home() {
         services={publicSiteContent.services}
         socialLinks={publicSiteContent.socialLinks}
       />
-    </>
+    </div>
   );
 }

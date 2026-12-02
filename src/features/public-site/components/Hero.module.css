@@ -1,70 +1,90 @@
 .hero {
   position: relative;
-  min-height: 360svh;
+  min-height: 320svh;
   overflow: clip;
-  background: var(--dds-color-background);
-  color: var(--dds-color-inverse-foreground);
-}
-
-.backgroundImage {
-  position: fixed !important;
-  object-fit: cover;
-  opacity: 0.62;
-}
-
-.backgroundVeil {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 50% 50%, transparent 14%, rgb(0 0 0 / 0.2) 58%),
-    linear-gradient(180deg, rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.52));
+  background: #10100f;
+  color: #f4f0e9;
 }
 
 .stage {
   position: sticky;
   top: 0;
-  z-index: var(--dds-z-content);
+  z-index: 10;
   min-height: 100svh;
   overflow: hidden;
+}
+
+.intro {
+  position: absolute;
+  z-index: 30;
+  inset: 16svh auto auto var(--dds-container-padding);
+  max-width: min(44rem, calc(100vw - (var(--dds-container-padding) * 2)));
+  pointer-events: none;
 }
 
 .brandMark,
 .storyCue,
 .scrollCue {
-  position: absolute;
-  z-index: 30;
-  font-size: var(--dds-font-size-caption);
-  font-weight: var(--dds-font-weight-semibold);
-  letter-spacing: 0.14em;
+  font-size: 0.68rem;
+  font-weight: var(--dds-font-weight-medium);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
 .brandMark {
-  inset: var(--dds-space-24) auto auto var(--dds-container-padding);
+  margin-bottom: 1.3rem;
+  color: #c5b49a;
+}
+
+.title {
+  max-width: 9ch;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(3.5rem, 8.4vw, 8rem);
+  font-weight: 400;
+  letter-spacing: -0.075em;
+  line-height: 0.85;
+}
+
+.subtitle {
+  max-width: 22rem;
+  margin-top: 1.4rem;
+  color: rgb(244 240 233 / 0.68);
+  font-size: clamp(0.84rem, 1.3vw, 1rem);
+  letter-spacing: 0.015em;
+}
+
+.storyCue,
+.scrollCue {
+  position: absolute;
+  z-index: 30;
+  inset-block-end: 2.25rem;
+  color: rgb(244 240 233 / 0.64);
 }
 
 .storyCue {
-  inset: auto var(--dds-container-padding) var(--dds-space-8) auto;
-  display: flex;
-  gap: var(--dds-space-2);
-  color: rgb(247 246 242 / 0.66);
+  inset-inline-end: var(--dds-container-padding);
 }
 
 .scrollCue {
-  inset: auto auto var(--dds-space-8) var(--dds-container-padding);
+  inset-inline-start: var(--dds-container-padding);
   display: inline-flex;
   align-items: center;
-  gap: var(--dds-space-3);
-  color: inherit;
+  gap: 0.85rem;
+  color: #f4f0e9;
   text-decoration: none;
+}
+
+.scrollCue span {
+  color: #c5b49a;
+  font-size: 1rem;
 }
 
 .photoStack {
   position: absolute;
   z-index: 20;
-  top: var(--lcd-anchor-y, 53%);
+  top: var(--lcd-anchor-y, 56%);
   left: var(--lcd-anchor-x, 50%);
-  width: clamp(10rem, 23vw, 22rem);
+  width: clamp(10rem, 21vw, 20rem);
   aspect-ratio: 16 / 10;
   pointer-events: none;
   transform: translate(-50%, -50%);
@@ -79,10 +99,9 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border: clamp(0.2rem, 0.35vw, 0.4rem) solid rgb(247 246 242 / 0.96);
-  border-radius: var(--dds-radius-xs);
-  background: var(--dds-color-surface);
-  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.42);
+  border: 0.38rem solid #e9e3d9;
+  background: #292725;
+  box-shadow: 0 1.8rem 5rem rgb(0 0 0 / 0.56);
   transform-origin: center;
   will-change: transform, opacity;
 }
@@ -93,33 +112,44 @@
 
 .photo {
   object-fit: cover;
+  filter: grayscale(0.5) sepia(0.12);
 }
 
 @media (max-width: 47.99rem) {
   .hero {
-    min-height: 300svh;
+    min-height: 280svh;
   }
 
-  .brandMark {
-    inset-block-start: var(--dds-space-20);
+  .intro {
+    inset-block-start: 18svh;
+  }
+
+  .title {
+    max-width: 8ch;
+    font-size: clamp(3.5rem, 15vw, 6rem);
+  }
+
+  .subtitle {
+    max-width: 17rem;
   }
 
   .photoStack {
-    width: min(48vw, 12rem);
+    top: var(--lcd-anchor-y, 61%);
+    width: min(47vw, 12rem);
   }
 
   .storyCue {
     display: none;
+  }
+
+  .scrollCue {
+    inset-block-end: 1.5rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero {
     min-height: 100svh;
-  }
-
-  .backgroundImage {
-    position: absolute !important;
   }
 
   .photoCard:first-child {

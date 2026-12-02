@@ -34,7 +34,7 @@ export function About({ content }) {
 
           <figure className={styles.figure} data-motion-reveal>
             <Image
-              alt="Placeholder image for the photographer profile"
+              alt="Photographer portrait placeholder"
               className={styles.image}
               fill
               sizes="(max-width: 767px) 100vw, 46vw"
