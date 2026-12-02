@@ -140,7 +140,7 @@ def _verify_runtime(fixture, monkeypatch):
 
 
 def _assert_runtime_rejected(fixture, monkeypatch):
-    with pytest.raises(RuntimeError, match="privileges|owns protected objects"):
+    with pytest.raises(RuntimeError, match="role|privileges|owns protected objects"):
         _verify_runtime(fixture, monkeypatch)
 
 
@@ -149,10 +149,10 @@ def _ai_relation(fixture, role, statement: str):
     identifier = sql.Identifier("ai_private", name)
     with fixture["admin"].cursor() as cursor:
         cursor.execute(sql.SQL(statement).format(name=identifier))
+        relation_type = "SEQUENCE" if statement.startswith("CREATE SEQUENCE") else "TABLE"
         cursor.execute(
-            sql.SQL("ALTER {} OWNER TO {}").format(
-                sql.SQL("SEQUENCE" if statement.startswith("CREATE SEQUENCE") else "TABLE"),
-                sql.Identifier(role),
+            sql.SQL("ALTER {} {} OWNER TO {}").format(
+                sql.SQL(relation_type), identifier, sql.Identifier(role)
             )
         )
     return identifier
@@ -270,8 +270,9 @@ def test_runtime_owned_ai_view_is_rejected(isolated_database, monkeypatch):
 
 
 def test_runtime_ai_trigger_privilege_is_rejected(isolated_database, monkeypatch):
-    table = _table(isolated_database, f"runtime_trigger_{uuid4().hex[:8]}")
+    table = sql.Identifier("ai_private", f"runtime_trigger_{uuid4().hex[:8]}")
     with isolated_database["admin"].cursor() as cursor:
+        cursor.execute(sql.SQL("CREATE TABLE {} (id integer)").format(table))
         cursor.execute(
             sql.SQL("GRANT TRIGGER ON TABLE {} TO {}").format(
                 table, sql.Identifier(isolated_database["runtime_role"])
@@ -415,6 +416,18 @@ def test_database_privileges_are_rejected(isolated_database, monkeypatch, privil
 
 
 def test_runtime_role_with_ai_private_usage_passes(isolated_database, monkeypatch):
+    assert _verify_runtime(isolated_database, monkeypatch) is None
+
+
+def test_runtime_role_with_required_ai_private_dml_passes(isolated_database, monkeypatch):
+    table = sql.Identifier("ai_private", f"runtime_dml_{uuid4().hex[:8]}")
+    with isolated_database["admin"].cursor() as cursor:
+        cursor.execute(sql.SQL("CREATE TABLE {} (id integer)").format(table))
+        cursor.execute(
+            sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {} TO {}").format(
+                table, sql.Identifier(isolated_database["runtime_role"])
+            )
+        )
     assert _verify_runtime(isolated_database, monkeypatch) is None
 
 

@@ -1,6 +1,6 @@
 # Phase 4 — Security Findings
 
-**Audit date:** 2026-12-02
+**Original audit date:** 2026-12-02
 **Scope:** AI database isolation checker, regression tests, migration runner and security implications for future Phase 4.
 
 No PostgreSQL connection or test suite was run. Findings below are static analysis of current source and tests; the checked-in test file itself requires a disposable loopback database named `ai_isolation_test`.
@@ -84,4 +84,18 @@ The migration directory currently has only `README.md`, so the runner's behavior
 
 ## Scope limitation
 
-The outside-schema `SELECT` predicate is stronger than its old historical proposal text: table-wide and column-level privileges are covered by `has_any_column_privilege`, and sequence SELECT is explicit. This audit did not connect to any PostgreSQL server, observe grants, test a provider's role catalog, or run CI. The outside-schema gap is therefore **closed in inspected code logic for the requested privilege classes**, pending regression/environment evidence; the intra-schema runtime-ownership issue remains open.
+The outside-schema `SELECT` predicate is stronger than its old historical proposal text: table-wide and column-level privileges are covered by `has_any_column_privilege`, and sequence SELECT is explicit. See the dated implementation addendum below for later test evidence and the intra-schema finding disposition.
+
+## 2026-12-02 — Security foundation implementation addendum
+
+This dated addendum supersedes the historical status labels above only for the specific local implementation and tests recorded here. It does not claim production deployment or authorize Phase 4 structures/APIs.
+
+- **S-01 — Closed for tested local privilege classes.** Outside-schema table-wide and column SELECT, sequence SELECT, PUBLIC SELECT, inherited grants, `SET ROLE`, ownership, writes, schema/database grants and elevated-role checks ran against an isolated PostgreSQL 18.4 local cluster. Migrator outside-schema SELECT was also rejected. Result: `tests/test_database_isolation_postgres.py` — **28 passed**.
+- **S-02 — Fixed and regression-tested locally.** `ai-service/app/db/connection.py` now rejects runtime ownership of protected relations/sequences in `ai_private` and rejects runtime TRIGGER, TRUNCATE and REFERENCES privileges there, including effective and SETtable roles. Regression cases cover runtime-owned table, sequence and view, PUBLIC CREATE/TRIGGER grants, runtime TRIGGER, valid runtime USAGE/DML, and valid migrator CREATE. This does not inspect an actual deployed role or prove a production grant configuration.
+- **S-03 — Requested security matrix expanded; not exhaustive across all PostgreSQL versions.** Direct, column, sequence, PUBLIC, inherited, SET ROLE, write, ownership, runtime and migrator cases were executed on PostgreSQL 18.4. Target PostgreSQL compatibility remains unresolved.
+- **S-04 — Environment assumption tested only in disposable cluster.** PUBLIC TEMP was revoked on the disposable database as the fixture requires. No production database or grants were accessed.
+- **S-05 — Still open.** The eventual supported PostgreSQL target/version matrix and compatibility evidence remain unselected.
+
+The full AI-service suite completed with **260 passed, 5 skipped, 1 warning**. The warning is a Starlette `TestClient` deprecation notice. Skips are existing conditional tests; no customer image or biometric data was used.
+
+The local reference implementations in `ai-service/app/security/` and tests cover assertion resource binding/replay/idempotency, synthetic gallery-scoped constraints, generation fencing/deletion behavior, and independent per-face authorization. They are not production signing/replay infrastructure, PostgreSQL schema/migrations, distributed transaction proof, or API enforcement. Accordingly, the historical findings A-05/A-06/A-07/A-10 are addressed only as **tested reference foundations**, and remain production implementation blockers as described in the updated audit and blocker register.

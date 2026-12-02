@@ -427,73 +427,78 @@ class ReferenceStore:
     def search_allowed(
         self, gallery_id: str, visitor_id: str, authorization_id: str | None = None
     ) -> bool:
-        gallery = self._run(
-            "SELECT active FROM galleries WHERE gallery_id = ?", (gallery_id,)
-        ).fetchone()
-        consent = self._run(
-            "SELECT 1 FROM consents WHERE gallery_id = ? AND visitor_id = ? AND active = 1",
-            (gallery_id, visitor_id),
-        ).fetchone()
-        blocked = self._pending_deletion(gallery_id, "gallery", None) or self._pending_deletion(
-            gallery_id, "visitor", visitor_id
-        )
-        if gallery is None or gallery[0] != 1 or consent is None or blocked:
-            return False
-        if authorization_id is not None:
-            auth = self._run(
-                "SELECT active, deletion_pending FROM subject_authorizations "
-                "WHERE gallery_id = ? AND authorization_id = ?",
-                (gallery_id, authorization_id),
+        with self._lock:
+            gallery = self._run(
+                "SELECT active FROM galleries WHERE gallery_id = ?", (gallery_id,)
             ).fetchone()
-            if auth is None or auth[0] != 1 or auth[1] != 0 or self._pending_deletion(
-                gallery_id, "subject", authorization_id
-            ):
+            consent = self._run(
+                "SELECT 1 FROM consents WHERE gallery_id = ? AND visitor_id = ? AND active = 1",
+                (gallery_id, visitor_id),
+            ).fetchone()
+            blocked = self._pending_deletion(gallery_id, "gallery", None) or self._pending_deletion(
+                gallery_id, "visitor", visitor_id
+            )
+            if gallery is None or gallery[0] != 1 or consent is None or blocked:
                 return False
-        return True
+            if authorization_id is not None:
+                auth = self._run(
+                    "SELECT active, deletion_pending FROM subject_authorizations "
+                    "WHERE gallery_id = ? AND authorization_id = ?",
+                    (gallery_id, authorization_id),
+                ).fetchone()
+                if auth is None or auth[0] != 1 or auth[1] != 0 or self._pending_deletion(
+                    gallery_id, "subject", authorization_id
+                ):
+                    return False
+            return True
 
     def searchable_authorizations(self, gallery_id: str) -> tuple[str, ...]:
-        rows = self._run(
-            "SELECT authorization_id FROM subject_authorizations WHERE gallery_id = ? "
-            "AND active = 1 AND deletion_pending = 0 ORDER BY authorization_id",
-            (gallery_id,),
-        ).fetchall()
-        return tuple(
-            str(row[0])
-            for row in rows
-            if not self._pending_deletion(gallery_id, "subject", str(row[0]))
-            and not self._pending_deletion(gallery_id, "gallery", None)
-        )
-
-    def embedding_ids(self, gallery_id: str, authorization_id: str | None = None) -> tuple[str, ...]:
-        if authorization_id is None:
+        with self._lock:
             rows = self._run(
-                "SELECT embedding_id FROM embeddings WHERE gallery_id = ? ORDER BY embedding_id",
+                "SELECT authorization_id FROM subject_authorizations WHERE gallery_id = ? "
+                "AND active = 1 AND deletion_pending = 0 ORDER BY authorization_id",
                 (gallery_id,),
             ).fetchall()
-        else:
-            rows = self._run(
-                "SELECT embedding_id FROM embeddings WHERE gallery_id = ? "
-                "AND authorization_id = ? ORDER BY embedding_id",
-                (gallery_id, authorization_id),
-            ).fetchall()
-        return tuple(str(row[0]) for row in rows)
+            return tuple(
+                str(row[0])
+                for row in rows
+                if not self._pending_deletion(gallery_id, "subject", str(row[0]))
+                and not self._pending_deletion(gallery_id, "gallery", None)
+            )
+
+    def embedding_ids(self, gallery_id: str, authorization_id: str | None = None) -> tuple[str, ...]:
+        with self._lock:
+            if authorization_id is None:
+                rows = self._run(
+                    "SELECT embedding_id FROM embeddings WHERE gallery_id = ? ORDER BY embedding_id",
+                    (gallery_id,),
+                ).fetchall()
+            else:
+                rows = self._run(
+                    "SELECT embedding_id FROM embeddings WHERE gallery_id = ? "
+                    "AND authorization_id = ? ORDER BY embedding_id",
+                    (gallery_id, authorization_id),
+                ).fetchall()
+            return tuple(str(row[0]) for row in rows)
 
     def index_status(self, gallery_id: str, job_id: str) -> str | None:
-        row = self._run(
-            "SELECT status FROM processing_jobs WHERE gallery_id = ? AND job_id = ?",
-            (gallery_id, job_id),
-        ).fetchone()
-        return None if row is None else str(row[0])
+        with self._lock:
+            row = self._run(
+                "SELECT status FROM processing_jobs WHERE gallery_id = ? AND job_id = ?",
+                (gallery_id, job_id),
+            ).fetchone()
+            return None if row is None else str(row[0])
 
     def generation(self, gallery_id: str, authorization_id: str) -> int:
-        row = self._run(
-            "SELECT generation FROM subject_authorizations WHERE gallery_id = ? "
-            "AND authorization_id = ?",
-            (gallery_id, authorization_id),
-        ).fetchone()
-        if row is None:
-            raise ValueError("authorization_not_found")
-        return int(row[0])
+        with self._lock:
+            row = self._run(
+                "SELECT generation FROM subject_authorizations WHERE gallery_id = ? "
+                "AND authorization_id = ?",
+                (gallery_id, authorization_id),
+            ).fetchone()
+            if row is None:
+                raise ValueError("authorization_not_found")
+            return int(row[0])
 
     def _pending_deletion(self, gallery_id: str, scope: str, target_id: str | None) -> bool:
         if scope == "gallery":
@@ -542,7 +547,11 @@ class _Transaction:
 
     def __enter__(self):
         self._lock.acquire()
-        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            self._db.execute("BEGIN IMMEDIATE")
+        except Exception:
+            self._lock.release()
+            raise
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):

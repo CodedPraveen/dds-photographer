@@ -145,3 +145,15 @@ Severity labels here describe future implementation risk, not a claim that a pro
 ## Overall answer
 
 The existing architecture can be a foundation for a safe Phase 4, but **it cannot be considered safe to implement based only on approving the current owner checklist**. Close A-05 through A-08 and the runtime-role finding in [security findings](phase4-security-findings.md), verify provider/storage and role evidence, and then separately authorize implementation. Today, evaluation functionality remains isolated and production face search is absent.
+
+## 2026-12-02 — Security foundation implementation addendum
+
+The findings above preserve the audit-time evidence and status. The following implementation was subsequently added and tested locally; this addendum updates status only where evidence supports it.
+
+- **A-05, assertion resource binding:** a reusable validation reference now binds gallery, visitor, consent, verified identity reference, operation, media, subject authorization, authorization generation, request ID, and idempotency key. Synthetic tests cover substitution, altered payload, expiry, replay and same-operation retry. Production signing/key management, durable replay/idempotency storage, authoritative authorization lookup and endpoint integration remain open.
+- **A-06, deletion/index race:** a SQLite synthetic reference store now models authorization generations, invalidation, stale-worker rejection, pending-deletion search blocking, retryable idempotent deletion and restart recovery. This is a local single-store reference test, not proof of atomic ordering across the approved Prisma and AI PostgreSQL databases. Distributed fence installation, transaction/outbox semantics and backup restore reconciliation remain P1 blockers.
+- **A-07, gallery constraints:** the reference store uses composite gallery-scoped keys and foreign keys for synthetic media, authorization, job, embedding, search and deletion records. Production Prisma/SQL structures and query-by-query enforcement remain unimplemented and unauthorized.
+- **A-10, multi-face contract:** synthetic per-detection authorization processing now excludes unknown, unauthorized, pending and minor detections and isolates per-face failures. It does not change the evaluation selfie engine or establish face-to-subject identity. Operational media decoding and reviewed eligibility evidence remain open.
+- **Runtime database role ownership/DDL:** the checker now rejects runtime-owned protected relations and excessive in-schema privileges; isolated PostgreSQL 18.4 tests cover the new cases. Actual deployment role/grant evidence is still required.
+
+Verification: the isolated database suite reported **28 passed**; full `ai-service` tests reported **260 passed, 5 skipped, 1 warning**. Synthetic fixtures only; no customer photos, biometric data, production database or deployed service were used. `FACE_SEARCH_ENABLED` remains false. These reference foundations reduce implementation uncertainty but do not make the architecture implementation-ready: the P1 owner, production enforcement, cross-store race, storage/media, environment and operational blockers remain.
