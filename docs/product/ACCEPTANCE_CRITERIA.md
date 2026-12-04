@@ -76,16 +76,16 @@ The detailed storyboard beats in the supplied Design Finalization Workflow shoul
 - [ ] Production storage failure is handled safely; current non-development media delivery returns 503 and is not production-ready.
 - [ ] Development preview is unavailable in production and when `DATABASE_URL` is configured.
 
-## 5. Shared wedding password — planned acceptance
+## 5. Shared gallery PIN — planned acceptance
 
-- [ ] Each gallery uses the approved shared-password behavior.
-- [ ] Password is verified server-side.
-- [ ] Plaintext password is never stored, returned, logged, or placed in a URL.
-- [ ] Incorrect attempts receive safe feedback and abuse controls.
-- [ ] Password rotation takes effect according to the approved policy.
+- [ ] Each gallery uses the owner-selected shared six-digit PIN; no separate OTP, password, or guest account is required.
+- [ ] PIN is verified server-side using a separately reviewed implementation.
+- [ ] PIN storage method is approved; PINs are never returned, logged, or placed in URLs.
+- [ ] Incorrect attempts receive safe feedback and approved abuse controls; numeric limits remain pending.
+- [ ] PIN rotation/reissue takes effect according to the approved policy.
 - [ ] Revoked/rotated credentials cannot continue to grant new access.
-- [ ] Password gate remains distinct from visitor details, gallery-entry consent, and visitor authorization.
-- [ ] Exact requirement for whether every gallery must have a password is resolved.
+- [ ] PIN gate remains distinct from visitor details, gallery-entry consent, and visitor authorization.
+- [ ] Each gallery receives its owner-selected shared six-digit PIN at creation; no separate OTP, password, or account is required.
 
 ## 6. Admin platform — planned acceptance
 
@@ -93,7 +93,7 @@ The detailed storyboard beats in the supplied Design Finalization Workflow shoul
 - [ ] Unauthenticated and unauthorized requests cannot read or mutate gallery management data.
 - [ ] Photographer can create and edit a gallery.
 - [ ] Photographer can configure approved availability settings.
-- [ ] Photographer can set/change the wedding password without retrieving its plaintext.
+- [ ] Photographer creates and can rotate/reissue the gallery PIN using the separately approved secure storage and abuse-control design.
 - [ ] Photographer can add, order, set cover, publish, and remove photos.
 - [ ] Photographer can copy/share a private link and generate a QR code.
 - [ ] Photographer can extend, close, reopen, deactivate, and revoke according to approved lifecycle rules.
@@ -136,7 +136,7 @@ The detailed storyboard beats in the supplied Design Finalization Workflow shoul
 - [ ] Gallery availability, link expiry, visitor-cookie expiry, and retention are distinct.
 - [ ] Default/max availability and extension policy are approved.
 - [ ] Closing/revoking a gallery prevents future private-media access.
-- [ ] Reopening behavior for links, passwords, and visitor grants is explicit.
+- [ ] Reopening behavior for links, gallery PINs, and visitor grants is explicit.
 - [ ] Deletion covers originals, derivatives, metadata, visitor data, and relevant processing records.
 - [ ] Backup expiry and restore behavior are documented and tested.
 - [ ] Consent evidence retention is purpose-specific.
@@ -157,4 +157,4 @@ A feature is not accepted merely because its UI exists. Before release:
 
 ## 11. Known open acceptance dependencies
 
-Numeric gallery retention periods, default/max expiry, file limits, supported formats, password rotation, admin authentication, face-search production approval, and backup policy remain open. Acceptance checks depending on these decisions cannot be marked complete until the owner resolves them.
+Numeric gallery retention periods, default/max expiry, file limits, supported formats, gallery-PIN rotation, admin authentication, face-search production approval, and backup policy remain open. Acceptance checks depending on these decisions cannot be marked complete until the owner resolves them.

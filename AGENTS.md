@@ -52,7 +52,7 @@ conflict, and stop. Do not silently choose a design or modify approved architect
 - `GalleryVisitor.consent` means gallery-entry consent only, not face-search consent.
 - Cloudflare R2 is selected for private photo storage but is not integrated yet.
 - Redis + BullMQ are selected for background photo processing but are not integrated yet.
-- One shared guest password per wedding is selected but not implemented; remaining details need approval.
+- One shared six-digit guest PIN per gallery is owner-selected but not implemented; remaining storage and abuse-control details need approval.
 - Gallery expiry should be extendable; policy details remain pending.
 - Video / Cloudflare Stream is on hold; current scope is photos only.
 - SFace face matching is evaluation-only and is not approved for production.
@@ -75,7 +75,7 @@ Prepare implementation-ready specifications for:
    - Photos only; video remains on hold.
 
 3. **Security and authorization**
-   - Admin authentication/session, signed gallery-token validation, visitor-cookie behavior, wedding-password requirements, gallery-scoped authorization, rate limits, audit events, secrets, abuse cases.
+   - Admin authentication/session, signed gallery-token validation, visitor-cookie behavior, shared gallery-PIN requirements, gallery-scoped authorization, rate limits, audit events, secrets, abuse cases.
    - Do not imply unimplemented controls already exist.
 
 4. **Database and migrations**

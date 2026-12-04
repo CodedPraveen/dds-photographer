@@ -57,7 +57,7 @@ See `prisma/schema.prisma` and `docs/design-system/architecture/02-database-erd.
 
 ## Not implemented
 
-- Shared wedding password and extendable expiry controls.
+- Shared gallery PIN/QR flow and extendable expiry controls.
 - Production uploads and Cloudflare R2 integration.
 - Production private object delivery and CDN integration.
 - Redis/BullMQ background processing.
@@ -81,7 +81,7 @@ See `prisma/schema.prisma` and `docs/design-system/architecture/02-database-erd.
   pages also display private links, revoke token versions, and support
   cascade-safe deletion.
 
-Password-change/security-reset flows, shared wedding passwords, expiry policy,
+Password-change/security-reset flows, gallery PIN/QR access, expiry policy,
 uploads, and production media delivery remain unimplemented.
 
 ## Status language
@@ -90,6 +90,6 @@ uploads, and production media delivery remain unimplemented.
 - Cloudflare Stream is on hold; product scope is photo-only.
 - The YuNet + SFace ONNX + OpenCV + FastAPI + PostgreSQL/pgvector face pipeline
   is selected but not implemented or production-approved.
-- One shared password per wedding and extendable expiry are selected decisions,
-  not implemented features.
+- One shared six-digit PIN per gallery and extendable expiry are selected decisions,
+  not implemented features. PIN security details remain pending.
 - Gallery-entry consent is not face-search consent.

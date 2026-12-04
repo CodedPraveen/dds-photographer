@@ -101,16 +101,16 @@ Selected but not integrated:
 
 - Cloudflare R2 for private photo objects.
 - Redis + BullMQ for asynchronous photo processing.
-- One shared password per wedding.
+- One owner-selected shared six-digit PIN per gallery; not implemented.
 - Extendable gallery expiry; exact defaults and retention rules pending.
 - YuNet + SFace ONNX + OpenCV + FastAPI + PostgreSQL/pgvector; selected, not integrated.
 - Cloudflare Stream on hold; current scope is photos only.
 
 ## 5. Guest access and face-search consent
 
-Intended future guest flow: open wedding gallery, enter that wedding's shared password, complete gallery-entry requirements, receive a gallery-scoped grant, and view only media authorized for that gallery.
+Intended future guest flow: scan the gallery QR code, enter its shared six-digit PIN, provide the required contact fields, complete gallery-entry requirements, receive a gallery-scoped grant, and view only media authorized for that gallery. No OTP, separate password, or guest account is required in the selected flow. PIN/QR handling is not implemented.
 
-The shared password is not an individual identity and does not replace visitor consent or authorization. Store only a modern password hash; support rate limiting, rotation, and revocation.
+The shared PIN is an access code, not personal identity verification, and does not replace visitor consent or authorization. PIN storage, attempt limits, throttling, rotation/reissue, and monitoring need a technical decision before implementation. Never log the PIN.
 
 Face search is a separate optional feature. Before any selfie, face crop, embedding, or matching operation:
 

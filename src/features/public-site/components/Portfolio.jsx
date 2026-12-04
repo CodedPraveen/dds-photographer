@@ -18,13 +18,13 @@ export function Portfolio({ items }) {
         <div className={styles.header} data-motion-reveal>
           <div>
             <Text as="p" className={styles.eyebrow} size="caption" tone="muted">
-              Selected work · development imagery
+              The collection · selected frames
             </Text>
-            <Heading as="h2">A continuous photography journey.</Heading>
+            <Heading as="h2">Life, as it happened.</Heading>
           </div>
           <Text as="p" className={styles.intro} tone="muted">
-            Twenty data-driven frames preserve their natural proportions and can
-            be replaced with final photography without changing the grid.
+            A few frames from the celebrations, people, and places that stay
+            with us.
           </Text>
         </div>
 

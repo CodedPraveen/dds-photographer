@@ -47,7 +47,7 @@ silently select one or rewrite the approved architecture.
 
 | Area                  | Decision                            | Status                                 |
 | --------------------- | ----------------------------------- | -------------------------------------- |
-| Guest password        | One shared password per wedding     | Selected; not implemented              |
+| Guest gallery access | Shared six-digit PIN per gallery    | Owner-selected; not implemented         |
 | Gallery expiry        | Extendable                          | Selected; policy details pending       |
 | Photo storage         | Cloudflare R2                       | Selected; integration pending          |
 | Background processing | Redis + BullMQ                      | Selected; integration pending          |
@@ -58,8 +58,9 @@ silently select one or rewrite the approved architecture.
 | Embedding search      | PostgreSQL + pgvector               | Selected; not integrated               |
 | Face-search consent   | Separate, explicit, optional opt-in | Required before face-search processing |
 
-A shared wedding password is a gallery-level gate, not unique guest authentication.
-Never store plaintext passwords.
+The owner-selected shared six-digit gallery PIN is a gallery access code, not
+personal identity verification. PIN/QR entry is not implemented; its secure
+storage, rotation, and abuse controls remain to be specified.
 
 The following time windows are different and must remain distinct:
 
@@ -95,7 +96,7 @@ Repository implementation status:
 - Camera-led motion experience: implemented.
 - Private-gallery foundation: implemented, not a complete production delivery platform.
 - Admin dashboard and production readiness: partially implemented; password-change/
-  security-reset flows, audit review UI, guest passwords, uploads, and operational
+  security-reset flows, audit review UI, gallery PIN/QR access, uploads, and operational
   verification remain pending.
 - Admin authentication architecture: approved in ADR-001 on 2026-11-14; admin
   authentication, sessions, MFA, rate limiting, audit logging, and dashboard
@@ -105,7 +106,7 @@ Phase 3 motion refinement remains partially implemented: the public motion code
 has a curved reversible photo path, persistent camera return states, and a static
 reduced-motion camera path. Runtime visual verification remains outstanding.
 
-- R2, Redis/BullMQ, shared password, QR generation, SFace face search: future work.
+- R2, Redis/BullMQ, gallery PIN/QR access, SFace face search: future work.
 - Video: on hold.
 
 Approved admin-authentication policy is limited to one provisioned account, required

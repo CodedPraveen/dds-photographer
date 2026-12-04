@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 .pytest_cache/
 !requirements.txt
+!evaluation/licenses/SFACE-APACHE-2.0.txt
+!evaluation/licenses/YUNET-MIT.txt

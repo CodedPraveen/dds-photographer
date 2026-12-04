@@ -69,9 +69,9 @@ The existing `consent` and `consentedAt` fields represent gallery-entry consent 
 
 ## 2. Proposed future data requirements — not implemented
 
-### Wedding password
+### Gallery PIN — owner-selected; implementation details pending
 
-A future gallery credential field/entity must store only a modern password hash, never plaintext. It should support rotation, revocation, failed-attempt controls, and audit metadata. Final schema belongs in the admin/security design.
+The owner selected one shared six-digit PIN per gallery, created by the photographer during gallery creation and entered after QR scanning. The PIN/QR feature is not implemented. Do not infer a data model or storage mechanism here: protected storage, rotation/reissue, failed-attempt controls, throttling, and audit requirements need technical review before schema work. The PIN is not personal identity verification.
 
 ### Extendable expiry
 

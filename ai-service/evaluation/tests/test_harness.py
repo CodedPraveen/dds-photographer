@@ -1,10 +1,12 @@
 import hashlib
 import json
+import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from evaluation.artifacts import Artifact, ArtifactError, load_manifest, verify_artifact, verify_status
+from evaluation.artifacts import Artifact, ArtifactError, EVALUATION_APPROVED, load_manifest, verify_artifact, verify_status
 from evaluation.cleanup import cleanup_run, cleanup_stale, create_run_dir
 from evaluation.dataset import DatasetError, load_dataset
 from evaluation.metrics import classification_metrics, latency_summary
@@ -16,12 +18,26 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+ROOT = Path(__file__).parents[1]
+
+
 def test_artifact_checksum_and_failure(tmp_path):
-    model = tmp_path / "model.onnx"; model.write_bytes(b"model")
-    artifact = Artifact("x", Path("model.onnx"), "v", "commit", "MIT", digest(model), "APPROVED")
-    assert verify_artifact(artifact, tmp_path) == model
-    bad = Artifact("x", Path("model.onnx"), "v", "commit", "MIT", "0" * 64, "APPROVED")
-    with pytest.raises(ArtifactError): verify_artifact(bad, tmp_path)
+    artifact = approved_yunet(tmp_path)
+    assert verify_artifact(artifact, tmp_path) == tmp_path / artifact.path
+    with pytest.raises(ArtifactError, match="checksum mismatch"):
+        verify_artifact(replace(artifact, sha256="0" * 64), tmp_path)
+
+
+def test_artifact_rejects_non_onnx_and_lfs_pointer(tmp_path):
+    path = tmp_path / "model.onnx"
+    path.write_bytes(b"not an onnx object" + b"x" * 300)
+    artifact = Artifact("x", Path(path.name), "v", "repo@0123456789abcdef0123456789abcdef01234567", "MIT", digest(path), EVALUATION_APPROVED)
+    with pytest.raises(ArtifactError, match="ONNX"):
+        verify_artifact(artifact, tmp_path)
+    path.write_bytes(b"version https://git-lfs.github.com/spec/v1\n" + b"x" * 300)
+    artifact = replace(artifact, sha256=digest(path))
+    with pytest.raises(ArtifactError, match="LFS pointer"):
+        verify_artifact(artifact, tmp_path)
 
 
 @pytest.mark.parametrize("payload", [[], {"models": {}}, {"models": [{"id": "x"}]}, {"models": [None]}])
@@ -31,10 +47,10 @@ def test_manifest_malformed_structures_are_artifact_errors(tmp_path, payload):
 
 
 def test_blocked_manifest_entry_does_not_block_approved_entry(tmp_path):
-    model = tmp_path / "yunet.onnx"; model.write_bytes(b"model")
+    artifact = approved_yunet(tmp_path)
     manifest = {
         "models": [
-            {"id": "yunet", "artifact": "yunet.onnx", "version": "v", "source": "repo@0123456789abcdef0123456789abcdef01234567", "license": "MIT", "sha256": digest(model), "approval": "APPROVED"},
+            {"id": "yunet", "artifact": str(artifact.path), "version": artifact.version, "source": artifact.source, "license": artifact.license, "sha256": artifact.sha256, "approval": EVALUATION_APPROVED},
             {"id": "sface", "artifact": "sface.onnx", "version": "v", "source": "repo", "license": "Apache-2.0", "sha256": "", "approval": "BLOCKED_LICENSING_PROVENANCE"},
         ]
     }
@@ -53,7 +69,7 @@ def test_manifest_fallback_does_not_eagerly_require_artifact_key(tmp_path):
 @pytest.mark.parametrize("source", ["main", "latest", "commit", "repo@IMMUTABLE_COMMIT_REQUIRED", "repo@0123456789abcdef"])
 def test_approved_artifact_requires_full_pinned_commit(tmp_path, source):
     path = tmp_path / "models.json"
-    path.write_text(json.dumps({"models": [{"id": "x", "artifact": "x.onnx", "version": "v", "source": source, "license": "MIT", "sha256": "1" * 64, "approval": "APPROVED"}]}))
+    path.write_text(json.dumps({"models": [{"id": "x", "artifact": "x.onnx", "version": "v", "source": source, "license": "MIT", "sha256": "1" * 64, "approval": EVALUATION_APPROVED}]}))
     with pytest.raises(ArtifactError): load_manifest(path)
 
 
@@ -62,9 +78,22 @@ def test_sface_gate_blocks_before_loading(tmp_path):
     with pytest.raises(SFaceBlocked): require_sface_approval(artifact)
 
 
+@pytest.mark.parametrize("changes", [{"approval": "APPROVED"}, {"production_authorized": True}, {"production_authorized": 0}])
+def test_manifest_cannot_grant_production_authorization(tmp_path, changes):
+    manifest = json.loads((ROOT / "models.json").read_text(encoding="utf-8"))
+    manifest["models"][0].update(changes)
+    path = tmp_path / "models.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ArtifactError):
+        load_manifest(path)
+
+
 class FakeDnn:
     DNN_BACKEND_OPENCV = 3
     DNN_TARGET_CPU = 0
+
+
+FACE_ROW = [0, 0, 4, 4, 1, 1, 3, 1, 2, 2, 1, 3, 3, 3, 0.95]
 
 
 class FakeRecognizer:
@@ -76,7 +105,7 @@ class FakeRecognizer:
         return image[:2, :2]
 
     def feature(self, aligned):
-        return [[3.0, 4.0]]
+        return [[3.0, 4.0, *([0.0] * 126)]]
 
 
 class FakeFaceRecognizerSF:
@@ -114,15 +143,16 @@ class FailingSFaceCv2:
 
 
 def approved_sface(tmp_path):
-    model = tmp_path / "sface.onnx"; model.write_bytes(b"sface")
-    return Artifact("sface", Path("sface.onnx"), "v", "repo@0123456789abcdef0123456789abcdef01234567", "Apache-2.0", digest(model), "APPROVED")
+    # Use the small, real YuNet graph to test the format gate. The injected
+    # recognizer supplies controlled SFace behavior after artifact verification.
+    return replace(approved_yunet(tmp_path), id="sface")
 
 
 def test_sface_adapter_aligns_and_extracts_mocked_embedding(tmp_path):
     import numpy as np
     adapter = SFaceAdapter(approved_sface(tmp_path), tmp_path, FakeCv2)
-    embedding = adapter.extract_embedding(np.zeros((4, 4, 3), dtype=np.uint8), [1, 1, 2, 2, *([0.0] * 11)])
-    assert embedding.tolist() == [3.0, 4.0]
+    embedding = adapter.extract_embedding(np.zeros((4, 4, 3), dtype=np.uint8), FACE_ROW)
+    assert embedding.tolist() == [3.0, 4.0, *([0.0] * 126)]
     assert FakeFaceRecognizerSF.instance.aligned is not None
     assert SFaceAdapter.cosine_similarity([1, 0], [1, 0]) == 1.0
 
@@ -139,8 +169,8 @@ def test_sface_normalizes_opencv_initialization_and_alignment_errors(tmp_path):
         SFaceAdapter(approved_sface(tmp_path), tmp_path, FailingSFaceCv2)
     adapter = SFaceAdapter(approved_sface(tmp_path), tmp_path, FakeCv2)
     adapter.recognizer = FailingRecognizer()
-    with pytest.raises(SFaceError, match="inference"):
-        adapter.extract_embedding(np.zeros((4, 4, 3), dtype=np.uint8), [1, 1, 2, 2, *([0.0] * 11)])
+    with pytest.raises(SFaceError, match="alignment"):
+        adapter.extract_embedding(np.zeros((4, 4, 3), dtype=np.uint8), FACE_ROW)
 
 
 class FakeYuNetDetector:
@@ -175,8 +205,21 @@ class FakeYuNetCv2:
 
 
 def approved_yunet(tmp_path):
-    model = tmp_path / "yunet.onnx"; model.write_bytes(b"yunet")
-    return Artifact("yunet", Path("yunet.onnx"), "v", "repo@0123456789abcdef0123456789abcdef01234567", "MIT", digest(model), "APPROVED")
+    artifact = load_manifest(ROOT / "models.json")["yunet"]
+    shutil.copyfile(ROOT / "models" / artifact.path, tmp_path / artifact.path)
+    return artifact
+
+
+@pytest.mark.parametrize("adapter,backend", [(YuNetAdapter, FakeYuNetCv2), (SFaceAdapter, FakeCv2)])
+def test_injected_backend_cannot_bypass_real_onnx_parsing(tmp_path, monkeypatch, adapter, backend):
+    artifact = approved_yunet(tmp_path)
+    path = tmp_path / artifact.path
+    # Match the checksum of a partial protobuf with an authentic ONNX prefix.
+    path.write_bytes(path.read_bytes()[:512])
+    factory = backend.FaceDetectorYN if adapter is YuNetAdapter else backend.FaceRecognizerSF
+    monkeypatch.setattr(factory, "create", lambda *_: pytest.fail("malformed ONNX reached backend"))
+    with pytest.raises(ArtifactError, match="invalid ONNX"):
+        adapter(replace(artifact, sha256=digest(path)), tmp_path, cv2_module=backend)
 
 
 def test_yunet_normalizes_opencv_initialization_read_and_inference_errors(tmp_path):
@@ -203,7 +246,7 @@ def test_sface_pair_manifest_and_aggregate_metrics(tmp_path):
     manifest_path = tmp_path / "pairs.json"; manifest_path.write_text(json.dumps(manifest))
     cases, pairs = load_pairs(manifest_path, tmp_path)
     adapter = SFaceAdapter(approved_sface(tmp_path), tmp_path, FakeCv2)
-    report = evaluate_pairs(cases, pairs, adapter, lambda _image: [[1, 1, 2, 2, *([0.0] * 11)]], image_loader=lambda _path: np.zeros((4, 4, 3), dtype=np.uint8))
+    report = evaluate_pairs(cases, pairs, adapter, lambda _image: [FACE_ROW], image_loader=lambda _path: np.zeros((4, 4, 3), dtype=np.uint8))
     assert report["pair_count"] == 1 and report["tp"] == 1 and report["threshold"] == 0.363
 
 

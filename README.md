@@ -28,7 +28,7 @@ generation, video, and face search are not implemented.
 
 | Area                | Direction                           | Status                                 |
 | ------------------- | ----------------------------------- | -------------------------------------- |
-| Guest password      | One shared password per wedding     | Selected; not implemented              |
+| Guest gallery access | Shared six-digit PIN per gallery    | Owner-selected; not implemented         |
 | Gallery expiry      | Extendable                          | Selected; exact policy pending         |
 | Photo storage       | Cloudflare R2                       | Selected; integration pending          |
 | Background jobs     | Redis + BullMQ                      | Selected; integration pending          |

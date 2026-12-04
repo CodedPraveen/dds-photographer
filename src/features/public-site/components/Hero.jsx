@@ -3,11 +3,9 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 
-import { VisuallyHidden } from "@/components/ui/visually-hidden/VisuallyHidden";
-
 import styles from "./Hero.module.css";
 
-export function Hero({ content, items }) {
+export function Hero({ items }) {
   const photoStackRef = useRef(null);
 
   useEffect(() => {
@@ -36,22 +34,14 @@ export function Hero({ content, items }) {
 
   return (
     <section className={styles.hero} data-motion-hero id="home">
-      <Image
-        alt={content.imageAlt}
-        className={styles.backgroundImage}
-        fill
-        priority
-        sizes="100vw"
-        src={content.image}
-      />
-      <div aria-hidden="true" className={styles.backgroundVeil} />
-
       <div className={styles.stage}>
-        <VisuallyHidden>
-          <h1>DDS Photographer — camera to memories</h1>
-        </VisuallyHidden>
-
-        <p className={styles.brandMark}>DDS Photographer</p>
+        <div className={styles.intro}>
+          <p className={styles.brandMark}>DDS Photographer · India</p>
+          <h1 className={styles.title}>A camera&apos;s story.</h1>
+          <p className={styles.subtitle}>
+            The people. The feeling. The frame that keeps it.
+          </p>
+        </div>
 
         <div
           aria-label="Featured photographs emerging from the camera"
@@ -79,9 +69,8 @@ export function Hero({ content, items }) {
         </div>
 
         <p className={styles.storyCue}>
-          <span>Camera</span>
-          <span aria-hidden="true">→</span>
-          <span>Memories</span>
+          One camera <span aria-hidden="true">·</span> a thousand ways to
+          remember
         </p>
 
         <a
@@ -89,7 +78,7 @@ export function Hero({ content, items }) {
           className={styles.scrollCue}
           href="#about"
         >
-          Scroll to begin
+          Scroll to explore
           <span aria-hidden="true">↓</span>
         </a>
       </div>

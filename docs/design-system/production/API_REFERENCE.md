@@ -78,11 +78,11 @@ Development only. Returns `404` if `NODE_ENV=production` or `DATABASE_URL` is co
 | Visitor access cookie | Signed, 12-hour expiry, HTTP-only, SameSite=Lax, path `/gallery`, Secure in production |
 | Revocation            | Incrementing gallery `tokenVersion` invalidates previously issued link tokens          |
 
-The visitor cookie is a lightweight gallery-scoped grant, not account authentication. The current implementation does not include admin login, guest accounts, or the selected shared wedding-password gate.
+The visitor cookie is a lightweight gallery-scoped grant, not account authentication. The current implementation does not include admin login, guest accounts, or the owner-selected gallery PIN/QR gate.
 
 ## Planned APIs — not implemented
 
-Admin authentication, gallery CRUD, shared wedding-password management, expiry extension/revocation, R2 upload authorization/completion, Redis/BullMQ processing status/retry, QR generation, and face-search consent/search are not current endpoints. Cloudflare Stream/video endpoints are on hold because the current scope is photo-only.
+Admin authentication, gallery CRUD, gallery PIN management, expiry extension/revocation, R2 upload authorization/completion, Redis/BullMQ processing status/retry, QR generation, and face-search consent/search are not current endpoints. Cloudflare Stream/video endpoints are on hold because the current scope is photo-only.
 
 Do not document invented endpoint paths, payloads, response contracts, or error codes. Add them only after API design approval and implementation.
 

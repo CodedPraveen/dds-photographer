@@ -47,7 +47,7 @@ Creates/reuses local sample gallery and redirects to a signed gallery link. Retu
 
 ## 6. Planned API surfaces — not implemented
 
-Admin authentication/session, gallery CRUD, shared wedding-password management, expiry extension/revocation, R2 upload authorization/completion, processing status/retry, QR generation, and face-search consent/search are future work. Do not invent endpoint paths or payloads before their API designs are approved.
+Admin authentication/session, gallery CRUD, shared six-digit gallery-PIN management, expiry extension/revocation, R2 upload authorization/completion, processing status/retry, QR generation, and face-search consent/search are future work. Do not invent endpoint paths or payloads before their API designs are approved.
 
 Face-search APIs must not be implemented before separate consent, retention, deletion, and security design is complete.
 

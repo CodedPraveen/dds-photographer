@@ -1,6 +1,11 @@
 .section {
   position: relative;
-  background: var(--dds-color-background);
+  --dds-color-foreground: #201e1b;
+  --dds-color-muted: #68635b;
+  --dds-color-gold: #77644d;
+  --dds-color-gold-hover: #4f4131;
+  background: #e9e4db;
+  color: #201e1b;
 }
 
 .content {
@@ -10,7 +15,7 @@
 
 .layout {
   display: grid;
-  gap: var(--dds-space-12);
+  gap: clamp(3rem, 9vw, 9rem);
 }
 
 .copy {
@@ -47,11 +52,10 @@
 
 .figure {
   position: relative;
-  min-height: 32rem;
+  min-height: 28rem;
   overflow: hidden;
-  background: var(--dds-color-border);
-  border-radius: var(--dds-radius-sm);
-  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.24);
+  aspect-ratio: 4 / 5;
+  background: #b6aa98;
 }
 
 .image {
@@ -61,19 +65,20 @@
 .caption {
   position: absolute;
   inset: auto var(--dds-space-4) var(--dds-space-4) auto;
-  padding: var(--dds-space-2) var(--dds-space-3);
-  background: rgb(9 9 9 / 0.82);
-  color: var(--dds-color-inverse-foreground);
+  padding: var(--dds-space-2) 0;
+  color: #f4f0e9;
   font-size: var(--dds-font-size-caption);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 @media (min-width: 48rem) {
   .layout {
-    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
     gap: var(--dds-space-16);
   }
 
   .figure {
-    min-height: 46rem;
+    min-height: 48rem;
   }
 }

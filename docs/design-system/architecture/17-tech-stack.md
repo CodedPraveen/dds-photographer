@@ -34,7 +34,7 @@ An installed dependency is not proof of active runtime use. Verify imports befor
 | ------------------------------ | ------------------------------- | --------------------------------------- |
 | Private photo object storage   | Cloudflare R2                   | Selected; integration not implemented   |
 | Background jobs                | Redis + BullMQ                  | Selected; integration not implemented   |
-| Wedding guest password         | One shared password per wedding | Selected; not implemented               |
+| Guest gallery access           | Shared six-digit PIN per gallery | Owner-selected; not implemented          |
 | Gallery expiry                 | Extendable                      | Selected; exact policy pending          |
 | Face detection                 | YuNet                           | Selected; integration not implemented   |
 | Face recognition embeddings    | SFace ONNX                      | Selected; integration not implemented   |

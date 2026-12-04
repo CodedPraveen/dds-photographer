@@ -27,7 +27,7 @@ multi-tenant SaaS product. The current product scope is photos only.
 - `APPROVED_NOT_IMPLEMENTED` Admin authentication architecture in
   [ADR-001](../development/decisions/ADR-001-admin-authentication.md); the admin
   dashboard and implementation remain Phase 5 work. Upload/processing pipeline,
-  shared wedding password, and extendable expiry policy remain planned or
+  the owner-selected gallery PIN flow, and extendable expiry policy remain planned or
   decision-dependent.
 - `SELECTED_NOT_INTEGRATED` YuNet + SFace ONNX + OpenCV face-search pipeline,
   served by FastAPI and backed by PostgreSQL + pgvector. No face-search feature
@@ -42,6 +42,37 @@ future architecture. See the [Phase 6 product specification](../product/MEDIA_PI
 [upload workflow](../diagrams/06-photo-upload-storage-flow.mmd),
 [system context](../diagrams/01-system-context.mmd), and
 [application architecture](../diagrams/02-application-architecture.mmd).
+
+The face-search database and privacy design is
+`DESIGN DECISIONS APPROVED — IMPLEMENTATION NOT YET AUTHORIZED`; see the
+[Phase 4 design proposal](face-search-database-design-proposal.md). Its approval
+does not claim implementation or production readiness. See the
+[Phase 4 integrated architecture](phase4-integration-architecture.md) for the
+end-to-end workflow, current architecture audit, API boundary, threat model,
+performance and verification gates. It is a proposed technical integration
+view and does not authorize implementation. See the
+[Phase 4 final readiness audit](phase4-readiness-audit.md) for open decisions,
+isolation findings, and migration prerequisites, and the
+[Phase 4 owner decision register](phase4-owner-decisions.md) for unresolved
+owner choices before implementation. The
+[Phase 4 technical decision analysis](phase4-technical-decision-analysis.md),
+[proposed database blueprint](phase4-proposed-database-blueprint.md),
+[proposed API contracts](phase4-api-contracts.md),
+[implementation roadmap](phase4-implementation-roadmap.md),
+[owner approval checklist](phase4-owner-approval-checklist.md), and
+[implementation readiness scorecard](phase4-implementation-readiness-scorecard.md)
+are review materials only; recommendations remain unapproved and implementation
+is not authorized. The
+[independent Phase 4 architecture audit](phase4-independent-architecture-audit.md),
+[security findings](phase4-security-findings.md),
+[integration gap analysis](phase4-integration-gap-analysis.md), and
+[final blocker register](phase4-final-blocker-register.md) record source-level
+evidence and unresolved implementation gates; the [security foundation
+verification](phase4-security-foundation-verification.md) records local
+regression evidence and its limits. None authorizes production changes. The
+[face-search Phase 5 readiness handoff](phase5-readiness-handoff.md) summarizes
+remaining implementation and production gates for review; it does not authorize
+Phase 5 work.
 
 ## Change control
 
