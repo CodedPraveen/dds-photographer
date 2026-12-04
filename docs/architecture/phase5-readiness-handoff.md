@@ -113,7 +113,15 @@ Do not request production activation until all gates have separate owner approva
 - Approve false-match response, guest support/correction path, monitoring/alert ownership, incident response, deployment/recovery runbooks, and operator training.
 - Verify feature flag remains disabled until every gate passes and explicit production activation is separately authorized.
 
-## 6. Readiness decision
+## 6. CI verification status
+
+- `.github/workflows/ci.yml` implements a non-deploying PR/push quality job with pinned checkout/setup action SHAs, Node.js lint/build, Python 3.12 setup, AI-service dependency installation, hash-locked evaluation dependency installation, disposable PostgreSQL 18.4, AI-service tests, evaluation-harness tests, Python compilation, model-manifest verification, and `git diff --check`.
+- Pytest is run with `-rs`, so skipped tests and their reasons are visible and are not counted as passes. The evaluation job uses synthetic fixtures and the pinned evaluation artifacts only; it does not use customer photographs, production secrets, or production databases.
+- No GitHub Actions run exists for this revised workflow. The latest remote PR head is `48219c4`; GitHub shows only the Vercel Preview Comments check succeeded. The workflow is therefore an implemented local CI foundation, not successful remote CI evidence. Triggering it requires an authorized commit and push.
+- Existing recorded evidence remains: PostgreSQL privilege/isolation **28 passed**, focused synthetic security **32 passed**, and full AI-service **266 passed, 4 skipped, 1 warning**. A later local run reported **237 passed, 33 skipped, 1 warning** under a different conditional-test environment. These counts must be reconciled by a captured GitHub Actions run before treating CI evidence as canonical.
+- Current local CI-aligned evaluation checks reported **179 passed, 4 skipped, 1 warning**; skip reasons were printed, model manifest/checksums verified, Python compilation/lint/diff-check passed. The local Windows Next.js build could not complete because Turbopack lacked permission to create a junction for `node_modules/argon2`; this is not GitHub Actions Linux evidence and does not close the build gate.
+
+## 7. Readiness decision
 
 - **Handoff document:** prepared for owner review.
 - **Phase 4:** not complete; documentation contains unresolved owner and technical decisions.
