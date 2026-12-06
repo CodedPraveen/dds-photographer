@@ -118,6 +118,9 @@ are implemented. Face-search consent and biometric models do not exist.
   PIN/QR flow, gallery expiry policy, Phase 6 processing, and production storage
   readiness remain incomplete.
 - Production resumable uploads, private derivatives, and processing pipeline.
+- No production photo worker processor exists yet. The current queue factory
+  cannot cancel an already-running BullMQ job; any future processor must
+  re-check media deletion/storage state immediately before writing objects.
 - QR-code generation.
 
 ## Phase 6 — Approved / Planned, not implemented

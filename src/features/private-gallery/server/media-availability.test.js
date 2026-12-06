@@ -27,5 +27,26 @@ test("only READY media without a Trash record is deliverable", () => {
     isGalleryMediaDeliverable({ storageKey: "development/cover" }),
     true,
   );
+  assert.equal(
+    isGalleryMediaDeliverable({
+      storageKey: "development/cover",
+      storageStatus: "DELETING",
+    }),
+    false,
+  );
+  assert.equal(
+    isGalleryMediaDeliverable({
+      storageKey: "development/cover",
+      storageStatus: "FAILED",
+    }),
+    false,
+  );
+  assert.equal(
+    isGalleryMediaDeliverable({
+      storageKey: "development/cover",
+      trash: { status: "ACTIVE" },
+    }),
+    false,
+  );
   assert.equal(isGalleryMediaDeliverable(null), false);
 });

@@ -75,12 +75,9 @@ export default async function AdminPage() {
 
         <Link
           href="/admin/galleries"
-          className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg border border-[#D6A77A]/40 bg-[#101828] px-5 py-3 text-sm font-semibold !text-[#FAF7F2] no-underline shadow-md shadow-[#101828]/10 transition-all duration-300 hover:border-[#D6A77A] hover:bg-[#312E45] hover:!text-[#FAF7F2] hover:shadow-lg hover:shadow-[#312E45]/20"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-5 py-3 text-sm font-medium text-white no-underline transition hover:bg-gray-700"
         >
-          <Plus
-            size={17}
-            className="text-[#D6A77A] transition-transform duration-300 group-hover:rotate-90"
-          />
+          <Plus size={17} />
           Manage galleries
         </Link>
 
