@@ -30,6 +30,11 @@ automatic attempts, independent derivative status, publishing, versioned
 replacement, 30-day replacement retention, 30-day Trash, and private
 15-minute guest delivery of optimized derivatives.
 
+A basic admin gallery upload/display/delete workflow is implemented with
+Supabase Free Plan Storage for development and manual testing only. This does
+not change Phase 6 status or approve production storage. See the
+[development setup](../../operations/gallery-development-setup.md).
+
 The Next.js application remains frontend and backend; a separate worker from the
 same repository is planned. R2 and Redis/BullMQ are selected but not integrated,
 and Upstash/BullMQ compatibility must be verified before implementation. Video

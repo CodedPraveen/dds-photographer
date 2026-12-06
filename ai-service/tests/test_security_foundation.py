@@ -138,6 +138,39 @@ def test_modified_token_signature_is_rejected():
         )
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("iss", "untrusted-next"), ("aud", "public-browser")],
+)
+def test_wrong_issuer_or_audience_is_rejected(field, value):
+    request = _request()
+    claims = _claims(request)
+    claims[field] = value
+    with pytest.raises(AssertionErrorCode, match="invalid_assertion"):
+        _authenticate(request, claims)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda claims: claims.pop("consent_id"),
+        lambda claims: claims.update(extra="unbound"),
+        lambda claims: claims.update(jti=""),
+        lambda claims: claims.update(authorization_generation=True),
+        lambda claims: claims.update(iat=True),
+        lambda claims: claims.update(exp=150),
+        lambda claims: claims.update(iat=151),
+        lambda claims: claims.update(exp=99),
+    ],
+)
+def test_malformed_or_invalid_claims_fail_closed(change):
+    request = _request()
+    claims = _claims(request)
+    change(claims)
+    with pytest.raises(AssertionErrorCode):
+        _authenticate(request, claims)
+
+
 def test_unbound_request_fields_are_rejected():
     request = _request()
     request["unbound_threshold"] = 0.01

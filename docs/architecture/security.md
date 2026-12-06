@@ -24,6 +24,12 @@
 - The storage abstraction has server-side Supabase and R2 adapters. Their
   presence does not prove production provisioning, private-bucket policy, or
   Phase 6 integration.
+- For development/manual testing only, use Supabase Storage with a private
+  bucket. The service-role key is read only by the server-only adapter;
+  admin upload/preview/delete requests are authenticated and gallery-scoped.
+  Guest retrieval streams the object through the existing authorized route;
+  it does not issue a public object URL. Never store face embeddings or other
+  biometric data in this bucket.
 
 The current system has no Phase 6 upload-session authorization, signed browser
 upload flow, object checksum completion contract, derivative authorization,

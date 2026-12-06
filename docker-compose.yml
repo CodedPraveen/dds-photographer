@@ -26,6 +26,7 @@ services:
     environment:
       APP_NAME: DDS AI Service
       APP_ENV: production
+      FACE_SEARCH_ENABLED: "false"
     ports:
       - "127.0.0.1:8001:8000"
     healthcheck:

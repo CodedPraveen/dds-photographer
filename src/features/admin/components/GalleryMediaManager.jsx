@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-export default function GalleryMediaManager({ galleryId }) {
+export default function GalleryMediaManager({ galleryId, media }) {
   const router = useRouter();
   const fileInputRef = useRef(null);
 
@@ -11,6 +12,29 @@ export default function GalleryMediaManager({ galleryId }) {
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
+
+  async function handleDelete(item) {
+    if (!window.confirm("Delete this photo from the gallery?")) return;
+
+    setDeletingId(item.id);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(
+        `/api/admin/galleries/${galleryId}/media/${item.id}`,
+        { method: "DELETE" },
+      );
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Delete failed.");
+      setMessage("Photo deleted from storage and gallery.");
+      router.refresh();
+    } catch (deleteError) {
+      setError(deleteError.message || "Photo deletion failed. Please retry.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   async function handleUpload(event) {
     const files = Array.from(event.target.files || []);
@@ -95,6 +119,36 @@ export default function GalleryMediaManager({ galleryId }) {
       {message && <p role="status">{message}</p>}
 
       {error && <p role="alert">{error}</p>}
+
+      {media.length > 0 && (
+        <ul className="gallery-media-admin-list" aria-label="Gallery photos">
+          {media.map((item) => (
+            <li className="gallery-media-admin-item" key={item.id}>
+              <Image
+                alt={item.altText}
+                height={360}
+                src={`/api/admin/galleries/${galleryId}/media/${item.id}`}
+                unoptimized
+                width={480}
+              />
+              <span>
+                {item.isCover ? "Cover photo" : "Gallery photo"}
+                {item.sizeBytes
+                  ? ` · ${(item.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                  : ""}
+              </span>
+              <button
+                className="admin-danger-button"
+                type="button"
+                disabled={isUploading || deletingId !== null}
+                onClick={() => handleDelete(item)}
+              >
+                {deletingId === item.id ? "Deleting…" : "Delete photo"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

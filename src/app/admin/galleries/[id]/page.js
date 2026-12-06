@@ -19,6 +19,16 @@ export default async function GalleryAdminPage({ params }) {
   const gallery = await prisma.gallery.findUnique({
     where: { id },
     include: {
+      media: {
+        orderBy: { sortOrder: "asc" },
+        select: {
+          id: true,
+          altText: true,
+          mimeType: true,
+          sizeBytes: true,
+          isCover: true,
+        },
+      },
       _count: {
         select: {
           media: true,
@@ -74,7 +84,7 @@ export default async function GalleryAdminPage({ params }) {
         </div>
       </div>
 
-      <GalleryMediaManager galleryId={gallery.id} />
+      <GalleryMediaManager galleryId={gallery.id} media={gallery.media} />
 
       <section className="admin-card gallery-detail-card">
         <div className="admin-section-heading">

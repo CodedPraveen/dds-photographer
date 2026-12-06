@@ -1,0 +1,40 @@
+flowchart TD
+  Admin[Authenticated admin] --> Create[Create gallery]
+  Create --> Upload[Select image files]
+  Upload --> Validate[Next.js validates signature and 15 MB limit]
+  Validate --> Store[Server uploads to private Supabase Storage bucket]
+  Store --> Record[Existing app database stores GalleryMedia metadata and object path]
+  Record --> Preview[Admin-only preview and delete]
+  Visitor[Gallery visitor] --> Token[Validate existing signed gallery token]
+  Token --> Entry{Existing visitor access valid?}
+  Entry -- No --> Form[Existing gallery-entry form and consent]
+  Form --> Cookie[Issue existing 12-hour gallery cookie]
+  Entry -- Yes --> Media[Request gallery-scoped media route]
+  Cookie --> Media
+  Media --> Scope[Resolve media inside authorized gallery]
+  Scope --> Stream[Server downloads private object and streams image]
+  Stream --> Visitor
+
+  subgraph App[Next.js server]
+    Validate
+    Store
+    Record
+    Token
+    Entry
+    Form
+    Cookie
+    Media
+    Scope
+    Stream
+    Preview
+  end
+
+  subgraph DB[Existing application database]
+    Record
+  end
+
+  subgraph Storage[Supabase Free Storage for development/manual testing]
+    Store
+    Stream
+    Preview
+  end

@@ -28,15 +28,55 @@ pipeline.
   in source does not prove that R2 is provisioned, configured, private, or
   deployed. The current route performs a server-side PUT; it does not generate
   signed browser upload URLs or implement direct browser-to-R2 transfer.
-- Gallery delivery resolves media inside the validated gallery. Non-development
-  production storage delivery remains unverified/not integrated in the current
-  repository state, and the complete private derivative-delivery workflow is
-  not implemented.
+- The gallery media route resolves media inside the validated gallery and
+  streams the stored object server-side after applying the existing signed
+  gallery-token and visitor-cookie rules. The full private derivative-delivery
+  workflow remains planned.
+- The admin gallery page supports upload, admin-only image previews, and
+  per-image removal. Admin preview and removal handlers require the existing
+  Admin session and scope each media lookup to the requested gallery.
 - Sharp is installed and approved for image processing, but no separate photo
   worker or derivative pipeline is implemented. Redis, BullMQ, Upstash Redis,
   upload sessions, multipart completion, processing states, and cleanup jobs
   are not present. The Docker configuration contains the Next.js app and
   PostgreSQL services only; it does not claim an R2, Redis, or worker service.
+
+## 1A. Development/manual testing storage - IMPLEMENTED / DEVELOPMENT ONLY
+
+The owner's 2026-12-06 development decision uses Supabase Free Plan Storage
+for actual gallery image objects during development and manual testing. This
+does not approve Supabase Storage, its Free Plan, or any storage configuration
+for production. Supabase's current Free Plan limits apply and may change.
+
+- Set `STORAGE_PROVIDER=supabase`, `SUPABASE_URL`,
+  `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET` in the server
+  environment. The selected bucket must exist and remain private; the app does
+  not create it.
+- The server-only Supabase adapter uses the service-role key for privileged
+  upload, download, and deletion. The key is not used in client code, and no
+  public object URL is generated.
+- The existing application database remains responsible for gallery records,
+  `GalleryMedia` metadata, provider, and object path. It is not moved to
+  Supabase. Paths are unique and gallery-scoped under `galleries/{galleryId}/`.
+- Admin image previews require the existing Admin session. Guest retrieval
+  continues through the current gallery media route and its existing access
+  checks; the server streams the private object. Do not alter gallery-entry
+  consent, cover-image behavior, the signed link, or visitor-cookie rules.
+- Current upload validation remains the implemented 15 MB limit and actual
+  image-signature check for JPEG, PNG, WebP, AVIF, and GIF. The Phase 6 50 MB
+  JPEG-only contract is a separate planned workflow.
+- If upload succeeds but the media database write fails, the handler attempts
+  to remove the uploaded object. A failed storage deletion leaves the media row
+  intact for retry. If a database error occurs after object deletion, retrying
+  can reconcile the remaining row.
+- Use synthetic or specifically authorized test images only. Do not store
+  face embeddings, biometric data, or real customer photographs without
+  separate authorization. `FACE_SEARCH_ENABLED=false` remains required.
+
+See [Gallery development storage setup](../operations/gallery-development-setup.md)
+for bucket creation, environment setup, and the manual test checklist. The
+production provider/plan, security configuration, retention, backups, and
+development-to-production migration remain separate decisions.
 
 ## 2. Target architecture and service boundaries — APPROVED / PLANNED
 

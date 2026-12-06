@@ -29,6 +29,14 @@ under `prisma/migrations/`. The following models and fields exist today.
 - `createdAt`, `updatedAt`: timestamps.
 - Index: `[galleryId, sortOrder]`.
 
+For development/manual testing, `GalleryMedia.storageProvider` and
+`GalleryMedia.storageKey` identify the image object in the private Supabase
+Storage bucket. The rest of the gallery and image metadata remains in this
+existing application database; Supabase Storage does not replace or migrate the
+database. This environment-specific storage choice requires no Prisma schema
+change or migration. Production storage and migration remain separate
+decisions.
+
 ### GalleryVisitor
 
 - `id`: primary key, CUID.

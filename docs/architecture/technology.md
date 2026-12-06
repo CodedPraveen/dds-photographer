@@ -6,7 +6,8 @@
 | UI/language                     | React, JavaScript, Tailwind CSS v4                   | IMPLEMENTED                                     |
 | Motion                          | React Three Fiber/Three.js + GSAP/ScrollTrigger      | IMPLEMENTED                                     |
 | Database                        | Existing Supabase PostgreSQL + Prisma                | IMPLEMENTED foundation                          |
-| Private photo storage           | Cloudflare R2                                        | SELECTED_NOT_INTEGRATED                         |
+| Development/manual-test objects | Supabase Free Plan Storage, private bucket            | IMPLEMENTED adapter; development-only decision  |
+| Production private photo storage| Cloudflare R2                                        | SELECTED target; production approval/config pending |
 | Upload authorization            | Next.js-generated signed R2 URLs                     | APPROVED / PLANNED                              |
 | Background jobs                 | BullMQ 6.7.8                                         | FOUNDATION IMPLEMENTED; no photo jobs           |
 | Queue backend                   | Upstash Redis via ioredis 5.11.1 TCP/TLS             | FOUNDATION IMPLEMENTED; live service unverified |

@@ -16,12 +16,18 @@ multi-tenant SaaS product. The current product scope is photos only.
 - `IMPLEMENTED` Prisma models `Gallery`, `GalleryMedia`, `GalleryVisitor`,
   `AdminUser`, `AdminSession`, and `AdminAuditEvent`.
 - `IMPLEMENTED` Local development adapter and Prisma/PostgreSQL adapter.
+- `IMPLEMENTED / DEVELOPMENT ONLY` Supabase Storage adapter for private gallery
+  objects in development and manual testing; gallery metadata remains in the
+  existing application database. Admin upload, preview, and per-image removal
+  are server-authorized; guest delivery uses the existing gallery access flow.
 - `IMPLEMENTED` Supabase PostgreSQL remains the database foundation; Phase 6
   schema additions are proposed only.
 - `APPROVED / PLANNED` Phase 6 Photo Upload & Processing Pipeline. The current
   Next.js application remains both frontend and backend; a separate photo
   worker process/container from the same repository is planned.
-- `SELECTED_NOT_INTEGRATED` Cloudflare R2 private photo storage.
+- `SELECTED_NOT_INTEGRATED` Cloudflare R2 remains the separate production
+  storage target; the production provider, plan, controls, retention, backups,
+  and migration remain unapproved decisions.
 - `SELECTED_NOT_INTEGRATED` BullMQ with Upstash Redis as the selected queue
   backend; Upstash/BullMQ compatibility must be verified before implementation.
 - `APPROVED_NOT_IMPLEMENTED` Admin authentication architecture in
@@ -38,6 +44,7 @@ No Fastify or separate backend API application is part of the approved Phase 6
 architecture. Face matching is deferred from Phase 6 and remains a separate
 future architecture. See the [Phase 6 product specification](../product/MEDIA_PIPELINE.md),
 [storage and processing architecture](storage-and-processing.md),
+[gallery development storage setup](../operations/gallery-development-setup.md),
 [database proposal](database.md), [security architecture](security.md),
 [upload workflow](../diagrams/06-photo-upload-storage-flow.mmd),
 [system context](../diagrams/01-system-context.mmd), and
