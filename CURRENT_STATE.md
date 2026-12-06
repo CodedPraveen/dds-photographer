@@ -1,6 +1,6 @@
 # DDS Photographer — Current State
 
-> Verified against the current workspace source tree on 2026-12-06.
+> Verified against the current workspace source tree on 2026-12-07.
 > Update this file whenever implementation status changes.
 
 ## Status definitions
@@ -48,21 +48,28 @@
   storage provisioning and delivery have not been verified.
 - `/gallery/preview` is unavailable in production or when `DATABASE_URL` is set.
 
-### Development gallery storage - Supabase
+### Development gallery storage - local PostgreSQL BYTEA
 
-- Supabase Free Plan Storage is selected for development and manual testing
-  only. The bucket must be created separately and remain private.
-- The existing application database continues to store gallery records,
-  `GalleryMedia` metadata, provider, and object path. No database migration or
-  database move is part of this decision.
-- The admin can upload multiple images (15 MB each; signature-checked JPEG,
-  PNG, WebP, AVIF, or GIF), view admin-only previews, and remove images.
-  Upload, preview, and delete operations use server-side storage credentials.
-- Guest images are streamed through the existing gallery-scoped route after its
-  current authorization checks. No public Supabase object URL is used.
-- Supabase Free usage is subject to current plan limits. Production provider,
-  plan, security configuration, retention, backups, and migration remain
-  separate decisions. Use synthetic or specifically authorized test images.
+- Supabase PostgreSQL remains the main application database for galleries,
+  users, visitors, media metadata, versions, derivatives, processing jobs, and
+  Trash as applicable.
+- The separate local PostgreSQL 18 database `photographer_media_dev` stores
+  development image bytes in BYTEA. The application connects with
+  `LOCAL_MEDIA_DATABASE_URL`; Prisma `DATABASE_URL` and `DIRECT_URL` remain
+  Supabase connections. The local binary table is not part of Prisma schema.
+- New development uploads explicitly use `LOCAL_POSTGRES`, independent of an
+  old `STORAGE_PROVIDER=supabase` setting. Supabase Storage remains available
+  only for already-recorded legacy objects. R2 is inactive.
+- Uploads use a stable media UUID and key, create pending Supabase metadata,
+  write and verify bytes/checksum locally, then mark the media READY and audit
+  it. Pending, deleting, and trashed media are excluded from guest delivery.
+- Admin and guest previews remain private and authorized. Deletion collects
+  the main key, every version original, and all derivative keys; Trash leases,
+  retryable object removal, and audit events preserve recovery state.
+- The SQL schema and new Supabase migration are prepared in the working tree;
+  the local SQL file must be run manually in pgAdmin. The Supabase migration
+  has not been applied. Windows-host PostgreSQL checks must be run from the
+  user's Windows runtime because the managed coding environment is isolated.
 
 ### Database
 
@@ -75,8 +82,17 @@ Current Prisma models:
 - `AdminLoginRateLimit`
 - `AdminSession`
 - `AdminAuditEvent`
+- `AdminInvitation`
+- `UploadSession`
+- `UploadFile`
+- `MediaVersion`
+- `MediaDerivative`
+- `ProcessingJob`
+- `MediaTrash`
 
-No production admin/user/face-search/job/upload model should be assumed to exist.
+These Phase 6 foundation models exist in the schema and migration history, but
+their presence does not mean complete upload, processing, or cleanup workflows
+are implemented. Face-search consent and biometric models do not exist.
 
 ## Selected — not implemented
 
@@ -114,11 +130,11 @@ Documentation for the Photo Upload & Processing Pipeline is complete:
 - Security architecture and upload workflow documented.
 - Roadmap and deployment documentation updated.
 
-Actual Phase 6 implementation remains pending. The basic Supabase development
-upload path is separate from Phase 6. Do not claim R2, BullMQ, upload
+Actual Phase 6 implementation remains pending. The basic local PostgreSQL
+development upload path is separate from Phase 6. Do not claim R2, BullMQ, upload
 sessions, a photo worker, derivative processing, or a direct R2 upload workflow
-as implemented Phase 6 features. Cloudflare R2 remains the production target and
-is not provisioned; Redis/BullMQ remains selected but live Upstash/BullMQ
+as implemented Phase 6 features. Cloudflare R2 is reserved for future production
+storage and is not active; Redis/BullMQ remains selected but live Upstash/BullMQ
 compatibility is unverified, and the separate worker is still pending.
 
 ## Face search - synthetic development complete; production not implemented
@@ -247,10 +263,10 @@ and `build`. Run them locally or add a CI workflow to obtain explicit results.
 
 ### Face-search phase statuses
 
-| Phase | Status |
-|---|---|
-| Phase 1 | Complete for evaluation |
-| Phase 2 | Complete for evaluation |
+| Phase   | Status                                                     |
+| ------- | ---------------------------------------------------------- |
+| Phase 1 | Complete for evaluation                                    |
+| Phase 2 | Complete for evaluation                                    |
 | Phase 3 | Complete for synthetic development; partial for production |
-| Phase 4 | Not ready for implementation |
-| Phase 5 | Partial; production readiness blocked |
+| Phase 4 | Not ready for implementation                               |
+| Phase 5 | Partial; production readiness blocked                      |

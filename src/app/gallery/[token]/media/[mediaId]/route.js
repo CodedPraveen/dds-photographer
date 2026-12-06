@@ -2,9 +2,11 @@ import {
   getAuthorizedGalleryVisitor,
   resolveGalleryToken,
 } from "@/features/private-gallery/server/gallery-access";
+import { isGalleryMediaDeliverable } from "@/features/private-gallery/server/media-availability";
 import { downloadFile } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
+const MAX_RESPONSE_SIZE = 15 * 1024 * 1024;
 
 const PALETTES = [
   ["#302a27", "#b99f87", "#f2e8dc"],
@@ -76,7 +78,7 @@ export async function GET(_request, { params }) {
 
   const media = gallery.media.find((item) => item.id === mediaId);
 
-  if (!media) {
+  if (!isGalleryMediaDeliverable(media)) {
     return denied();
   }
 
@@ -106,7 +108,25 @@ export async function GET(_request, { params }) {
   }
 
   try {
+    if (media.sizeBytes > MAX_RESPONSE_SIZE) {
+      return new Response("Media unavailable", {
+        status: 503,
+        headers: {
+          "Cache-Control": "private, no-store, max-age=0",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
     const body = await downloadFile(media.storageKey, media.storageProvider);
+    if (Buffer.isBuffer(body) && body.length > MAX_RESPONSE_SIZE) {
+      return new Response("Media unavailable", {
+        status: 503,
+        headers: {
+          "Cache-Control": "private, no-store, max-age=0",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
 
     const allowedTypes = [
       "image/jpeg",

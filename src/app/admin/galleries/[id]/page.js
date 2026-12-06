@@ -11,10 +11,11 @@ import { requireAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
 import { createGalleryLinkToken } from "@/features/private-gallery/server/gallery-access";
 
-export default async function GalleryAdminPage({ params }) {
+export default async function GalleryAdminPage({ params, searchParams }) {
   await requireAdmin();
 
   const { id } = await params;
+  const query = await searchParams;
 
   const gallery = await prisma.gallery.findUnique({
     where: { id },
@@ -27,11 +28,13 @@ export default async function GalleryAdminPage({ params }) {
           mimeType: true,
           sizeBytes: true,
           isCover: true,
+          storageStatus: true,
+          trash: { select: { status: true } },
         },
       },
       _count: {
         select: {
-          media: true,
+          media: { where: { storageStatus: "READY", trash: null } },
           visitors: true,
         },
       },
@@ -66,6 +69,13 @@ export default async function GalleryAdminPage({ params }) {
           {gallery.isActive ? "Active" : "Inactive"}
         </span>
       </div>
+
+      {query?.delete === "retry" && (
+        <p className="gallery-warning-message" role="alert">
+          Gallery access is disabled. Some image cleanup is still pending. Retry
+          deleting this gallery after checking local PostgreSQL availability.
+        </p>
+      )}
 
       <div className="gallery-stats-grid">
         <div className="admin-card gallery-stat-card">

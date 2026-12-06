@@ -20,6 +20,10 @@ export async function findGalleryById(galleryId) {
     where: { id: galleryId },
     include: {
       media: {
+        where: {
+          storageStatus: "READY",
+          trash: null,
+        },
         orderBy: { sortOrder: "asc" },
       },
     },

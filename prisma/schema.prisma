@@ -16,6 +16,14 @@ datasource db {
 enum StorageProvider {
   SUPABASE
   R2
+  LOCAL_POSTGRES
+}
+
+enum GalleryMediaStorageStatus {
+  PENDING
+  READY
+  FAILED
+  DELETING
 }
 
 enum AdminRole {
@@ -110,6 +118,7 @@ model GalleryMedia {
   id              String          @id @default(cuid())
   galleryId       String
   storageProvider StorageProvider @default(SUPABASE)
+  storageStatus   GalleryMediaStorageStatus @default(READY)
   storageKey      String
   altText         String
   mimeType        String?
@@ -324,6 +333,9 @@ model MediaTrash {
   cleanupAttempts Int @default(0)
   cleanupLastError String?
   cleanupLastAttemptAt DateTime?
+  cleanupLeaseToken String?
+  cleanupLeaseUntil DateTime?
   media GalleryMedia @relation(fields: [mediaId], references: [id], onDelete: Restrict)
   @@index([status, retentionUntil])
+  @@index([status, cleanupLeaseUntil])
 }

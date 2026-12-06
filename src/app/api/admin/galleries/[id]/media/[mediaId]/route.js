@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getCurrentAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
+import { isGalleryMediaDeliverable } from "@/features/private-gallery/server/media-availability";
 import { deleteFile, downloadFile } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -20,6 +21,7 @@ const ALLOWED_IMAGE_TYPES = new Set([
   "image/avif",
   "image/gif",
 ]);
+const MAX_RESPONSE_SIZE = 15 * 1024 * 1024;
 
 export async function GET(_request, { params }) {
   const admin = await getCurrentAdmin();
@@ -33,16 +35,30 @@ export async function GET(_request, { params }) {
     select: {
       storageKey: true,
       storageProvider: true,
+      storageStatus: true,
       mimeType: true,
+      sizeBytes: true,
+      trash: { select: { id: true } },
     },
   });
 
-  if (!media || !ALLOWED_IMAGE_TYPES.has(media.mimeType?.toLowerCase())) {
+  if (
+    !media ||
+    !isGalleryMediaDeliverable(media) ||
+    media.sizeBytes > MAX_RESPONSE_SIZE ||
+    !ALLOWED_IMAGE_TYPES.has(media.mimeType?.toLowerCase())
+  ) {
     return new Response("Not found", { status: 404, headers: PRIVATE_HEADERS });
   }
 
   try {
     const body = await downloadFile(media.storageKey, media.storageProvider);
+    if (Buffer.isBuffer(body) && body.length > MAX_RESPONSE_SIZE) {
+      return new Response("Media unavailable", {
+        status: 503,
+        headers: PRIVATE_HEADERS,
+      });
+    }
     return new Response(body, {
       headers: {
         ...PRIVATE_HEADERS,
@@ -71,56 +87,40 @@ export async function DELETE(request, { params }) {
   }
 
   const { id: galleryId, mediaId } = await params;
-  const media = await prisma.galleryMedia.findFirst({
-    where: { id: mediaId, galleryId },
-    select: {
-      id: true,
-      storageKey: true,
-      storageProvider: true,
-      isCover: true,
-    },
-  });
-
-  if (!media) {
-    return NextResponse.json({ error: "Photo not found." }, { status: 404 });
-  }
-
   try {
-    // Keep the database record if storage deletion fails so the operation can
-    // be retried without losing the reference needed to locate the object.
-    await deleteFile(media.storageKey, media.storageProvider);
-    await prisma.$transaction(async (tx) => {
-      await tx.galleryMedia.delete({ where: { id: media.id } });
-
-      if (media.isCover) {
-        const nextCover = await tx.galleryMedia.findFirst({
-          where: { galleryId },
-          orderBy: { sortOrder: "asc" },
-          select: { id: true },
-        });
-        if (nextCover) {
-          await tx.galleryMedia.update({
-            where: { id: nextCover.id },
-            data: { isCover: true },
-          });
-        }
-      }
-
-      await tx.adminAuditEvent.create({
-        data: {
-          adminId: admin.id,
-          action: "gallery.media.delete",
-          targetId: media.id,
-          metadata: { galleryId },
-        },
-      });
+    const { deleteGalleryMedia } =
+      await import("@/features/admin/server/delete-gallery-media");
+    const result = await deleteGalleryMedia({
+      prisma,
+      adminId: admin.id,
+      galleryId,
+      mediaId,
+      deleteObject: deleteFile,
     });
-    return NextResponse.json({ success: true });
+    if (result.status === "not-found") {
+      return NextResponse.json({ error: "Photo not found." }, { status: 404 });
+    }
+    if (result.status === "busy") {
+      return NextResponse.json(
+        { error: "Photo deletion is already being processed. Retry shortly." },
+        { status: 409, headers: { "Retry-After": "2" } },
+      );
+    }
+    if (result.status === "failed") {
+      return NextResponse.json(
+        { error: "Photo cleanup is pending. Retry deletion safely." },
+        { status: 503, headers: { "Retry-After": "2" } },
+      );
+    }
+    return NextResponse.json({ success: true, idempotent: result.idempotent });
   } catch (error) {
-    console.error("Gallery media deletion failed:", error);
+    console.error(
+      "Gallery media deletion failed.",
+      error?.code || error?.name || "unknown",
+    );
     return NextResponse.json(
-      { error: "Photo deletion failed. Please retry." },
-      { status: 500 },
+      { error: "Photo deletion is pending. Retry safely." },
+      { status: 503, headers: { "Retry-After": "2" } },
     );
   }
 }

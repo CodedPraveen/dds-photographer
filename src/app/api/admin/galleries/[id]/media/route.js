@@ -1,10 +1,10 @@
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
-import { audit, getCurrentAdmin } from "@/features/admin/server/auth";
+import { getCurrentAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
-import { deleteFile, uploadFile } from "@/lib/storage";
+import { getMetadata, uploadFile } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -97,12 +97,22 @@ export async function POST(request, { params }) {
   }
 
   const file = formData.get("file");
+  const requestedMediaId = formData.get("mediaId");
 
   if (!file || typeof file.arrayBuffer !== "function") {
     return NextResponse.json(
       { error: "Select an image to upload." },
       { status: 400 },
     );
+  }
+
+  if (
+    typeof requestedMediaId !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      requestedMediaId,
+    )
+  ) {
+    return NextResponse.json({ error: "Invalid upload ID." }, { status: 400 });
   }
 
   if (file.size === 0 || file.size > MAX_FILE_SIZE) {
@@ -122,38 +132,101 @@ export async function POST(request, { params }) {
     );
   }
 
-  const storageKey = `galleries/${galleryId}/${randomUUID()}`;
-
-  let uploaded;
+  const mediaId = requestedMediaId;
+  const storageKey = `galleries/${galleryId}/${mediaId}`;
 
   try {
-    uploaded = await uploadFile({
-      key: storageKey,
-      body: buffer,
-      contentType: mimeType,
+    let media = await prisma.galleryMedia.findUnique({
+      where: { id: mediaId },
     });
+    if (media) {
+      if (
+        media.galleryId !== galleryId ||
+        media.storageProvider !== "LOCAL_POSTGRES" ||
+        media.storageKey !== storageKey ||
+        media.mimeType !== mimeType ||
+        media.sizeBytes !== buffer.length ||
+        media.storageStatus === "DELETING" ||
+        (await prisma.mediaTrash.findUnique({
+          where: { mediaId },
+          select: { id: true },
+        }))
+      ) {
+        return NextResponse.json(
+          { error: "Upload ID is already in use." },
+          { status: 409 },
+        );
+      }
+      if (media.storageStatus === "READY") {
+        const digest = createHash("sha256").update(buffer).digest("hex");
+        try {
+          const existing = await getMetadata(
+            media.storageKey,
+            media.storageProvider,
+          );
+          if (existing.sha256 !== digest || existing.contentType !== mimeType) {
+            return NextResponse.json(
+              { error: "Upload ID is already in use." },
+              { status: 409 },
+            );
+          }
+          return NextResponse.json({ success: true, idempotent: true, media });
+        } catch (error) {
+          if (error?.status !== 404) throw error;
+        }
+      }
+    } else {
+      media = await prisma.$transaction(async (tx) => {
+        const mediaCount = await tx.galleryMedia.count({
+          where: { galleryId },
+        });
+        return tx.galleryMedia.create({
+          data: {
+            id: mediaId,
+            galleryId,
+            storageProvider: "LOCAL_POSTGRES",
+            storageStatus: "PENDING",
+            storageKey,
+            altText: "Gallery photo",
+            mimeType,
+            sizeBytes: buffer.length,
+            sortOrder: mediaCount,
+            isCover: mediaCount === 0,
+          },
+        });
+      });
+    }
 
-    const mediaCount = await prisma.galleryMedia.count({
-      where: { galleryId },
-    });
-
-    const media = await prisma.galleryMedia.create({
-      data: {
+    const uploaded = await uploadFile(
+      {
+        key: storageKey,
+        body: buffer,
+        contentType: mimeType,
         galleryId,
-        storageProvider: uploaded.provider,
-        storageKey: uploaded.key,
-        altText: "Gallery photo",
-        mimeType,
-        sizeBytes: buffer.length,
-        sortOrder: mediaCount,
-        isCover: mediaCount === 0,
+        mediaId,
       },
-    });
+      "LOCAL_POSTGRES",
+    );
+    const stored = await getMetadata(uploaded.key, uploaded.provider);
+    const digest = createHash("sha256").update(buffer).digest("hex");
+    if (stored.sizeBytes !== buffer.length || stored.sha256 !== digest) {
+      throw new Error("Stored image verification failed.");
+    }
 
-    await audit(admin.id, "gallery.media.upload", media.id, {
-      galleryId,
-      mimeType,
-      sizeBytes: buffer.length,
+    media = await prisma.$transaction(async (tx) => {
+      const ready = await tx.galleryMedia.update({
+        where: { id: mediaId },
+        data: { storageStatus: "READY" },
+      });
+      await tx.adminAuditEvent.create({
+        data: {
+          adminId: admin.id,
+          action: "gallery.media.upload",
+          targetId: mediaId,
+          metadata: { galleryId, mimeType, sizeBytes: buffer.length },
+        },
+      });
+      return ready;
     });
 
     return NextResponse.json({
@@ -167,19 +240,23 @@ export async function POST(request, { params }) {
       },
     });
   } catch (error) {
-    if (uploaded) {
-      try {
-        await deleteFile(uploaded.key, uploaded.provider);
-      } catch {
-        console.error("Failed to clean up uploaded gallery media.");
-      }
+    if (error?.status === 409) {
+      return NextResponse.json(
+        { error: "Upload ID is already in use." },
+        { status: 409 },
+      );
     }
-
-    console.error("Gallery upload failed:", error);
+    console.error(
+      "Gallery upload failed.",
+      error?.code || error?.name || "unknown",
+    );
 
     return NextResponse.json(
-      { error: "Photo upload failed. Please try again." },
-      { status: 500 },
+      {
+        error:
+          "Photo upload is pending. Retry the same upload to resume safely.",
+      },
+      { status: 503, headers: { "Retry-After": "2" } },
     );
   }
 }

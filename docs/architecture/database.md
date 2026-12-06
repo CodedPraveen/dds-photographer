@@ -19,8 +19,11 @@ under `prisma/migrations/`. The following models and fields exist today.
 
 - `id`: primary key, CUID.
 - `galleryId`: required foreign key to `Gallery), with cascade delete.
-- `storageProvider`: `StorageProvider` enum, default `SUPABASE`; enum values
-  are `SUPABASE` and `R2`.
+- `storageProvider`: `StorageProvider` enum, default `SUPABASE`; current schema
+  values are `SUPABASE`, `R2`, and `LOCAL_POSTGRES`.
+- `storageStatus`: `GalleryMediaStorageStatus`, default `READY`; the local
+  development upload lifecycle uses `PENDING`, `READY`, `FAILED`, and
+  `DELETING`.
 - `storageKey`: required internal object key, not a public URL.
 - `altText`: required.
 - `mimeType`, `sizeBytes`, `width`, `height`: nullable.
@@ -30,12 +33,11 @@ under `prisma/migrations/`. The following models and fields exist today.
 - Index: `[galleryId, sortOrder]`.
 
 For development/manual testing, `GalleryMedia.storageProvider` and
-`GalleryMedia.storageKey` identify the image object in the private Supabase
-Storage bucket. The rest of the gallery and image metadata remains in this
-existing application database; Supabase Storage does not replace or migrate the
-database. This environment-specific storage choice requires no Prisma schema
-change or migration. Production storage and migration remain separate
-decisions.
+`GalleryMedia.storageKey` identify the image object in the separate local
+PostgreSQL BYTEA database. Supabase PostgreSQL remains the main application DB
+and stores gallery/media metadata. The separate local object table is not part
+of this Prisma schema. Cloudflare R2 remains inactive and is reserved for future
+production work.
 
 ### GalleryVisitor
 
@@ -92,15 +94,25 @@ state, or invitation token.
 - `updatedAt`: timestamp updated by Prisma.
 - No relation to `AdminUser) is defined.
 
-No upload session, uploaded-file, media-version, derivative, processing-job,
-Trash, invitation, role, face-search-consent, or biometric model exists today.
+The current schema also contains `AdminInvitation`, `UploadSession`,
+`UploadFile`, `MediaVersion`, `MediaDerivative`, `ProcessingJob`, and
+`MediaTrash` foundations. Their presence in Prisma does not prove every workflow
+is implemented or that every migration has been applied. Face-search consent
+and biometric models do not exist.
+
+`MediaTrash` retains cleanup status/attempt fields and the local-storage change
+adds cleanup lease fields. Permanent local object cleanup uses the Trash row as
+retryable intent while it is running, then preserves the final audit event when
+metadata is finalized.
 
 ## 2. Phase 6 target — APPROVED / PROPOSED
 
-The following entities and fields are a database proposal for the approved Phase 6
-workflow. They are not present in `prisma/schema.prisma), have no migration,
-and must not be described as implemented. Exact names and enum representations
-require schema review before implementation.
+The Prisma schema and historical migrations contain foundation models for the
+approved Phase 6 workflow. Their presence does not prove every migration is
+applied or that upload, processing, versioning, Trash, or worker workflows are
+implemented. The local-storage additions are prepared in the current working
+tree and require separate Supabase migration approval before application.
+Lifecycle descriptions below remain proposed/planned where not implemented.
 
 ### Admin roles and invitations
 

@@ -1,0 +1,204 @@
+import { randomUUID } from "node:crypto";
+
+const LEASE_DURATION_MS = 60_000;
+
+function objectKeys(media) {
+  return [
+    media.storageKey,
+    ...media.versions.flatMap((version) => [
+      version.originalObjectKey,
+      ...version.derivatives.map((derivative) => derivative.objectKey),
+    ]),
+  ].filter(
+    (key, index, keys) =>
+      typeof key === "string" && keys.indexOf(key) === index,
+  );
+}
+
+export async function deleteGalleryMedia({
+  prisma,
+  adminId,
+  galleryId,
+  mediaId,
+  deleteObject,
+  now = new Date(),
+  leaseToken = randomUUID(),
+}) {
+  const claim = await prisma.$transaction(async (tx) => {
+    const media = await tx.galleryMedia.findFirst({
+      where: { id: mediaId, galleryId },
+      include: {
+        trash: true,
+        versions: { include: { derivatives: true } },
+      },
+    });
+
+    if (!media) {
+      const completed = await tx.adminAuditEvent.findFirst({
+        where: {
+          targetId: mediaId,
+          action: "gallery.media.delete",
+        },
+        select: { id: true },
+      });
+      return completed
+        ? { status: "complete", idempotent: true }
+        : { status: "not-found" };
+    }
+
+    if (media.trash) {
+      const claimed = await tx.mediaTrash.updateMany({
+        where: {
+          mediaId,
+          status: { in: ["ACTIVE", "RESTORED", "DELETING", "CLEANUP_FAILED"] },
+          OR: [
+            { cleanupLeaseUntil: null },
+            { cleanupLeaseUntil: { lte: now } },
+          ],
+        },
+        data: {
+          status: "DELETING",
+          cleanupLeaseToken: leaseToken,
+          cleanupLeaseUntil: new Date(now.getTime() + LEASE_DURATION_MS),
+          cleanupAttempts: { increment: 1 },
+          cleanupLastAttemptAt: now,
+          cleanupLastError: null,
+        },
+      });
+      if (claimed.count !== 1) return { status: "busy" };
+    } else {
+      await tx.mediaTrash.create({
+        data: {
+          mediaId,
+          status: "DELETING",
+          retentionUntil: now,
+          cleanupAttempts: 1,
+          cleanupLastAttemptAt: now,
+          cleanupLeaseToken: leaseToken,
+          cleanupLeaseUntil: new Date(now.getTime() + LEASE_DURATION_MS),
+        },
+      });
+    }
+
+    await tx.galleryMedia.update({
+      where: { id: mediaId },
+      data: { storageStatus: "DELETING" },
+    });
+
+    await tx.processingJob.updateMany({
+      where: {
+        mediaVersion: { mediaId },
+        status: { in: ["QUEUED", "PROCESSING"] },
+      },
+      data: {
+        status: "FAILED",
+        errorDetails: "Cancelled because media deletion began.",
+        completedAt: now,
+      },
+    });
+
+    await tx.adminAuditEvent.create({
+      data: {
+        adminId,
+        action: "gallery.media.delete.started",
+        targetId: mediaId,
+        metadata: { galleryId, objectCount: objectKeys(media).length },
+      },
+    });
+
+    return {
+      status: "claimed",
+      media,
+      keys: objectKeys(media),
+      leaseToken,
+    };
+  });
+
+  if (claim.status !== "claimed") return claim;
+
+  try {
+    for (const key of claim.keys) {
+      await deleteObject(key, claim.media.storageProvider);
+    }
+  } catch (error) {
+    const failureCode =
+      typeof error?.code === "string"
+        ? error.code.slice(0, 40)
+        : typeof error?.name === "string"
+          ? error.name.slice(0, 40)
+          : "unknown";
+
+    await prisma.$transaction(async (tx) => {
+      const updated = await tx.mediaTrash.updateMany({
+        where: { mediaId, cleanupLeaseToken: leaseToken },
+        data: {
+          status: "CLEANUP_FAILED",
+          cleanupLeaseToken: null,
+          cleanupLeaseUntil: null,
+          cleanupLastError: `Storage cleanup failed (${failureCode}).`,
+        },
+      });
+      if (updated.count === 1) {
+        await tx.adminAuditEvent.create({
+          data: {
+            adminId,
+            action: "gallery.media.delete.failed",
+            targetId: mediaId,
+            metadata: { galleryId, failureCode },
+          },
+        });
+      }
+    });
+    return { status: "failed" };
+  }
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const ownership = await tx.mediaTrash.findFirst({
+        where: { mediaId, cleanupLeaseToken: leaseToken },
+        select: { id: true },
+      });
+      if (!ownership) return { status: "busy" };
+
+      await tx.mediaVersion.deleteMany({ where: { mediaId } });
+      await tx.mediaTrash.delete({ where: { mediaId } });
+      await tx.galleryMedia.delete({ where: { id: mediaId } });
+
+      if (claim.media.isCover) {
+        const nextCover = await tx.galleryMedia.findFirst({
+          where: { galleryId, storageStatus: "READY", trash: null },
+          orderBy: { sortOrder: "asc" },
+          select: { id: true },
+        });
+        if (nextCover) {
+          await tx.galleryMedia.update({
+            where: { id: nextCover.id },
+            data: { isCover: true },
+          });
+        }
+      }
+
+      await tx.adminAuditEvent.create({
+        data: {
+          adminId,
+          action: "gallery.media.delete",
+          targetId: mediaId,
+          metadata: { galleryId, deletedObjectCount: claim.keys.length },
+        },
+      });
+
+      return { status: "complete", idempotent: false };
+    });
+  } catch {
+    await prisma.mediaTrash.updateMany({
+      where: { mediaId, cleanupLeaseToken: leaseToken },
+      data: {
+        status: "CLEANUP_FAILED",
+        cleanupLeaseToken: null,
+        cleanupLeaseUntil: null,
+        cleanupLastError: "Metadata finalization failed after storage cleanup.",
+      },
+    });
+    return { status: "failed" };
+  }
+}

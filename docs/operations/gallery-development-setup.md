@@ -1,110 +1,103 @@
 # Gallery development storage setup
 
-**Status:** Development/manual testing only. This is not production storage
+**Status:** Development and manual testing only. This is not production storage
 approval.
 
 ## Storage boundary
 
-- **Development and manual testing:** Supabase Free Plan Storage stores gallery
-  image objects in a private bucket. The Free Plan remains subject to the
-  limits published by Supabase; check the project dashboard before a test batch.
-- **Application database:** the existing application database remains the source
-  for `Gallery`, `GalleryMedia`, image metadata, provider, and object path. Do
-  not move the database to Supabase as part of this storage setup.
-- **Production:** provider, plan, security configuration, retention, backups,
-  and migration from development storage remain separate decisions. Cloudflare
-  R2 remains a previously selected production target, not a development
-  requirement or production approval.
-- **Privacy:** keep the bucket private. Do not store face embeddings or biometric
-  data in Supabase Storage. Face search remains disabled; use synthetic or
-  specifically authorized test images only.
+- Supabase PostgreSQL remains the main application database. It stores galleries,
+  admin users, visitors, gallery/media metadata, versions, derivatives, jobs, and
+  Trash records as applicable.
+- A separate PostgreSQL 18 database on the Windows host stores development
+  gallery image bytes in `BYTEA`. The existing database is
+  `photographer_media_dev` on port `5432`. pgAdmin 4 manages the server; it is
+  not the database server.
+- The local binary table is separate from the Supabase Prisma schema. New
+  development gallery uploads use the `LOCAL_POSTGRES` provider.
+- Cloudflare R2 is reserved for a future production implementation and remains
+  inactive here. This setup does not claim production readiness.
+- Keep `FACE_SEARCH_ENABLED=false`. Use synthetic or separately authorized
+  test images only. Do not use biometric data.
 
-## Supabase project setup
+## Local PostgreSQL schema
 
-1. Create or select a Supabase project for development/manual testing.
-2. In Storage, create the bucket named by `SUPABASE_STORAGE_BUCKET` (the example
-   value is `dds-gallery-development`). Leave public access disabled.
-3. Copy the project URL and service-role key from the project's API settings.
-   Keep the service-role key only in the local server environment. Never add it
-   to browser code, a `NEXT_PUBLIC_` variable, source control, or client logs.
-4. Copy `.env.example` to the local environment file and set:
+The database already exists. Do not create another database. In pgAdmin 4,
+connect to `photographer_media_dev` and run
+[`scripts/local-media-storage-v1.sql`](../../scripts/local-media-storage-v1.sql)
+to create the object table and indexes. The script is scoped to the selected
+database and must never be run against Supabase.
 
-   | Variable | Value |
-   |---|---|
-   | `SUPABASE_URL` | Supabase project URL |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Server-only service-role key |
-   | `SUPABASE_STORAGE_BUCKET` | Existing private bucket name |
-   | `STORAGE_PROVIDER` | `supabase` |
-   | `FACE_SEARCH_ENABLED` | `false` |
+## Environment configuration
 
-5. Keep the existing `DATABASE_URL` pointed at the application's configured
-   database. Supabase Storage does not replace or migrate it.
-6. Start the application with its existing local database and admin setup. No
-   new authentication or gallery-entry flow is introduced by this setup.
+Keep the actual values in the local, ignored `.env` file. Never commit database
+credentials or place them in browser-visible variables.
 
-The application does not create the bucket. Missing configuration, a missing
-bucket, or unavailable storage causes upload/retrieval to fail; fix the project
-configuration and retry. Do not make the bucket public to work around an error.
+For Next.js running directly on Windows:
+
+```dotenv
+DATABASE_URL=<existing Supabase PostgreSQL URL>
+DIRECT_URL=<existing Supabase PostgreSQL URL>
+LOCAL_MEDIA_DATABASE_URL=postgresql://<local-user>:<local-password>@127.0.0.1:5432/photographer_media_dev
+STORAGE_PROVIDER=local-postgres
+FACE_SEARCH_ENABLED=false
+```
+
+`DATABASE_URL` and `DIRECT_URL` remain pointed at Supabase. Prisma CLI
+migrations must never use `LOCAL_MEDIA_DATABASE_URL`.
+
+For Dockerized Next.js, use `host.docker.internal` in
+`LOCAL_MEDIA_DATABASE_URL`. Windows PostgreSQL must accept connections from the
+Docker host interface and Windows Firewall must allow the route. This path is
+separate from the verified Windows-local `127.0.0.1` connection. The actual
+development Next.js runtime currently runs directly on Windows.
+
+The storage provider does not create the database or table. If local PostgreSQL
+or its schema is unavailable, uploads return a retryable failure. The app does
+not fall back to Supabase Storage or R2.
 
 ## Implemented development workflow
 
-1. An authenticated admin creates a gallery using the existing admin gallery
-   page.
-2. The admin selects one or more images. The current upload route accepts
-   JPEG, PNG, WebP, AVIF, or GIF, validates the actual image signature, and
-   enforces the current 15 MB per-file limit on the server.
-3. Next.js creates a unique object path under `galleries/{galleryId}/`, uploads
-   the bytes server-side through the Supabase adapter, then stores the returned
-   provider/path and image metadata in `GalleryMedia` in the existing database.
-   If the database write fails after upload, the route attempts to remove the
-   newly uploaded object. The service-role key is only read by server-only
-   storage code.
-4. The existing `/gallery/[token]` flow validates the signed gallery token and
-   current gallery access cookie. The media route resolves the media row inside
-   that gallery and downloads the object server-side; it does not return a
-   public bucket URL or expose the service-role key. Existing gallery-entry,
-   cover-image, and visitor-cookie rules remain unchanged.
-5. The admin gallery page shows admin-only previews and can delete an image.
-   The delete endpoint verifies the admin session, request origin, and that the
-   image belongs to the requested gallery. Storage deletion happens before the
-   database row is removed. If storage deletion fails, the row remains so the
-   admin can retry. If a database failure happens after the object was removed,
-   retrying the delete operation can reconcile the remaining row.
+1. An authenticated admin selects photos in the existing gallery manager.
+2. The browser sends each photo with a stable UUID. The server enforces the
+   existing 15 MB size limit and validates JPEG, PNG, WebP, GIF, or AVIF
+   signatures.
+3. The server first creates a `PENDING` `GalleryMedia` row in Supabase. It then
+   writes the bytes to the local BYTEA table under
+   `galleries/{galleryId}/{mediaId}`, verifies the stored size and SHA-256, and
+   commits the `READY` status with an audit event in a Supabase transaction.
+   Retrying the same upload ID is idempotent. A failed step keeps metadata and
+   valid bytes available for retry; it does not delete ambiguous data.
+4. Gallery visitors see only `READY`, non-trashed records. Admin previews
+   require the existing Admin session. Guest media retrieval preserves the
+   signed gallery token and visitor authorization. Responses remain
+   private/no-store and are limited to 15 MB.
+5. Deletion authorizes the Admin and records a Trash intent before cleanup.
+   The server collects the main key, every version original, and every
+   derivative key. It marks the media `DELETING`, cancels queued/processing job
+   records, and claims a cleanup lease. Object deletion is idempotent. Any
+   failure preserves metadata and object keys for retry; metadata is removed
+   only after all required objects are deleted. Audit events record the
+   deletion lifecycle.
 
-The larger Phase 6 direct-upload, resumable batch, derivative/worker, Trash,
-and production delivery designs remain distinct from this basic development
-workflow.
+Supabase Storage remains in the code only to access objects on existing rows
+whose `storageProvider` is `SUPABASE`. New development upload requests explicitly
+select local PostgreSQL even if an older environment setting still selects
+Supabase. R2 and the Phase 6 worker remain inactive.
 
-## Manual test checklist
+## Windows-host verification
 
-Use synthetic or specifically authorized test images. Do not use real customer
-photographs or biometric data without separate authorization.
+The isolated coding-agent runtime cannot connect to the Windows host's
+`127.0.0.1`; this is not evidence of an application connectivity failure. After
+running the schema file in pgAdmin, open a Windows PowerShell terminal at the
+project root and run:
 
-1. Create a gallery in the admin panel and confirm it appears in the gallery
-   list.
-2. Upload multiple valid images below 15 MB. Confirm success appears and each
-   image appears in the admin image list.
-3. Refresh the admin page. Confirm the images and previews still load from
-   Storage and their gallery records remain present.
-4. Open the gallery's existing link in a private browser session. Confirm the
-   existing entry form appears, complete it as a test visitor, then confirm the
-   gallery images display.
-5. Upload another image to the same gallery, refresh, and confirm it is present.
-6. Delete one image from the admin panel. Confirm it disappears after refresh
-   and the corresponding object is absent in the private bucket.
-7. Try a text file renamed with an image extension, a corrupt image, an
-   unsupported file type, and an image larger than 15 MB. Confirm each is
-   rejected and no media row/object is accepted.
-8. Temporarily use an invalid bucket/configuration in a local test environment
-   or disconnect storage. Confirm uploads fail with a recoverable message and
-   the bucket remains private; restore valid settings afterward.
-9. In a private browser session, try to open a non-cover image endpoint without
-   completing the existing gallery-entry flow. Confirm it returns not found.
-   Also try another gallery's media ID with the first gallery token; it must not
-   return the other gallery's image.
-10. Confirm the browser network/source never contains the service-role key and
-    the gallery page uses the application's private media endpoint rather than
-    a public Supabase object URL.
+```powershell
+node --conditions=react-server scripts/check-local-media-db.mjs
+```
 
-Record actual Supabase configuration and test outcomes locally; do not put
-secrets or private object paths in screenshots, issues, or logs.
+The command loads the existing `.env`, refuses to run unless it connects to
+`photographer_media_dev` on port `5432`, inserts a small synthetic PNG payload,
+checks upload/checksum/download/existence, then deletes that row twice and
+confirms idempotency. It prints no connection string, password, or database
+username. Expected result is one `Local media PostgreSQL checks passed` line.
+If it fails, share the error type and code only, not the connection string.

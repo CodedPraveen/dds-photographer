@@ -23,8 +23,8 @@ pipeline.
   Supabase adapter can upload, delete, and download through a configured
   Supabase service-role client. The R2 adapter can upload, delete, and download
   through an S3-compatible Cloudflare R2 client using server-only credentials.
-- The selected provider is controlled by `STORAGE_PROVIDER`, defaulting to
-  Supabase outside production and R2 in production. A provider adapter existing
+- New development uploads explicitly select `LOCAL_POSTGRES`; the development
+  default is `local-postgres`. A provider adapter existing
   in source does not prove that R2 is provisioned, configured, private, or
   deployed. The current route performs a server-side PUT; it does not generate
   signed browser upload URLs or implement direct browser-to-R2 transfer.
@@ -43,21 +43,33 @@ pipeline.
 
 ## 1A. Development/manual testing storage - IMPLEMENTED / DEVELOPMENT ONLY
 
-The owner's 2026-12-06 development decision uses Supabase Free Plan Storage
-for actual gallery image objects during development and manual testing. This
-does not approve Supabase Storage, its Free Plan, or any storage configuration
-for production. Supabase's current Free Plan limits apply and may change.
+The approved development architecture stores gallery image bytes in a separate
+Windows-hosted PostgreSQL 18 database using BYTEA. Supabase PostgreSQL remains
+the main application database and stores all gallery/media metadata. Cloudflare
+R2 is reserved for later production work and remains inactive.
 
-- Set `STORAGE_PROVIDER=supabase`, `SUPABASE_URL`,
-  `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET` in the server
-  environment. The selected bucket must exist and remain private; the app does
-  not create it.
-- The server-only Supabase adapter uses the service-role key for privileged
-  upload, download, and deletion. The key is not used in client code, and no
-  public object URL is generated.
-- The existing application database remains responsible for gallery records,
-  `GalleryMedia` metadata, provider, and object path. It is not moved to
-  Supabase. Paths are unique and gallery-scoped under `galleries/{galleryId}/`.
+- Create the separate object table with
+  `scripts/local-media-storage-v1.sql` in `photographer_media_dev`; it is not
+  part of the Supabase Prisma schema.
+- Set `LOCAL_MEDIA_DATABASE_URL` and `STORAGE_PROVIDER=local-postgres` for
+  development. The new upload route explicitly selects `LOCAL_POSTGRES` so an
+  old Supabase provider setting cannot route new uploads to Supabase Storage.
+- Existing rows retain their `storageProvider`, so the Supabase adapter can
+  still serve and delete legacy objects. It is not used for new development
+  gallery uploads.
+- The stable binary key is `galleries/{galleryId}/{mediaId}`. Supabase stores
+  the key, provider, MIME type, byte count, lifecycle status, and IDs.
+- Upload creates `PENDING` metadata first, performs an idempotent BYTEA write,
+  verifies SHA-256 and size, and commits `READY` plus an audit event. Failures
+  keep valid data for retry; they do not delete ambiguous objects or fall back.
+- Only READY, non-trashed records are delivered. Admin previews require the
+  Admin session; guest delivery retains existing gallery-token and visitor
+  authorization and private/no-store headers.
+- Deletion marks media as deleting, cancels queued/processing database jobs,
+  and records a leased Trash intent. It cleans the main object, version
+  originals, and derivatives idempotently before removing metadata. Failures
+  retain references for retry. No processing worker is active; any future
+  worker must check media lifecycle before writing outputs.
 - Admin image previews require the existing Admin session. Guest retrieval
   continues through the current gallery media route and its existing access
   checks; the server streams the private object. Do not alter gallery-entry
@@ -74,9 +86,9 @@ for production. Supabase's current Free Plan limits apply and may change.
   separate authorization. `FACE_SEARCH_ENABLED=false` remains required.
 
 See [Gallery development storage setup](../operations/gallery-development-setup.md)
-for bucket creation, environment setup, and the manual test checklist. The
-production provider/plan, security configuration, retention, backups, and
-development-to-production migration remain separate decisions.
+for the local PostgreSQL schema, environment setup, and manual test checklist.
+Production R2 integration, retention, backups, and migration remain separate
+work.
 
 ## 2. Target architecture and service boundaries — APPROVED / PLANNED
 
