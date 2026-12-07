@@ -11,14 +11,14 @@ from .postgres import connect
 
 class PostgresGalleryFaceRepository:
     @staticmethod
-    def _validate_scope(*identifiers: str) -> None:
+    def validate_scope(*identifiers: str) -> None:
         for identifier in identifiers:
             if not isinstance(identifier, str) or not identifier.startswith("synthetic-") or len(identifier) <= 10:
                 raise ValueError("A synthetic gallery or media ID is required")
 
     @classmethod
     def _rows(cls, gallery_id, media_id, records):
-        cls._validate_scope(gallery_id, media_id)
+        cls.validate_scope(gallery_id, media_id)
         rows = []
         for record in records:
             if (record.gallery_id, record.media_id) != (gallery_id, media_id):
@@ -97,7 +97,7 @@ class PostgresGalleryFaceRepository:
     def load_gallery(
         self, gallery_id: str, *, model: tuple[str, str] | None = None,
     ) -> tuple[GalleryFaceRecord, ...]:
-        self._validate_scope(gallery_id)
+        self.validate_scope(gallery_id)
         query = """
             SELECT media_id, face_index, model_id, model_version, processing_status, embedding
             FROM ai_private.evaluation_face_records WHERE gallery_id = %s
@@ -119,13 +119,13 @@ class PostgresGalleryFaceRepository:
         return tuple(records)
 
     def delete_media(self, gallery_id: str, media_id: str) -> None:
-        self._validate_scope(gallery_id, media_id)
+        self.validate_scope(gallery_id, media_id)
         with connect() as connection:
             self._lock_gallery(connection, gallery_id)
             self._delete_media(connection, gallery_id, media_id)
 
     def delete_gallery(self, gallery_id: str) -> None:
-        self._validate_scope(gallery_id)
+        self.validate_scope(gallery_id)
         with connect() as connection:
             self._lock_gallery(connection, gallery_id)
             connection.execute(

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from threading import Lock
 
 import numpy as np
 
-from .engine import EvaluationImage, FaceProcessingEngine, ProcessingCode
+from .engine import EvaluationImage, FaceProcessingEngine, ProcessingCode, ProcessingResult, ScanResult
 from .sface import SFaceAdapter
 
 
@@ -43,6 +44,42 @@ class MatchResult:
     matches: tuple[MediaMatch, ...] = ()
 
 
+def records_for_scan(
+    gallery_id: str, media_id: str, model: tuple[str, str], scan: ScanResult,
+) -> tuple[GalleryFaceRecord, ...]:
+    model_id, model_version = model
+    return tuple(
+        GalleryFaceRecord(
+            gallery_id, media_id, face.face_index, model_id, model_version, face.code, face.embedding,
+        )
+        for face in scan.faces
+    )
+
+
+def validate_threshold(threshold: float) -> None:
+    if not math.isfinite(threshold) or not -1 <= threshold <= 1:
+        raise ValueError("threshold must be finite and within [-1, 1]")
+
+
+def match_records(
+    query: ProcessingResult, candidates: Iterable[GalleryFaceRecord], threshold: float,
+) -> MatchResult:
+    if query.embedding is None:
+        return MatchResult(query.code)
+    scores: dict[str, float] = {}
+    for face in candidates:
+        if face.embedding is None:
+            continue
+        score = SFaceAdapter.cosine_similarity(query.embedding, face.embedding)
+        if score >= threshold and score > scores.get(face.media_id, -math.inf):
+            scores[face.media_id] = score
+    matches = tuple(
+        MediaMatch(media_id, score)
+        for media_id, score in sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+    )
+    return MatchResult(query.code, matches)
+
+
 class GalleryEmbeddingIndex:
     """In-memory index for authorized non-production evaluation inputs."""
 
@@ -62,7 +99,7 @@ class GalleryEmbeddingIndex:
         if len({photo.media_id for photo in batch}) != len(batch):
             raise ValueError("duplicate_media_id")
 
-        model_id, model_version = self._engine.recognition_model
+        model = self._engine.recognition_model
         with self._lock:
             scans = self._engine.scan_batch(tuple(photo.image for photo in batch))
             updates = {}
@@ -70,13 +107,7 @@ class GalleryEmbeddingIndex:
                 # A failed detection or invalid input leaves the previous scan intact.
                 if scan.face_count is None:
                     continue
-                updates[photo.media_id] = tuple(
-                    GalleryFaceRecord(
-                        gallery_id, photo.media_id, face.face_index, model_id, model_version,
-                        face.code, face.embedding,
-                    )
-                    for face in scan.faces
-                )
+                updates[photo.media_id] = records_for_scan(gallery_id, photo.media_id, model, scan)
             if updates:
                 self._galleries.setdefault(gallery_id, {}).update(updates)
         return tuple(scan.code for scan in scans)
@@ -86,28 +117,19 @@ class GalleryEmbeddingIndex:
         threshold: float = EVALUATION_REFERENCE_THRESHOLD,
     ) -> MatchResult:
         self._validate_id(gallery_id)
-        if not math.isfinite(threshold) or not -1 <= threshold <= 1:
-            raise ValueError("threshold must be finite and within [-1, 1]")
+        validate_threshold(threshold)
         query = self._engine.process(selfie)
         if query.embedding is None:
             return MatchResult(query.code)
 
-        model_id, model_version = self._engine.recognition_model
+        model = self._engine.recognition_model
         with self._lock:
             candidates = tuple(self._galleries.get(gallery_id, {}).values())
-        scores: dict[str, float] = {}
-        for records in candidates:
-            for face in records:
-                if face.embedding is None or (face.model_id, face.model_version) != (model_id, model_version):
-                    continue
-                score = SFaceAdapter.cosine_similarity(query.embedding, face.embedding)
-                if score >= threshold and score > scores.get(face.media_id, -math.inf):
-                    scores[face.media_id] = score
-        matches = tuple(
-            MediaMatch(media_id, score)
-            for media_id, score in sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+        compatible = (
+            face for records in candidates for face in records
+            if (face.model_id, face.model_version) == model
         )
-        return MatchResult(query.code, matches)
+        return match_records(query, compatible, threshold)
 
     @staticmethod
     def _validate_id(value: str) -> None:
