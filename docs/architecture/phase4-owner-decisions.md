@@ -40,7 +40,55 @@ The guest-entry form fields are **name, email, and mobile number**. Email and mo
 
 ### Preserved prior identity-design conflict
 
-The earlier design approval recorded email OTP or a signed verification link as a face-search identity-verification method. The owner has now selected no OTP anywhere in the guest flow. Preserve the earlier approval as historical design context; the precise face-search identity/authorization model remains unresolved. Do not introduce another identity method or treat the PIN/contact fields as a substitute. Do not issue face-search authorization until the owner resolves this conflict.
+The earlier design approval recorded email OTP or a signed verification link as a face-search identity-verification method. The 2026-12-02 owner preference is no OTP, password, or guest account for ordinary gallery access using the shared PIN. Treat that as an access-flow preference, not approval to remove or replace face-search identity safeguards. Preserve the earlier approval as historical design context; the precise face-search identity/authorization model remains unresolved. Do not introduce another identity method or treat the PIN/contact fields as a substitute. Do not issue face-search authorization until the owner resolves this conflict.
+
+### Decision #1 owner preference - 2026-12-05 (not an approved security policy)
+
+The owner prefers this ordinary-gallery and optional face-search experience:
+
+- No OTP for ordinary gallery access.
+- The guest enters the shared six-digit gallery PIN and completes the formal
+  gallery-entry form.
+- The guest may optionally choose face search and provide a selfie.
+- The intended face-search experience is to return matching photographs from
+  the current gallery.
+- The owner prefers not to introduce a separate OTP or additional
+  verification journey.
+
+This is an owner preference, **not an approved security policy** and does not
+resolve Decision #1. A selfie-to-gallery face match does not independently
+establish verified identity or prove authorization. Do not infer identity or a
+visitor-to-subject relationship from face similarity, email, mobile, visitor
+ID, gallery PIN, or cookies. If the owner will not accept an additional
+identity-verification method, face search must remain unavailable until a safe
+alternative is explicitly approved. Do not issue face-search authorization in
+the meantime.
+
+## Proposed recommendations - not owner approved
+
+The following recommendations are proposals for review only. They do not close
+the corresponding decision, select an implementation default, or authorize
+implementation.
+
+| Decision | Proposed recommendation — NOT OWNER APPROVED |
+|---|---|
+| **#2 Subject identity** | Require individual subject authorization; exclude any uncertain face-to-subject association. |
+| **#3 Verifier** | Make the photographer accountable for collecting and checking authorization. |
+| **#4 Minors** | Exclude minors until verified guardian authorization and privacy/legal review resolve the policy conflict. |
+| **#5 Consent** | Use immutable versioned notices and a minimal append-only audit history; exact notice text and retention remain pending. |
+| **#6 Retention** | Use a gallery-specific deadline, deletion tombstones, and backup/restore reconciliation; exact duration remains pending. |
+| **#7 Deletion** | Require durable idempotent deletion, bounded retries, alerts, and manual recovery; operational values remain pending. |
+| **#8 Database** | Select a provider-supported PostgreSQL and pgvector version only after environment inventory. |
+| **#9 Search** | Use exact gallery-filtered search as the initial accuracy baseline; benchmark alternatives. No production threshold or result policy is selected. |
+| **#10 Signing** | Evaluate asymmetric signing with protected private keys and managed rotation. |
+| **#11 Replay** | Use a shared durable replay store with atomic uniqueness enforcement and owner-approved retention. |
+| **#12 API** | Use narrow, versioned server-to-server contracts with strict resource scope and request limits. |
+| **#14 Visitor deletion** | Separate visitor-record deletion from subject-embedding deletion; never infer relationships. |
+| **#15 Session expiry** | Use server-side expiry and revocation; do not promise reliable tab-close detection. |
+
+No recommendation above is an owner-approved default. Decisions remain open
+until recorded in the owner decision register with explicit approval or
+deferment.
 
 ## Decision register
 
@@ -48,7 +96,7 @@ Unresolved owner decisions are **#1–#12, #14, and #15's technical session para
 
 | # | Area | Current approved decision / constraint | Unresolved owner question | Recommended options for review (none selected) | Security and privacy impact | Implementation dependency |
 |---|---|---|---|---|---|---|
-| 1 | Face-search identity/authorization vs. no-OTP guest flow | **OWNER SELECTED:** no OTP anywhere in the guest flow; shared gallery PIN and contact information are not personal identity proof. **Previously approved:** email OTP or signed link was recorded for face-search identity; preserve that as historical context. | Is a separate identity-verification step required for optional face search, and how should the prior approval be reconciled with the no-OTP selection? | No alternative method is selected or recommended here. Do not infer identity from the PIN, contact details, visitor ID, or cookie. Defer face-search authorization until the owner resolves the model. | Treating contact details or gallery access as identity proof enables impersonation and unauthorized biometric processing. OTP in the guest flow conflicts with the latest selection; silently removing identity safeguards also creates risk. | Explicit owner resolution; no face-search authorization or AI assertion until an allowed model is approved. |
+| 1 | Face-search identity/authorization vs. no-OTP gallery-access preference | **OWNER PREFERENCE (not a security policy):** no OTP for ordinary gallery access; shared PIN and contact information are not personal identity proof. **Previously approved:** email OTP or signed link was recorded for face-search identity; preserve that as historical context. | Is a separate identity-verification step required for optional face search, and how should the prior approval be reconciled with the no-OTP gallery-access preference? | No alternative identity method is selected. If the owner will not accept an additional verification method, keep face search unavailable until a safe alternative is explicitly approved. Do not infer identity from the PIN, contact details, visitor ID, or cookie. | Treating contact details, gallery access, or a face match as identity proof enables unauthorized biometric processing. Removing existing identity safeguards without an approved alternative creates risk. | Explicit owner resolution; no face-search authorization or AI assertion until an allowed model is approved. |
 | 2 | Subject identity verification and accepted evidence | Each indexed face must belong to an individually authorized subject; uncertain identity/face association excludes the face. No identity-establishment method or accepted evidence is approved. | How is a photographed subject identified and bound to one or more detected faces? Which evidence is sufficient, and how is uncertainty resolved? | Photographer-collected, subject-signed authorization; verified subject account/identity workflow; documented in-person authorization with a controlled record; or exclude indexing until a stronger method is available. Combine evidence with a pseudonymous gallery-scoped subject reference and manual review where face association is uncertain. | Weak evidence can authorize the wrong person or face. Strong identity checks collect more sensitive data and create new breach/retention risks. Face matching must not be treated as proof of civil identity. | Owner-approved evidence standard, face-to-subject association procedure, verifier access controls, correction/appeal path, and synthetic authorization tests. |
 | 3 | Authorization responsibility for photographed subjects | Only individually authorized subjects may be indexed; photographer ownership or guest selfie consent is insufficient. | Which role is accountable for collecting, checking, recording, and periodically reviewing authorization? | Named photographer/operator verifier; subject self-service authorization with staff review; dual review for higher-risk cases. Define separation of duties and audit responsibility without introducing a multi-tenant operator model. | Unclear ownership causes unauthorized indexing and makes withdrawal ineffective. Excessive verifier access exposes identity and consent evidence. | Named owner/operator responsibility, evidence access policy, audit events, and operational approval checklist before any indexing workflow. |
 | 4 | Minors and guardian authorization | **Previously approved constraint remains:** minors require verified guardian authorization. The current task also surfaces a later owner preference against guardian-specific consent UX. That preference conflicts with the approved guardian-authorization requirement; no replacement authorization policy is approved. | What privacy/legal-reviewed policy reconciles the UX preference with verified guardian authorization? Does the preference concern only the guest interface, or does it seek to remove guardian authorization? What age/authority evidence and handling are acceptable? | Keep verified guardian authorization and design a privacy/legal-reviewed, non-intrusive way to obtain it; exclude minors from indexing until a compliant process is approved; or return for a clarified owner decision. These are options only. No option authorizes unrestricted indexing of minors. | Removing guardian verification may permit biometric indexing without authority; a guardian-specific interface may conflict with the stated preference. Over-collecting evidence creates additional sensitive-data risk. | Explicit owner decision, appropriate privacy/legal review, age/authority evidence standard, verifier, UX boundary, retention, withdrawal, and test plan. Until then, minors' faces are not indexed. |

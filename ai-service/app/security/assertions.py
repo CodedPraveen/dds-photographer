@@ -35,6 +35,7 @@ _BOUND_FIELDS = (
     "idempotency_key",
 )
 _REQUEST_FIELDS = frozenset((*_BOUND_FIELDS, "request_id"))
+_CLAIM_FIELDS = frozenset(("iss", "aud", "iat", "exp", "jti", *_BOUND_FIELDS))
 
 
 @dataclass(frozen=True)
@@ -101,6 +102,8 @@ def validate_bound_request(
     except Exception:
         raise AssertionErrorCode("invalid_assertion") from None
     if not isinstance(claims, Mapping):
+        raise AssertionErrorCode("invalid_assertion")
+    if set(claims) != _CLAIM_FIELDS:
         raise AssertionErrorCode("invalid_assertion")
 
     if claims.get("iss") != expected_issuer or claims.get("aud") != expected_audience:

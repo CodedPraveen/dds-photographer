@@ -11,6 +11,13 @@ Required configuration is `DATABASE_URL` for runtime, `DIRECT_URL` for Prisma CL
 `GALLERY_TOKEN_SECRET` in production, and `NEXT_PUBLIC_SITE_URL` for metadata.
 Secrets are supplied externally and must not be baked into images or committed.
 
+For local gallery development/manual testing, also configure `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, and
+`STORAGE_PROVIDER=supabase`. The bucket must already exist and remain private.
+The service-role key is server-only. Keep `FACE_SEARCH_ENABLED=false`. Setup and
+the gallery manual-test checklist are in
+[Gallery development storage setup](gallery-development-setup.md).
+
 See [deployment diagram](../diagrams/07-deployment-docker-architecture.mmd) and
 the existing [deployment specification](../design-system/architecture/12-deployment.md).
 

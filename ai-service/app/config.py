@@ -3,7 +3,16 @@ from urllib.parse import parse_qsl, urlsplit
 
 
 class ConfigurationError(ValueError):
-    """Raised when a database configuration value is unsafe or invalid."""
+    """Raised when service configuration is invalid or unsafe."""
+
+
+def parse_face_search_enabled(value: str | None) -> bool:
+    """Parse the explicit feature flag; unset is safely disabled."""
+    if value is None or value.strip().lower() in {"false", "0"}:
+        return False
+    if value.strip().lower() in {"true", "1"}:
+        return True
+    raise ConfigurationError("FACE_SEARCH_ENABLED must be true or false")
 
 
 def validate_database_url(value: str | None, name: str, production: bool) -> str:
@@ -39,6 +48,9 @@ class Settings:
     APP_NAME = os.getenv("APP_NAME", "DDS AI Service")
     APP_ENV = os.getenv("APP_ENV", "development")
     API_PREFIX = "/api/v1"
+    FACE_SEARCH_ENABLED = parse_face_search_enabled(
+        os.getenv("FACE_SEARCH_ENABLED")
+    )
 
     AI_DATABASE_URL = os.getenv("AI_DATABASE_URL")
     AI_MIGRATOR_DATABASE_URL = os.getenv("AI_MIGRATOR_DATABASE_URL")
@@ -49,6 +61,12 @@ class Settings:
     @property
     def is_production(self) -> bool:
         return self.APP_ENV.lower() == "production"
+
+    def validate_service_mode(self) -> None:
+        if self.FACE_SEARCH_ENABLED:
+            raise ConfigurationError(
+                "face search is disabled in the Phase 3 service"
+            )
 
     def database_url(self) -> str:
         return validate_database_url(

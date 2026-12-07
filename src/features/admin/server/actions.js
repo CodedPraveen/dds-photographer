@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createGalleryLinkToken } from "@/features/private-gallery/server/gallery-access";
+import { deleteFile } from "@/lib/storage";
 
 import {
   audit,
@@ -14,6 +15,7 @@ import {
   revokeCurrentSession,
   verifyPassword,
 } from "./auth";
+import { deleteGalleryMedia } from "./delete-gallery-media";
 import { prisma } from "./prisma";
 import {
   checkLoginRateLimit,
@@ -124,8 +126,48 @@ export async function revokeGallery(id) {
 export async function deleteGallery(id) {
   const admin = await getCurrentAdmin();
   if (!admin) return { error: "Unauthorized." };
-  await prisma.gallery.delete({ where: { id } });
-  await audit(admin.id, "gallery.delete", id, null);
+
+  const gallery = await prisma.gallery.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      isActive: true,
+      media: { select: { id: true } },
+    },
+  });
+  if (!gallery) return { error: "Gallery not found." };
+
+  if (gallery.isActive) {
+    await prisma.gallery.update({
+      where: { id },
+      data: { isActive: false, tokenVersion: { increment: 1 } },
+    });
+  }
+
+  for (const media of gallery.media) {
+    const result = await deleteGalleryMedia({
+      prisma,
+      adminId: admin.id,
+      galleryId: id,
+      mediaId: media.id,
+      deleteObject: deleteFile,
+    });
+    if (result.status !== "complete") {
+      revalidatePath(`/admin/galleries/${id}`);
+      redirect(`/admin/galleries/${id}?delete=retry`);
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.gallery.delete({ where: { id } });
+    await tx.adminAuditEvent.create({
+      data: {
+        adminId: admin.id,
+        action: "gallery.delete",
+        targetId: id,
+      },
+    });
+  });
   revalidatePath("/admin/galleries");
   redirect("/admin/galleries");
 }

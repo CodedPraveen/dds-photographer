@@ -23,20 +23,72 @@ pipeline.
   Supabase adapter can upload, delete, and download through a configured
   Supabase service-role client. The R2 adapter can upload, delete, and download
   through an S3-compatible Cloudflare R2 client using server-only credentials.
-- The selected provider is controlled by `STORAGE_PROVIDER`, defaulting to
-  Supabase outside production and R2 in production. A provider adapter existing
+- New development uploads explicitly select `LOCAL_POSTGRES`; the development
+  default is `local-postgres`. A provider adapter existing
   in source does not prove that R2 is provisioned, configured, private, or
   deployed. The current route performs a server-side PUT; it does not generate
   signed browser upload URLs or implement direct browser-to-R2 transfer.
-- Gallery delivery resolves media inside the validated gallery. Non-development
-  production storage delivery remains unverified/not integrated in the current
-  repository state, and the complete private derivative-delivery workflow is
-  not implemented.
+- The gallery media route resolves media inside the validated gallery and
+  streams the stored object server-side after applying the existing signed
+  gallery-token and visitor-cookie rules. The full private derivative-delivery
+  workflow remains planned.
+- The admin gallery page supports upload, admin-only image previews, and
+  per-image removal. Admin preview and removal handlers require the existing
+  Admin session and scope each media lookup to the requested gallery.
 - Sharp is installed and approved for image processing, but no separate photo
   worker or derivative pipeline is implemented. Redis, BullMQ, Upstash Redis,
   upload sessions, multipart completion, processing states, and cleanup jobs
   are not present. The Docker configuration contains the Next.js app and
   PostgreSQL services only; it does not claim an R2, Redis, or worker service.
+
+## 1A. Development/manual testing storage - IMPLEMENTED / DEVELOPMENT ONLY
+
+The approved development architecture stores gallery image bytes in a separate
+Windows-hosted PostgreSQL 18 database using BYTEA. Supabase PostgreSQL remains
+the main application database and stores all gallery/media metadata. Cloudflare
+R2 is reserved for later production work and remains inactive.
+
+- Create the separate object table with
+  `scripts/local-media-storage-v1.sql` in `photographer_media_dev`; it is not
+  part of the Supabase Prisma schema.
+- Set `LOCAL_MEDIA_DATABASE_URL` and `STORAGE_PROVIDER=local-postgres` for
+  development. The new upload route explicitly selects `LOCAL_POSTGRES` so an
+  old Supabase provider setting cannot route new uploads to Supabase Storage.
+- Existing rows retain their `storageProvider`, so the Supabase adapter can
+  still serve and delete legacy objects. It is not used for new development
+  gallery uploads.
+- The stable binary key is `galleries/{galleryId}/{mediaId}`. Supabase stores
+  the key, provider, MIME type, byte count, lifecycle status, and IDs.
+- Upload creates `PENDING` metadata first, performs an idempotent BYTEA write,
+  verifies SHA-256 and size, and commits `READY` plus an audit event. Failures
+  keep valid data for retry; they do not delete ambiguous objects or fall back.
+- Only READY, non-trashed records are delivered. Admin previews require the
+  Admin session; guest delivery retains existing gallery-token and visitor
+  authorization and private/no-store headers.
+- Deletion marks media as deleting, cancels queued/processing database jobs,
+  and records a leased Trash intent. It cleans the main object, version
+  originals, and derivatives idempotently before removing metadata. Failures
+  retain references for retry. No processing worker is active; any future
+  worker must check media lifecycle before writing outputs.
+- Admin image previews require the existing Admin session. Guest retrieval
+  continues through the current gallery media route and its existing access
+  checks; the server streams the private object. Do not alter gallery-entry
+  consent, cover-image behavior, the signed link, or visitor-cookie rules.
+- Current upload validation remains the implemented 15 MB limit and actual
+  image-signature check for JPEG, PNG, WebP, AVIF, and GIF. The Phase 6 50 MB
+  JPEG-only contract is a separate planned workflow.
+- If upload succeeds but the media database write fails, the handler attempts
+  to remove the uploaded object. A failed storage deletion leaves the media row
+  intact for retry. If a database error occurs after object deletion, retrying
+  can reconcile the remaining row.
+- Use synthetic or specifically authorized test images only. Do not store
+  face embeddings, biometric data, or real customer photographs without
+  separate authorization. `FACE_SEARCH_ENABLED=false` remains required.
+
+See [Gallery development storage setup](../operations/gallery-development-setup.md)
+for the local PostgreSQL schema, environment setup, and manual test checklist.
+Production R2 integration, retention, backups, and migration remain separate
+work.
 
 ## 2. Target architecture and service boundaries — APPROVED / PLANNED
 

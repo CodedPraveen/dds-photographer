@@ -1175,6 +1175,39 @@
   font-weight: 600;
 }
 
+.gallery-media-admin-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-media-admin-item {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gallery-media-admin-item img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: #f1efeb;
+  object-fit: cover;
+}
+
+.gallery-media-admin-item span {
+  color: #68645e;
+  font-size: 12px;
+}
+
+.gallery-media-admin-item .admin-danger-button {
+  justify-self: start;
+}
+
 .admin-dashboard h1,
 .admin-dashboard h2 {
   letter-spacing: -0.025em;

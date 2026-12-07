@@ -3,6 +3,11 @@
 **Status:** Foundation implemented; production delivery incomplete  
 **Last reconciled:** 2026-10-27
 
+**Development storage update:** On 2026-12-06, Supabase Free Plan Storage was
+selected for development and manual testing only. The application database
+continues to own gallery and media records. This does not approve a production
+storage provider or plan; see [Gallery development storage setup](../operations/gallery-development-setup.md).
+
 ## 1. Purpose
 
 A private gallery gives invited guests access to photographs from one wedding or event. A guest must only see media belonging to the gallery they are authorized to enter.
@@ -31,13 +36,29 @@ The current implementation is a foundation, not a complete production gallery pl
 - Non-cover media requires a valid gallery-scoped visitor grant.
 - Media is resolved inside the validated gallery; IDs from another gallery must not be accepted.
 
+### Development image management - IMPLEMENTED / DEVELOPMENT ONLY
+
+- The existing admin gallery page creates galleries and supports adding images
+  to an existing gallery. The current server route validates the actual image
+  signature, accepts JPEG/PNG/WebP/AVIF/GIF up to 15 MB, and uploads through the
+  server-only provider adapter.
+- In development/manual testing, configure a private Supabase Storage bucket.
+  The existing application database stores `GalleryMedia` metadata, provider,
+  and private object path; it is not moved to Supabase.
+- Admin-only media previews and deletion are scoped to the authenticated admin
+  and gallery. Guest image delivery remains server-side and follows the
+  existing signed-link, gallery-entry, and visitor-cookie rules.
+- This basic workflow is not the Phase 6 resumable upload, processing,
+  derivative, Trash, or production delivery implementation.
+
 ### Selected but not implemented
 
 - One shared six-digit PIN per gallery, owner-selected 2026-12-02; implementation details pending.
 - Extendable gallery expiry.
-- Photographer/admin controls for gallery creation and lifecycle.
+- Photographer/admin controls for PIN/QR and extendable expiry lifecycle.
 - QR-code generation and distribution workflow.
-- Production private media storage/delivery through Cloudflare R2.
+- Production storage provider, plan, security controls, retention, backups,
+  migration, and production media delivery.
 
 Do not describe the current gallery entry form as already PIN- or password-protected. The selected PIN/QR flow is future functionality. No OTP, separate password, or guest account is required in the selected guest flow. PIN storage, rotation, and abuse controls remain unspecified.
 

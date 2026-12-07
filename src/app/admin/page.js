@@ -72,6 +72,7 @@ export default async function AdminPage() {
           </p>
         </div>
 
+
         <Link
           href="/admin/galleries"
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-5 py-3 text-sm font-medium text-white no-underline transition hover:bg-gray-700"
@@ -79,6 +80,7 @@ export default async function AdminPage() {
           <Plus size={17} />
           Manage galleries
         </Link>
+
       </section>
 
       {/* Metrics */}

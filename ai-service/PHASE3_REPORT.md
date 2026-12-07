@@ -1,6 +1,8 @@
 # Phase 3 FastAPI evaluation service
 
-**Status** Evaluation Only. The service runs inside the existing isolated evaluation container on `127.0.0.1:8000`.
+**Status:** Phase 3 is complete for synthetic development; production remains
+partial and blocked. The evaluation service runs inside the existing isolated
+container on `127.0.0.1:8000`.
 
 ## Architecture and lifecycle
 
@@ -85,3 +87,68 @@ docker run --rm --network none --read-only --cap-drop=ALL \
 ## Remaining limitations
 
 SFace training-data provenance, commercial or production approval, real-photo accuracy, false-match rates, and a production similarity threshold remain unresolved. Evaluation callers need documented authorization for their non-production images. Phases 4 and 5 were not started, and PR #17 was not merged.
+
+## Phase 3 synthetic service-foundation update
+
+**Status:** Synthetic development only. The root `app.main:app` service is a
+disabled service foundation; it does not load the face engine, accept image
+bodies, issue authorization assertions, or expose face-search, indexing, or
+deletion operations. `FACE_SEARCH_ENABLED` defaults to `false`, is explicitly
+set to `false` by the root Compose service, and causes startup to fail if set
+to true. Readiness checks service lifecycle state only and does not connect to
+either application or AI databases.
+
+The image-processing API described above remains `evaluation/api.py`. It is
+available only in the isolated evaluation container, uses the synthetic
+per-item evaluation assertion and synthetic image fixtures, and is not an
+internal production API. It must not be treated as a production authorization
+or replay-protection system.
+
+The root service currently exposes only `/`, `/api/v1/health`, and
+`/api/v1/ready`. API documentation routes are disabled. It rejects every
+non-empty request body while processing is disabled, returns a bounded
+structured error, adds a generated request ID and `no-store` response headers,
+and logs only request ID, method, status, and duration. Uvicorn access logging
+and proxy-header interpretation are disabled in the container command.
+
+The assertion reference validator checks an injected signature verifier's
+claims, issuer and audience, issue/expiry times, gallery/visitor/consent/
+identity/operation/resource binding, request ID, and idempotency key. Its
+`ReplayLedger` is process-local memory and is suitable only for synthetic tests.
+Tests use a fixed local HMAC key; no production signing key or assertion issuer
+exists. The validator is not wired into an HTTP route.
+
+### Production decisions still open (no defaults selected)
+
+- Signing algorithm, key format, key custody, rotation, revocation, and incident
+  response.
+- Assertion lifetime, clock-skew allowance, request-ID uniqueness scope, and
+  replay-record retention.
+- Shared durable replay storage and atomic claim behavior across service
+  workers/restarts; retry and idempotency outcomes.
+- Approved operation names and exact request/response/error schemas, including
+  resource binding and current authorization re-checks.
+- Production request and image size limits, accepted image formats, timeouts,
+  concurrency, and rate limits. The root service's zero-byte body limit is a
+  disabled-mode guard; evaluation API image/batch ceilings are evaluation-only
+  and are not production choices.
+- Network boundary, service identity, secret delivery, database access, and
+  deployment/rollback evidence.
+
+### Update files
+
+- `app/config.py`: strict feature-flag parsing and startup refusal when enabled.
+- `app/main.py`, `app/api/health.py`: lifecycle readiness, stable error
+  handling, and no database readiness probe or biometric endpoints.
+- `app/core/http.py`, `app/core/logging.py`: zero-body disabled-mode boundary,
+  request IDs, safe response headers, and allowlisted structured logs.
+- `app/security/assertions.py`: exact synthetic claim-field validation.
+- `tests/test_health.py`, `tests/test_security_foundation.py`: disabled-mode,
+  lifecycle, no-database, body rejection, error privacy, and claim validation
+  regressions.
+- `.env.example`, root `docker-compose.yml`, and `Dockerfile`: explicit disabled
+  configuration and reduced Uvicorn logging/header interpretation.
+
+No biometric schema or migration, production biometric endpoint, production
+assertion issuer, real-photo inference, production DB connection, or activation
+was added. Production readiness remains **BLOCKED**.

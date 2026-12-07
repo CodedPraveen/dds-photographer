@@ -1,6 +1,6 @@
 # DDS Photographer — Current State
 
-> Verified against the `admin-work` branch source tree on 2026-11-22.
+> Verified against the current workspace source tree on 2026-12-07.
 > Update this file whenever implementation status changes.
 
 ## Status definitions
@@ -43,9 +43,33 @@
 - Media is resolved inside the validated gallery; non-cover media requires a
   gallery-scoped visitor grant.
 - Prisma/PostgreSQL adapter and local development adapter.
-- Non-development media storage delivery is not implemented; the inspected media
-  route returns 503 for non-development storage keys.
+- Media delivery is server-side through the configured storage adapter. The
+  existing gallery token and visitor-cookie checks remain in place; production
+  storage provisioning and delivery have not been verified.
 - `/gallery/preview` is unavailable in production or when `DATABASE_URL` is set.
+
+### Development gallery storage - local PostgreSQL BYTEA
+
+- Supabase PostgreSQL remains the main application database for galleries,
+  users, visitors, media metadata, versions, derivatives, processing jobs, and
+  Trash as applicable.
+- The separate local PostgreSQL 18 database `photographer_media_dev` stores
+  development image bytes in BYTEA. The application connects with
+  `LOCAL_MEDIA_DATABASE_URL`; Prisma `DATABASE_URL` and `DIRECT_URL` remain
+  Supabase connections. The local binary table is not part of Prisma schema.
+- New development uploads explicitly use `LOCAL_POSTGRES`, independent of an
+  old `STORAGE_PROVIDER=supabase` setting. Supabase Storage remains available
+  only for already-recorded legacy objects. R2 is inactive.
+- Uploads use a stable media UUID and key, create pending Supabase metadata,
+  write and verify bytes/checksum locally, then mark the media READY and audit
+  it. Pending, deleting, and trashed media are excluded from guest delivery.
+- Admin and guest previews remain private and authorized. Deletion collects
+  the main key, every version original, and all derivative keys; Trash leases,
+  retryable object removal, and audit events preserve recovery state.
+- The SQL schema and new Supabase migration are prepared in the working tree;
+  the local SQL file must be run manually in pgAdmin. The Supabase migration
+  has not been applied. Windows-host PostgreSQL checks must be run from the
+  user's Windows runtime because the managed coding environment is isolated.
 
 ### Database
 
@@ -58,14 +82,24 @@ Current Prisma models:
 - `AdminLoginRateLimit`
 - `AdminSession`
 - `AdminAuditEvent`
+- `AdminInvitation`
+- `UploadSession`
+- `UploadFile`
+- `MediaVersion`
+- `MediaDerivative`
+- `ProcessingJob`
+- `MediaTrash`
 
-No production admin/user/face-search/job/upload model should be assumed to exist.
+These Phase 6 foundation models exist in the schema and migration history, but
+their presence does not mean complete upload, processing, or cleanup workflows
+are implemented. Face-search consent and biometric models do not exist.
 
 ## Selected — not implemented
 
 - One shared six-digit gallery PIN (owner-selected 2026-12-02; PIN/QR flow not implemented).
 - Extendable gallery expiry.
-- Cloudflare R2 private photo storage.
+- Production private photo storage remains a separate decision; Cloudflare R2
+  is the selected target, not provisioned or production-approved.
 - Redis + BullMQ photo-processing jobs.
 - Admin authentication architecture approved by ADR-001 on 2026-11-14. The admin
   foundation is now partially implemented; remaining Phase 5 work is tracked below.
@@ -79,10 +113,14 @@ No production admin/user/face-search/job/upload model should be assumed to exist
   logout/all-session revocation, progressive login cooldown, and protected routes
   are implemented.
 - Dashboard overview and gallery listing/creation/editing/activation controls are
-  implemented, including private-link display, immediate token revocation, and
-  safe gallery deletion. Gallery PIN/QR flow, gallery expiry policy, uploads,
-  and production media delivery remain unimplemented.
-- Production uploads and private media delivery pipeline.
+  implemented, including private-link display, immediate token revocation, safe
+  gallery deletion, and basic development gallery image upload/removal. Gallery
+  PIN/QR flow, gallery expiry policy, Phase 6 processing, and production storage
+  readiness remain incomplete.
+- Production resumable uploads, private derivatives, and processing pipeline.
+- No production photo worker processor exists yet. The current queue factory
+  cannot cancel an already-running BullMQ job; any future processor must
+  re-check media deletion/storage state immediately before writing objects.
 - QR-code generation.
 
 ## Phase 6 — Approved / Planned, not implemented
@@ -95,20 +133,37 @@ Documentation for the Photo Upload & Processing Pipeline is complete:
 - Security architecture and upload workflow documented.
 - Roadmap and deployment documentation updated.
 
-Actual Phase 6 implementation remains pending. Do not claim R2, BullMQ, upload
+Actual Phase 6 implementation remains pending. The basic local PostgreSQL
+development upload path is separate from Phase 6. Do not claim R2, BullMQ, upload
 sessions, a photo worker, derivative processing, or a direct R2 upload workflow
-as implemented Phase 6 features. Cloudflare R2 and Redis/BullMQ remain selected
-but not integrated; Upstash/BullMQ compatibility remains to be validated, and
-the separate worker is still pending.
+as implemented Phase 6 features. Cloudflare R2 is reserved for future production
+storage and is not active; Redis/BullMQ remains selected but live Upstash/BullMQ
+compatibility is unverified, and the separate worker is still pending.
 
-## Selected — not implemented: face-recognition architecture
+## Face search - synthetic development complete; production not implemented
 
-- YuNet detects faces and returns bounding boxes/landmarks.
-- OpenCV handles image processing and runs YuNet and SFace ONNX inference.
-- SFace ONNX generates embeddings from aligned face regions.
-- A separate Python FastAPI/Uvicorn service will expose processing/search APIs.
-- PostgreSQL + pgvector will store and similarity-search embeddings.
-- MTCNN, PyTorch, and Torchvision are excluded from the initial implementation.
+- **Phase 1 - evaluation complete:** pinned YuNet and OpenCV SFace ONNX models,
+  source/checksum verification, alignment, and 128-dimensional embedding checks
+  remain evaluation-only.
+- **Phase 2 - evaluation complete:** the isolated processing engine handles
+  synthetic image validation, detection, alignment, embedding, cosine
+  comparison, and zero/one/multiple-face outcomes. It is not connected to a
+  production database.
+- **Phase 3 - synthetic development complete:** the root FastAPI service exposes
+  health/readiness only, rejects non-empty request bodies, defaults
+  `FACE_SEARCH_ENABLED` to `false`, and fails startup if the flag is enabled.
+  Readiness does not connect to a database. The separate evaluation API wraps
+  the engine only inside its isolated evaluation environment.
+- Synthetic assertion and replay modules remain reference/test code. The
+  process-local replay ledger, fixed test key, and SQLite reference store are
+  not production authorization, replay protection, or database structures.
+- **Production Phase 3 remains partial; Phase 4 is not ready for
+  implementation.** No production face-search/index/delete endpoint, biometric
+  schema or migration, production assertion issuer, or real-photo processing
+  exists. `FACE_SEARCH_ENABLED=false` remains mandatory.
+- Selected target architecture remains YuNet + OpenCV SFace ONNX, a separate
+  FastAPI/Uvicorn service, and PostgreSQL + pgvector (128 dimensions). MTCNN,
+  PyTorch, and Torchvision remain excluded from the initial implementation.
 
 ## Deferred / on hold
 
@@ -188,3 +243,33 @@ and `build`. Run them locally or add a CI workflow to obtain explicit results.
   reduced-motion runtime behavior, console errors, and the production build;
   browser automation could not safely bind to the existing Windows Chrome tab,
   and the build stalled during optimized production-build creation.
+
+## SFace Phase 3 handoff - 2026-12-05
+
+- **Complete for synthetic development; partial for production.** The root AI
+  service exposes health/readiness only, rejects non-empty bodies, starts only
+  with `FACE_SEARCH_ENABLED=false`, and performs no database readiness probe.
+  The isolated evaluation API remains separate and uses only synthetic fixtures.
+- **Diff audit:** the YuNet/SFace evaluation engine and model adapter files are
+  unchanged. No Prisma schema, AI database migration, production endpoint,
+  assertion issuer, or production database connection was added. Docker Compose
+  explicitly sets `FACE_SEARCH_ENABLED=false`.
+- **Verified:** AI-service tests: 76 passed, 29 skipped, 1 Starlette/httpx
+  deprecation warning. All 29 skipped tests require a disposable PostgreSQL
+  integration database that was not configured. Evaluation tests: 179 passed,
+  4 skipped, 1 same deprecation warning; skipped cases require the isolated
+  evaluation-container conditions. Python compilation, Docker Compose config
+  validation, and `git diff --check` passed.
+- Phase 4 remains **NOT READY FOR IMPLEMENTATION**. The current decision and
+  evidence checklist is in
+  [`docs/architecture/phase4-decision-closure-report.md`](docs/architecture/phase4-decision-closure-report.md).
+
+### Face-search phase statuses
+
+| Phase   | Status                                                     |
+| ------- | ---------------------------------------------------------- |
+| Phase 1 | Complete for evaluation                                    |
+| Phase 2 | Complete for evaluation                                    |
+| Phase 3 | Complete for synthetic development; partial for production |
+| Phase 4 | Not ready for implementation                               |
+| Phase 5 | Partial; production readiness blocked                      |
