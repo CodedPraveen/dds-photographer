@@ -150,19 +150,100 @@ export default function GalleryMediaManager({ galleryId, media }) {
 
       <p>Select photos to upload. Maximum file size is 15 MB per photo.</p>
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-        multiple
-        disabled={isUploading}
-        onChange={handleUpload}
-      />
+      <div className="mt-4">
+        <input
+          ref={fileInputRef}
+          id="gallery-photo-upload"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+          multiple
+          disabled={isUploading}
+          onChange={handleUpload}
+          className="sr-only"
+        />
+
+        <label
+          htmlFor="gallery-photo-upload"
+          className={`group flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center transition hover:border-violet-500 hover:bg-violet-50 ${isUploading ? "pointer-events-none opacity-50" : ""
+            }`}
+        >
+          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-violet-100 text-violet-600 transition group-hover:scale-105">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <path d="m17 8-5-5-5 5" />
+              <path d="M12 3v12" />
+            </svg>
+          </div>
+
+          <span className="text-base font-semibold text-gray-900">
+            {isUploading ? "Uploading photos..." : "Click to upload photos"}
+          </span>
+
+          <span className="mt-1 text-sm text-gray-500">
+            Select multiple images at once
+          </span>
+
+          <span className="mt-3 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition group-hover:bg-violet-700">
+            Browse Photos
+          </span>
+
+          <span className="mt-3 text-xs text-gray-400">
+            JPG, PNG, WEBP, AVIF, GIF · Maximum 15 MB per photo
+          </span>
+        </label>
+      </div>
 
       {isUploading && (
-        <p>
-          Uploading {progress.current} of {progress.total} photos...
-        </p>
+        <div className="mt-4 rounded-xl border border-violet-200 bg-violet-50 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-gray-900">
+                Uploading photos
+              </p>
+              <p className="mt-1 text-xs text-gray-500">
+                Please wait while your photos are being uploaded.
+              </p>
+            </div>
+
+            <span className="text-sm font-bold text-violet-700">
+              {progress.total > 0
+                ? Math.round((progress.current / progress.total) * 100)
+                : 0}%
+            </span>
+          </div>
+
+          <div className="h-2 w-full overflow-hidden rounded-full bg-violet-200">
+            <div
+              className="h-full rounded-full bg-violet-600 transition-all duration-300"
+              style={{
+                width: `${progress.total > 0
+                    ? (progress.current / progress.total) * 100
+                    : 0
+                  }%`,
+              }}
+            />
+          </div>
+
+          <div className="mt-2 flex items-center justify-between">
+            <span className="text-xs text-gray-600">
+              Photo {progress.current} of {progress.total}
+            </span>
+
+            <span className="text-xs font-medium text-violet-700">
+              In progress
+            </span>
+          </div>
+        </div>
       )}
 
       {message && <p role="status">{message}</p>}
@@ -181,49 +262,158 @@ export default function GalleryMediaManager({ galleryId, media }) {
       )}
 
       {media.length > 0 && (
-        <ul className="gallery-media-admin-list" aria-label="Gallery photos">
-          {media.map((item) => (
-            <li className="gallery-media-admin-item" key={item.id}>
-              {item.storageStatus === "READY" && !item.trash ? (
-                <Image
-                  alt={item.altText}
-                  height={360}
-                  src={`/api/admin/galleries/${galleryId}/media/${item.id}`}
-                  unoptimized
-                  width={480}
-                />
-              ) : (
-                <span role="status">
-                  {item.trash?.status === "CLEANUP_FAILED"
-                    ? "Deletion cleanup pending"
-                    : item.storageStatus === "PENDING"
-                      ? "Upload pending"
-                      : "Deleting"}
-                </span>
-              )}
-              <span>
-                {item.storageStatus === "READY" && !item.trash
-                  ? item.isCover
-                    ? "Cover photo"
-                    : "Gallery photo"
-                  : item.trash?.status === "CLEANUP_FAILED"
-                    ? "Retry cleanup with Delete photo"
-                    : "Not visible to guests"}
-                {item.sizeBytes
-                  ? ` · ${(item.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
-                  : ""}
-              </span>
-              <button
-                className="admin-danger-button"
-                type="button"
-                disabled={isUploading || deletingId !== null}
-                onClick={() => handleDelete(item)}
-              >
-                {deletingId === item.id ? "Deleting…" : "Delete photo"}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-6">
+          {/* Gallery Header */}
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h3 className="text-base font-semibold text-gray-900">
+                Uploaded Photos
+              </h3>
+              <p className="mt-1 text-sm text-gray-500">
+                Manage your gallery images.
+              </p>
+            </div>
+
+            <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700">
+              {media.length} Photos
+            </span>
+          </div>
+
+          {/* Gallery Grid */}
+          <ul
+            className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+            aria-label="Gallery photos"
+          >
+            {media.map((item) => {
+              const isReady =
+                item.storageStatus === "READY" && !item.trash;
+
+              const cleanupFailed =
+                item.trash?.status === "CLEANUP_FAILED";
+
+              return (
+                <li
+                  key={item.id}
+                  className="group overflow-hidden rounded-xl border border-gray-200 bg-white transition duration-200 hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md"
+                >
+                  {/* Image Preview */}
+                  <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
+                    {isReady ? (
+                      <Image
+                        alt={item.altText || "Gallery photo"}
+                        src={`/api/admin/galleries/${galleryId}/media/${item.id}`}
+                        fill
+                        unoptimized
+                        className="object-cover transition duration-300 group-hover:scale-105"
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                      />
+                    ) : (
+                      <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+                        <span className="text-2xl">
+                          {cleanupFailed
+                            ? "⚠️"
+                            : item.storageStatus === "PENDING"
+                              ? "⏳"
+                              : "🗑️"}
+                        </span>
+
+                        <span className="px-2 text-xs font-medium text-gray-500">
+                          {cleanupFailed
+                            ? "Cleanup failed"
+                            : item.storageStatus === "PENDING"
+                              ? "Upload pending"
+                              : "Deleting photo"}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Photo Status */}
+                    <div className="absolute left-2 top-2">
+                      <span
+                        className={`rounded-md px-2 py-1 text-[10px] font-semibold shadow-sm ${isReady
+                            ? item.isCover
+                              ? "bg-violet-600 text-white"
+                              : "bg-white/95 text-gray-700"
+                            : cleanupFailed
+                              ? "bg-red-100 text-red-700"
+                              : "bg-amber-100 text-amber-700"
+                          }`}
+                      >
+                        {isReady
+                          ? item.isCover
+                            ? "COVER PHOTO"
+                            : "GALLERY PHOTO"
+                          : cleanupFailed
+                            ? "CLEANUP FAILED"
+                            : item.storageStatus === "PENDING"
+                              ? "PENDING"
+                              : "DELETING"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Photo Details */}
+                  <div className="p-3">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-medium text-gray-700">
+                        {isReady
+                          ? item.isCover
+                            ? "Cover image"
+                            : "Gallery image"
+                          : cleanupFailed
+                            ? "Retry cleanup with delete"
+                            : "Not visible to guests"}
+                      </span>
+
+                      <span className="shrink-0 text-[11px] text-gray-400">
+                        {item.sizeBytes
+                          ? `${(item.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                          : ""}
+                      </span>
+                    </div>
+
+                    {/* Delete Button */}
+                    <button
+                      className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      type="button"
+                      disabled={isUploading || deletingId !== null}
+                      onClick={() => handleDelete(item)}
+                    >
+                      {deletingId === item.id ? (
+                        <>
+                          <span className="h-3 w-3 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
+                          Deleting...
+                        </>
+                      ) : (
+                        <>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="m19 6-1 14H6L5 6" />
+                            <path d="M10 11v6" />
+                            <path d="M14 11v6" />
+                          </svg>
+
+                          Delete photo
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </section>
   );
