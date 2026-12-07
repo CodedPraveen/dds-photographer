@@ -8,9 +8,10 @@ psycopg = pytest.importorskip("psycopg")
 
 from evaluation.artifacts import load_manifest
 from evaluation.engine import EvaluationImage, FaceProcessingEngine, ProcessingCode
-from evaluation.gallery import GalleryPhoto, MediaMatch
+from evaluation.gallery import GalleryFaceRecord, GalleryPhoto, MediaMatch
 from evaluation.gallery_search import EvaluationGallerySearch
 from evaluation.postgres import connect
+from evaluation.sface import SFaceAdapter
 from evaluation.tests.test_engine import FIXTURE, ROOT, adapters, bgr, engine
 from evaluation.tests.test_gallery import FIRST, OTHER_FACE, SECOND
 from evaluation.tests.test_harness import FACE_ROW
@@ -108,6 +109,71 @@ def test_database_error_rolls_back_service_replacement(search, repository, adapt
                 ALTER TABLE ai_private.evaluation_face_records
                 DROP CONSTRAINT evaluation_test_single_face
             """)
+
+
+def test_native_exact_threshold_and_order_match_python_oracle(repository):
+    records = (
+        face(position=1), face(position=0),
+        GalleryFaceRecord(GALLERY, OTHER_MEDIA, 0, "sface", "2021dec", ProcessingCode.OK, SECOND),
+    )
+    repository.save_media(GALLERY, MEDIA, records[:2])
+    repository.save_media(GALLERY, OTHER_MEDIA, records[2:])
+    expected = {}
+    for record in records:
+        score = SFaceAdapter.cosine_similarity(FIRST, record.embedding)
+        expected[record.media_id] = max(score, expected.get(record.media_id, -1.0))
+    assert repository.search(GALLERY, ("sface", "2021dec"), FIRST, 0.0) == tuple(
+        MediaMatch(media_id, score) for media_id, score in sorted(expected.items(), key=lambda pair: -pair[1])
+    )
+    assert repository.search(GALLERY, ("sface", "2021dec"), FIRST, 1e-9) == (MediaMatch(MEDIA, 1.0),)
+
+
+def test_global_hnsw_can_underfill_after_gallery_filter(repository):
+    repository.save_media(GALLERY, MEDIA, [face(position=1)])
+    repository.save_media(OTHER_GALLERY, MEDIA, [face(gallery=OTHER_GALLERY)])
+    assert repository.search(GALLERY, ("sface", "2021dec"), FIRST, 0.0) == (MediaMatch(MEDIA, 0.0),)
+    with connect() as connection:
+        connection.execute("SET LOCAL enable_seqscan = off")
+        connection.execute("SET LOCAL enable_sort = off")
+        connection.execute("SET LOCAL hnsw.ef_search = 1")
+        connection.execute("SET LOCAL hnsw.iterative_scan = off")
+        sql = """
+            SELECT media_id FROM ai_private.evaluation_face_records
+            WHERE gallery_id = %s AND model_id = 'sface' AND model_version = '2021dec'
+              AND processing_status = 'ok' AND embedding IS NOT NULL
+            ORDER BY embedding OPERATOR(ai_private.<=>) %s::real[]::ai_private.vector(128)
+            LIMIT 1
+        """
+        params = (GALLERY, FIRST.tolist())
+        plan = connection.execute("EXPLAIN (FORMAT JSON) " + sql, params).fetchone()[0]
+        assert plan[0]["Plan"]["Plans"][0]["Index Name"] == "evaluation_face_records_cosine_hnsw"
+        assert connection.execute(sql, params).fetchall() == []
+
+
+def test_batch_database_failure_commits_earlier_media_and_preserves_failed_media(
+    search, repository, adapters, bgr, monkeypatch,
+):
+    detector, recognizer = adapters
+    image = EvaluationImage(bgr, True)
+    repository.save_media(GALLERY, MEDIA, [face()])
+    repository.save_media(GALLERY, OTHER_MEDIA, [face(media=OTHER_MEDIA)])
+    detections = iter([[FACE_ROW], [FACE_ROW, OTHER_FACE]])
+    monkeypatch.setattr(detector.detector, "detect", lambda _: (1, next(detections)))
+    monkeypatch.setattr(recognizer.recognizer, "feature", lambda _: SECOND)
+    with connect() as connection:
+        connection.execute("""
+            ALTER TABLE ai_private.evaluation_face_records ADD CONSTRAINT evaluation_test_batch
+            CHECK (media_id <> 'synthetic-other-photo' OR face_index = 0)
+        """)
+    try:
+        with pytest.raises(psycopg.errors.CheckViolation, match="evaluation_test_batch"):
+            search.index_batch(GALLERY, [GalleryPhoto(MEDIA, image), GalleryPhoto(OTHER_MEDIA, image)])
+        records = {record.media_id: record for record in repository.load_gallery(GALLERY)}
+        np.testing.assert_array_equal(records[MEDIA].embedding, SECOND)
+        np.testing.assert_array_equal(records[OTHER_MEDIA].embedding, FIRST)
+    finally:
+        with connect() as connection:
+            connection.execute("ALTER TABLE ai_private.evaluation_face_records DROP CONSTRAINT evaluation_test_batch")
 
 
 @pytest.mark.skipif(os.getenv("DDS_EVALUATION_ISOLATED") != "1", reason="requires the isolated evaluation container")
