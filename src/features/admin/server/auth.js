@@ -33,7 +33,7 @@ export async function createAdminSession(adminId) {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: "/admin",
+    path: "/",
     maxAge: ABSOLUTE_MS / 1000,
   });
 }

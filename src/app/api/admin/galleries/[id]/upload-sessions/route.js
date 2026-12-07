@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 
 import { createUploadSession } from "@/features/admin/server/upload-sessions";
+import { isSameSiteOrigin } from "@/lib/url/is-same-origin";
 
 export const runtime = "nodejs";
 
 export async function POST(request, { params }) {
-  const origin = request.headers.get("origin");
-  if (origin !== new URL(request.url).origin)
+  if (!isSameSiteOrigin(request.headers.get("origin")))
     return NextResponse.json(
       { error: "Invalid request origin." },
       { status: 403 },

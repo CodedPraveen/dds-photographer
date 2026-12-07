@@ -2,7 +2,7 @@ import "dotenv/config";
 
 import { PrismaPg } from "@prisma/adapter-pg";
 
-import { PrismaClient } from "../src/generated/prisma/client/index.js";
+import { PrismaClient } from "../src/generated/prisma/index.js";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({
