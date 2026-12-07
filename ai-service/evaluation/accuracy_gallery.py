@@ -6,8 +6,10 @@ import math
 from collections import Counter
 from pathlib import Path
 
-from .dataset import DatasetError, load_dataset
-from .engine import EvaluationImage, FaceProcessingEngine
+from .accuracy_annotations import (
+    DEFAULT_MIN_IOU, AnnotationMismatch, associate_faces, labelled_cases, pair_coverage, validate_min_iou,
+)
+from .engine import EvaluationImage, FaceProcessingEngine, ProcessingCode
 from .gallery import EVALUATION_REFERENCE_THRESHOLD
 from .isolation import check_environment
 from .sface import SFaceAdapter
@@ -61,82 +63,50 @@ def retrieval(results, ks):
     }
 
 
-def labelled_cases(manifest, root):
-    cases = [case for case in load_dataset(manifest, root) if case["eligible"]]
-    subject_splits = {}
-    digest_splits = {}
-    seen_media = set()
-    for case in cases:
-        labels = case.get("labels", {})
-        split, role = labels.get("split"), labels.get("role")
-        gallery = labels.get("gallery_id")
-        subjects = labels.get("subjects")
-        conditions = labels.get("conditions", [])
-        if (
-            split not in ("calibration", "evaluation") or role not in ("probe", "media")
-            or not isinstance(gallery, str) or not gallery.startswith("synthetic-")
-            or not isinstance(subjects, list) or len(subjects) != case["expected_face_count"]
-            or any(not isinstance(subject, str) or not subject.strip() for subject in subjects)
-            or not isinstance(conditions, list)
-            or any(not isinstance(condition, str) or not condition.strip() for condition in conditions)
-        ):
-            raise DatasetError("invalid evaluation labels")
-        if role == "probe" and len(subjects) != 1:
-            raise DatasetError("a probe requires one labelled face")
-        if role == "media":
-            media_id = labels.get("media_id")
-            if not isinstance(media_id, str) or not media_id.startswith("synthetic-"):
-                raise DatasetError("a gallery image requires a synthetic media ID")
-            key = (split, gallery, media_id)
-            if key in seen_media:
-                raise DatasetError("duplicate scoped media ID")
-            seen_media.add(key)
-        for subject in subjects:
-            if subject_splits.setdefault(subject, split) != split:
-                raise DatasetError("subject identity crosses splits")
-        if digest_splits.setdefault(case["sha256"].lower(), split) != split:
-            raise DatasetError("image checksum crosses splits")
-    return cases
+def apply_calibration(calibration, held_out):
+    return {
+        target: threshold_point(held_out["genuine_scores"], held_out["impostor_scores"], point["threshold"])
+        for target, point in calibration["operating_points"].items() if point is not None
+    }
 
 
-def evaluate_split(engine, cases, far_targets, ks):
-    media, probes, scans, media_conditions = [], [], Counter(), Counter()
+def evaluate_split(engine, cases, far_targets, ks, min_iou=DEFAULT_MIN_IOU):
+    media, probes, scans = [], [], Counter()
+    condition_counts = {"probe": Counter(), "media": Counter()}
     for case in cases:
         labels = case["labels"]
+        role = labels["role"]
+        annotations = case["_annotations"]
         image = EvaluationImage(case["_path"].read_bytes(), True)
-        if labels["role"] == "probe":
-            result = engine.process(image)
-            probes.append((labels, result.embedding, case["sha256"].lower()))
-            scans[f"probe:{result.code}"] += 1
-            continue
         scan = engine.scan(image)
-        media_conditions.update(set(labels.get("conditions", [])))
-        scans[f"media:{scan.code}"] += 1
-        faces = ()
-        if scan.face_count == len(labels["subjects"]):
-            faces = sorted(scan.faces, key=lambda f: (*f.detection[:2], f.face_index))
+        condition_counts[role].update(set(labels.get("conditions", [])))
+        code = ProcessingCode.MULTIPLE_FACES if role == "probe" and (scan.face_count or 0) > 1 else scan.code
+        scans[f"{role}:{code}"] += 1
+        for face in scan.faces:
+            scans[f"{role}:face_{face.code}"] += 1
+        try:
+            matched = associate_faces(annotations, scan, min_iou)
+            scans[f"{role}:annotations_verified"] += 1
+        except AnnotationMismatch as error:
+            matched = ()
+            scans[f"{role}:annotation_{error}"] += 1
+        if role == "probe":
+            probes.append((labels["gallery_id"], annotations[0].subject, matched[0][1].embedding if matched else None))
         else:
-            scans["media:label_count_mismatch"] += 1
-        media.append((labels, faces, case["sha256"].lower()))
+            media.append((labels, {face.subject for face in annotations}, matched))
 
     genuine, impostor, ranked, thresholded = [], [], [], []
-    condition_counts = Counter()
-    for labels, embedding, probe_digest in probes:
+    for gallery, subject, embedding in probes:
         truth, scores = set(), {}
-        subject, = labels["subjects"]
-        for condition in set(labels.get("conditions", [])):
-            condition_counts[condition] += 1
-        for item, faces, media_digest in media:
-            if item["gallery_id"] != labels["gallery_id"]:
-                continue
-            if media_digest == probe_digest:
+        for item, subjects, faces in media:
+            if item["gallery_id"] != gallery:
                 continue
             media_id = item["media_id"]
-            if subject in item["subjects"]:
+            if subject in subjects:
                 truth.add(media_id)
             if embedding is None:
                 continue
-            for label, face in zip(item["subjects"], faces):
+            for label, face in faces:
                 if face.embedding is None:
                     continue
                 score = SFaceAdapter.cosine_similarity(embedding, face.embedding)
@@ -151,9 +121,12 @@ def evaluate_split(engine, cases, far_targets, ks):
         reference_counts.update({"correct_media": len(returned & truth), "incorrect_media": len(returned - truth),
                                  "missed_media": len(truth - returned)})
     return {
-        "case_count": len(cases), "subject_count": len({s for c in cases for s in c["labels"]["subjects"]}),
-        "scan_counts": dict(scans), "probe_condition_counts": dict(condition_counts),
-        "media_condition_counts": dict(media_conditions),
+        "case_count": len(cases),
+        "subject_count": len({face.subject for case in cases for face in case["_annotations"]}),
+        "capture_count": len({case["labels"]["capture_id"] for case in cases}),
+        "annotated_pair_counts": pair_coverage(cases),
+        "scan_counts": dict(scans), "probe_condition_counts": dict(condition_counts["probe"]),
+        "media_condition_counts": dict(condition_counts["media"]),
         "verification": verification(genuine, impostor, far_targets),
         "retrieval": retrieval(ranked, ks),
         "reference_retrieval": {**retrieval(thresholded, ks), **reference_counts},
@@ -166,24 +139,30 @@ def main():
     parser.add_argument("dataset_root", type=Path)
     parser.add_argument("--far", nargs="+", type=float, required=True)
     parser.add_argument("--k", nargs="+", type=int, default=[1, 5, 10])
+    parser.add_argument("--annotation-min-iou", type=float, default=DEFAULT_MIN_IOU)
+    parser.add_argument("--smoke", action="store_true", help="allow correlated synthetic smoke fixtures")
     args = parser.parse_args()
     if any(not 0 <= target <= 1 for target in args.far) or min(args.k) < 1:
         parser.error("FAR targets must be within [0, 1] and K must be positive")
+    try:
+        validate_min_iou(args.annotation_min_iou)
+    except ValueError as error:
+        parser.error(str(error))
     check_environment(dataset_root=args.dataset_root)
-    cases = labelled_cases(args.manifest, args.dataset_root)
+    cases = labelled_cases(args.manifest, args.dataset_root, smoke=args.smoke)
     root = Path(__file__).parent
     engine = FaceProcessingEngine(root / "models.json", root / "models")
     splits = {
-        split: evaluate_split(engine, [case for case in cases if case["labels"]["split"] == split], args.far, args.k)
+        split: evaluate_split(engine, [case for case in cases if case["labels"]["split"] == split],
+                              args.far, args.k, args.annotation_min_iou)
         for split in ("calibration", "evaluation")
     }
     calibration = splits["calibration"]["verification"]
     held_out = splits["evaluation"]["verification"]
-    thresholds = {
-        target: threshold_point(held_out["genuine_scores"], held_out["impostor_scores"], point["threshold"])
-        for target, point in calibration["operating_points"].items() if point is not None
-    }
+    thresholds = apply_calibration(calibration, held_out)
     print(json.dumps({"model": engine.recognition_model, "experimental_reference": EVALUATION_REFERENCE_THRESHOLD,
+                      "mode": "synthetic_smoke" if args.smoke else "multi_identity",
+                      "annotation_min_iou": args.annotation_min_iou,
                       "splits": splits, "calibrated_thresholds_on_evaluation": thresholds}, allow_nan=False))
 
 

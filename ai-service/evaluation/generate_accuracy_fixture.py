@@ -20,11 +20,14 @@ def main():
     dim = cv2.convertScaleAbs(portrait, alpha=.7, beta=4)
     small = cv2.resize(portrait, (240, 240), interpolation=cv2.INTER_AREA)
     cases = []
-    for name, role, pixels, conditions, count in (
-        ("probe", "probe", portrait, ["frontal", "baseline", "320px"], 1),
-        ("dim", "media", dim, ["frontal", "dim", "320px"], 1),
-        ("small", "media", small, ["frontal", "240px"], 1),
-        ("group", "media", np.concatenate([portrait, dim], axis=1), ["multi_face", "composite"], 2),
+    # Fixed, reviewed boxes for these exact transforms. Re-running the detector
+    # must verify them against the image rather than regenerate the annotations.
+    for name, role, pixels, conditions, boxes in (
+        ("probe", "probe", portrait, ["frontal", "baseline", "320px"], [[104, 74, 114, 156]]),
+        ("dim", "media", dim, ["frontal", "dim", "320px"], [[105, 74, 112, 156]]),
+        ("small", "media", small, ["frontal", "240px"], [[77, 55, 89, 116]]),
+        ("group", "media", np.concatenate([portrait, dim], axis=1), ["multi_face", "composite"],
+         [[425, 74, 112, 156], [105, 74, 114, 156]]),
     ):
         ok, encoded = cv2.imencode(".png", pixels)
         if not ok:
@@ -34,9 +37,10 @@ def main():
         path.write_bytes(data)
         cases.append({
             "id": name, "eligible": True, "path": path.name,
-            "sha256": hashlib.sha256(data).hexdigest(), "expected_face_count": count,
+            "sha256": hashlib.sha256(data).hexdigest(), "expected_face_count": len(boxes),
             "labels": {"split": "evaluation", "role": role, "gallery_id": "synthetic-smoke",
-                       "media_id": f"synthetic-{name}", "subjects": ["synthetic-subject"] * count,
+                       "media_id": f"synthetic-{name}", "capture_id": "bundled-portrait-source",
+                       "faces": [{"subject": "synthetic-subject", "bbox": box} for box in boxes],
                        "conditions": conditions},
         })
     (root / "manifest.json").write_text(json.dumps(

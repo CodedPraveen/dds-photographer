@@ -33,7 +33,7 @@ def _dataset_file(root: Path, relative: Path, case_id: str, max_bytes: int) -> P
     raise DatasetError(f"dataset path is missing or contains a symlink: {case_id}")
 
 
-def load_dataset(path: Path, root: Path, max_bytes: int = MAX_IMAGE_BYTES) -> list[dict]:
+def load_dataset(path: Path, root: Path, max_bytes: int = MAX_IMAGE_BYTES, *, synthetic_only: bool = False) -> list[dict]:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError):
@@ -42,6 +42,8 @@ def load_dataset(path: Path, root: Path, max_bytes: int = MAX_IMAGE_BYTES) -> li
         raise DatasetError("dataset_id is required")
     if raw.get("authorization") != "authorized" or raw.get("dataset_type") not in ("synthetic", "authorized_non_production"):
         raise DatasetError("dataset is not explicitly authorized non-production data")
+    if synthetic_only and raw["dataset_type"] != "synthetic":
+        raise DatasetError("smoke mode requires an authorized synthetic dataset")
     root = root.resolve()
     cases = raw.get("cases")
     if not isinstance(cases, list) or not cases:

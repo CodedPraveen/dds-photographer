@@ -4,7 +4,9 @@
 
 The recorded accuracy run uses one synthetic portrait and derivatives. Its pairs share a source, it contains zero impostor trials, and it has no calibration subjects. The harness supports authorized labelled data, but estimates of FAR, a calibrated threshold and accuracy across capture conditions need independent, identity-disjoint calibration and evaluation cohorts. The observed 0.363 smoke result supports the fixture workflow only.
 
-The face-to-label association uses deterministic horizontal position, then vertical position. Count mismatches are tracked, and equal detection counts alone cannot prove correct association. Use positionally unambiguous fixtures or separately validate the annotations. Verification rates exclude failed embeddings. Retrieval recall includes missed gallery media when their truth labels are available.
+The evaluator uses reviewed per-image bounding boxes and requires a unique intersection-over-union match to the current detections. Count mismatches, missing matches and ambiguous matches are reported and excluded from scoring. Boxes verify which detected region an annotation refers to. Subject identity and capture independence depend on labelled provenance. Verification rates exclude failed embeddings. Retrieval recall includes missed gallery media when their truth labels are available.
+
+Deterministic two-identity icon fixtures have supplied model responses for testing metric mathematics and association behavior. The pinned-model run still covers one identity from one source capture. Independent, authorized images are needed for multi-identity recognition, threshold transfer, and condition-specific accuracy estimates.
 
 ## Performance
 
