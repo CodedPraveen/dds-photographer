@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { getCurrentAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
 import { getMetadata, uploadFile } from "@/lib/storage";
+import { isSameSiteOrigin } from "@/lib/url/is-same-origin";
 
 export const runtime = "nodejs";
 
@@ -56,9 +57,7 @@ export async function POST(request, { params }) {
   }
 
   // Reject cross-origin browser submissions.
-  const origin = request.headers.get("origin");
-
-  if (origin !== new URL(request.url).origin) {
+  if (!isSameSiteOrigin(request.headers.get("origin"))) {
     return NextResponse.json(
       { error: "Invalid request origin." },
       { status: 403 },

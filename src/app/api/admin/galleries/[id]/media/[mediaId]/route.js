@@ -4,6 +4,7 @@ import { getCurrentAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
 import { isGalleryMediaDeliverable } from "@/features/private-gallery/server/media-availability";
 import { deleteFile, downloadFile } from "@/lib/storage";
+import { isSameSiteOrigin } from "@/lib/url/is-same-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -79,7 +80,7 @@ export async function DELETE(request, { params }) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  if (request.headers.get("origin") !== new URL(request.url).origin) {
+  if (!isSameSiteOrigin(request.headers.get("origin"))) {
     return NextResponse.json(
       { error: "Invalid request origin." },
       { status: 403 },
