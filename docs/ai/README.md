@@ -13,6 +13,15 @@ and project documentation directly relevant to the requested task.
 4. [`DEPENDENCY_MAP.md`](../../DEPENDENCY_MAP.md) — verified feature relationships and boundaries.
 5. [`PROMPT_GUIDE.md`](../../PROMPT_GUIDE.md) — task workflow and prompt templates.
 
+## Face Search product direction
+
+The [official five-phase Face Search roadmap](FACE_SEARCH_ROADMAP.md) records
+Recognition Evaluation, Background Face Indexing, Gallery-wide Face Search,
+Visitor Selfie Search, and QR-code Delivery and Personalized Galleries.
+It distinguishes isolated evaluation evidence from production implementation.
+All five phases are intended product scope; production work requires separate
+approval and verification, with `FACE_SEARCH_ENABLED=false` preserved.
+
 ## Project identity
 
 DDS Photographer is a premium single-photographer business website with a cinematic

@@ -67,10 +67,27 @@ delivery is not implemented.
 | Phase 4 — Private-gallery foundation               | Complete                                           |
 | Phase 5 — Admin dashboard and production readiness | Partially implemented                              |
 | Production photo upload / processing pipeline      | Not implemented                                    |
-| Face-search implementation                         | Selected architecture; not implemented             |
+| Face-search implementation                         | Evaluation Only prototypes; production Not Implemented |
 | Video                                              | On hold                                            |
 
 Use `docs/design-system/architecture/13-roadmap.md` for the current detailed plan.
+
+## Face Search product direction � 2026-12-07
+
+The [official five-phase Face Search roadmap](../../ai/FACE_SEARCH_ROADMAP.md)
+defines the intended complete product. Recognition evaluation is **Evaluation
+Only**, with authorized accuracy and calibration still blocked by missing
+cohorts. Background indexing is **Planned**; gallery-search prototypes are
+**Evaluation Only**. Visitor selfie search is **Planned**. QR delivery and
+personalized galleries are **Partially Implemented** only through the existing
+private-gallery authorization foundation; QR/PIN and personalized results are
+**Not Implemented**.
+
+Production face-search phases require separate approval and verification.
+`FACE_SEARCH_ENABLED=false` remains mandatory. The current Prisma schema has no
+production face-search consent or embedding model. `GalleryVisitor.consent`
+continues to mean gallery-entry consent only. Local isolated evaluation tests
+do not establish deployed production behavior.
 
 ## Owner decisions
 
@@ -81,7 +98,7 @@ Use `docs/design-system/architecture/13-roadmap.md` for the current detailed pla
 | Photo storage          | Cloudflare R2                                               | Selected; not integrated         |
 | Background processing  | Redis + BullMQ                                              | Selected; not integrated         |
 | Video                  | Cloudflare Stream                                           | On hold; photo-only scope        |
-| Face pipeline          | YuNet + SFace ONNX + OpenCV + FastAPI + PostgreSQL/pgvector | Selected; not implemented        |
+| Face pipeline          | YuNet + SFace ONNX + OpenCV + FastAPI + PostgreSQL/pgvector | Evaluation Only; production Not Implemented |
 | Face-search consent    | Separate, explicit, optional opt-in                         | Required before processing       |
 
 ## Current data model
@@ -111,7 +128,7 @@ used as face-search consent.
 - Cloudflare R2 private storage and authorized media delivery.
 - Redis/BullMQ workers and processing pipeline.
 - Upload verification, derivatives, monitoring, and operational recovery.
-- Production face-search decision, consent flow, and data lifecycle (if approved).
+- Production face-search implementation approval, consent flow, and data lifecycle under the five-phase product roadmap.
 
 ## Verification notes
 
