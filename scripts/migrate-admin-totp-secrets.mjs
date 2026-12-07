@@ -6,7 +6,7 @@ import {
   decryptTotpSecret,
   encryptTotpSecret,
 } from "../src/features/admin/server/totp-secrets.mjs";
-import { PrismaClient } from "../src/generated/prisma/client/index.js";
+import { PrismaClient } from "../src/generated/prisma/index.js";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({
