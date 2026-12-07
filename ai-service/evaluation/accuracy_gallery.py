@@ -16,6 +16,7 @@ from .engine import EvaluationImage, FaceProcessingEngine, ProcessingCode
 from .gallery import EVALUATION_REFERENCE_THRESHOLD
 from .isolation import check_environment
 from .sface import SFaceAdapter
+from .uncertainty import cluster_intervals
 from .reporting import classification, pair_accounting, reproducibility, retrieval_denominators
 
 
@@ -117,9 +118,11 @@ def evaluate_split(engine, cases, far_targets, ks, min_iou=DEFAULT_MIN_IOU, expe
         else:
             media.append(({**labels, "faces_annotations": annotations}, {face.subject for face in annotations}, matched))
 
+    uncertainty_records = []
     genuine, impostor, ranked, thresholded = [], [], [], []
     for gallery, subject, embedding, tags in probes:
         truth, scores = set(), {}
+        query_genuine, query_impostor = [], []
         for item, subjects, faces in media:
             if item["gallery_id"] != gallery:
                 continue
@@ -135,6 +138,7 @@ def evaluate_split(engine, cases, far_targets, ks, min_iou=DEFAULT_MIN_IOU, expe
                 if face.embedding is None:
                     continue
                 score = SFaceAdapter.cosine_similarity(embedding, face.embedding)
+                (query_genuine if subject == label else query_impostor).append(score)
                 kind = "genuine" if subject == label else "impostor"
                 (genuine if subject == label else impostor).append(score)
                 for tag in tags:
@@ -143,6 +147,18 @@ def evaluate_split(engine, cases, far_targets, ks, min_iou=DEFAULT_MIN_IOU, expe
         ranking = sorted(scores, key=lambda key: (-scores[key], key))
         ranked.append((ranking, truth))
         thresholded.append(([key for key in ranking if scores[key] >= EVALUATION_REFERENCE_THRESHOLD], truth))
+        tp = sum(score >= EVALUATION_REFERENCE_THRESHOLD for score in query_genuine)
+        fp = sum(score >= EVALUATION_REFERENCE_THRESHOLD for score in query_impostor)
+        fn = len(query_genuine) - tp
+        contributions = {
+            "far": (fp, len(query_impostor)), "tar": (tp, len(query_genuine)),
+            "frr": (fn, len(query_genuine)), "precision": (tp, tp + fp),
+            "f1": (2 * tp, 2 * tp + fp + fn),
+            "rank_1": (int(bool(ranking and ranking[0] in truth)) if truth else 0, int(bool(truth))),
+        }
+        for k in ks:
+            contributions[f"macro_recall_at_{k}"] = (len(set(ranking[:k]) & truth) / len(truth) if truth else 0, int(bool(truth)))
+        uncertainty_records.append({"subject": subject, "metrics": contributions, "tags": tags})
     reference_counts = Counter()
     for ranking, truth in thresholded:
         returned = set(ranking)
@@ -155,12 +171,17 @@ def evaluate_split(engine, cases, far_targets, ks, min_iou=DEFAULT_MIN_IOU, expe
         conditions[tag] = {
             "image_outcomes_by_role": {role: dict(condition_samples[(role, tag)]) for role in ("probe", "media")},
             "comparison_scope": "probes carrying this tag against all same-gallery media",
+            "uncertainty": cluster_intervals([record for record in uncertainty_records if tag in record["tags"]]),
             "coverage_status": "empirical_only" if pairs["genuine"] and pairs["impostor"] else "insufficient_pair_classes",
             "pair_accounting": pair_accounting({key: pairs["potential"][key] for key in ("genuine", "impostor")}, pairs["genuine"], pairs["impostor"]),
             "verification": verification(pairs["genuine"], pairs["impostor"], []),
             "reference_classification": classification(pairs["genuine"], pairs["impostor"], EVALUATION_REFERENCE_THRESHOLD),
         }
+    uncertainty = cluster_intervals(uncertainty_records)
+    if len(genuine) + len(impostor) < sum(pair_coverage(cases).values()):
+        uncertainty["warnings"].append("Unscored annotated comparisons remain outside verification intervals; inspect failure denominators.")
     return {
+        "uncertainty": uncertainty,
         "samples": {"eligible": len(cases), "processed": len(cases), "failed": sum(failures.values()),
                     "successful": len(cases) - sum(failures.values()), "skipped": 0,
                     "failure_reasons": dict(failures), "skipped_reasons": {}},
