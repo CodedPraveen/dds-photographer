@@ -24,6 +24,7 @@ def case_entry(name, role, labels, *, split="evaluation", capture=None, digest=N
         "labels": {
             "split": split, "role": role, "gallery_id": "synthetic-scope",
             "media_id": f"synthetic-{name}", "capture_id": capture or name,
+            "annotations_verified": True,
             "faces": [{"subject": subject, "bbox": list(box)} for subject, box in labels],
         },
     }

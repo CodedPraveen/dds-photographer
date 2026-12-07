@@ -40,6 +40,7 @@ def main():
             "sha256": hashlib.sha256(data).hexdigest(), "expected_face_count": len(boxes),
             "labels": {"split": "evaluation", "role": role, "gallery_id": "synthetic-smoke",
                        "media_id": f"synthetic-{name}", "capture_id": "bundled-portrait-source",
+                       "annotations_verified": True,
                        "faces": [{"subject": "synthetic-subject", "bbox": box} for box in boxes],
                        "conditions": conditions},
         })

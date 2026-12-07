@@ -25,7 +25,7 @@ def _id(value):
     return isinstance(value, str) and bool(value.strip()) and value == value.strip()
 
 
-def _parse_faces(raw_faces, expected_count):
+def parse_face_annotations(raw_faces, expected_count):
     if not isinstance(raw_faces, list) or len(raw_faces) != expected_count:
         raise DatasetError("explicit face annotations must match expected_face_count")
     annotations = []
@@ -72,24 +72,35 @@ def pair_coverage(cases):
 
 
 def labelled_cases(manifest, root, *, smoke=False):
-    cases = [case for case in load_dataset(manifest, root, synthetic_only=smoke) if case["eligible"]]
+    return validate_labelled_cases(load_dataset(manifest, root, synthetic_only=smoke), smoke=smoke)
+
+
+def validate_labelled_cases(cases, *, smoke=False):
     subjects_by_split, hashes_by_split, captures_by_split = {}, {}, {}
     roles_by_hash, roles_by_capture = {}, {}
-    seen_media = set()
+    seen_media, seen_hashes = set(), set()
     splits = defaultdict(list)
-    for case in cases:
+    annotated = []
+    for entry in cases:
+        if not entry["eligible"]:
+            continue
+        case = entry.copy()
         labels = case.get("labels", {})
         split, role = labels.get("split"), labels.get("role")
         gallery, capture = labels.get("gallery_id"), labels.get("capture_id")
         conditions = labels.get("conditions", [])
         if (
             split not in ("calibration", "evaluation") or role not in ("probe", "media")
-            or not _id(gallery) or not gallery.startswith("synthetic-") or not _id(capture)
+            or not _id(gallery) or not gallery.startswith("synthetic-")
             or not isinstance(conditions, list) or any(not _id(condition) for condition in conditions)
             or "subjects" in labels
         ):
             raise DatasetError("invalid evaluation labels")
-        annotations = _parse_faces(labels.get("faces"), case["expected_face_count"])
+        if not _id(capture):
+            raise DatasetError("capture provenance is required")
+        if labels.get("annotations_verified") is not True:
+            raise DatasetError("manual face annotation verification is required")
+        annotations = parse_face_annotations(labels.get("faces"), case["expected_face_count"])
         if role == "probe" and len(annotations) != 1:
             raise DatasetError("a probe requires exactly one annotated face")
         if role == "media":
@@ -108,8 +119,12 @@ def labelled_cases(manifest, root, *, smoke=False):
         _track(roles_by_hash, digest, role, "image checksum shared by probe and gallery")
         if not smoke:
             _track(roles_by_capture, capture, role, "capture shared by probe and gallery")
+            if digest in seen_hashes:
+                raise DatasetError("duplicate image checksum")
+            seen_hashes.add(digest)
         case["_annotations"] = annotations
         splits[split].append(case)
+        annotated.append(case)
     if not splits.get("evaluation"):
         raise DatasetError("an evaluation split is required")
     if not smoke:
@@ -117,7 +132,7 @@ def labelled_cases(manifest, root, *, smoke=False):
             subject_count = len({face.subject for case in members for face in case["_annotations"]})
             if subject_count < 2 or not all(pair_coverage(members).values()):
                 raise DatasetError(f"{split} requires multiple identities and genuine and impostor pair coverage")
-    return cases
+    return annotated
 
 
 def validate_min_iou(value):
@@ -125,7 +140,7 @@ def validate_min_iou(value):
         raise ValueError("annotation IoU tolerance must be greater than 0 and at most 1")
 
 
-def _iou(left, right):
+def box_iou(left, right):
     x, y, w, h = left
     a, b, c, d = right
     overlap_width = max(0, min(x + w, a + c) - max(x, a))
@@ -144,7 +159,7 @@ def associate_faces(annotations, scan, min_iou):
     used = set()
     matches = []
     for annotation in annotations:
-        candidates = [face for face in scan.faces if _iou(annotation.bbox, face.detection[:4]) >= min_iou]
+        candidates = [face for face in scan.faces if box_iou(annotation.bbox, face.detection[:4]) >= min_iou]
         if not candidates:
             raise AnnotationMismatch("missing_match")
         if len(candidates) != 1 or candidates[0].face_index in used:

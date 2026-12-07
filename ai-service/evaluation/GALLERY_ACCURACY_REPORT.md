@@ -2,6 +2,8 @@
 
 Run the fixture generator from `ai-service` with `python -m evaluation.generate_accuracy_fixture <directory>`. Mount that directory read-only in the network-isolated evaluator, following [the pgvector environment setup](PGVECTOR_EVALUATION.md). Run `python -m evaluation.accuracy_gallery /fixtures/manifest.json /fixtures --far 0 0.01 --smoke` for the bundled one-identity fixture. Omit `--smoke` for a multi-identity evaluation dataset.
 
+Use [dataset readiness](DATASET_READINESS.md) to prepare and validate new cohorts. The strict accuracy runner repeats that preflight before initializing the models.
+
 ## Dataset and metrics
 
 The runner uses the existing authorization, file size, checksum, path and runtime isolation checks. Each eligible case carries `expected_face_count` and a `labels` object with the following fields.
@@ -13,6 +15,7 @@ The runner uses the existing authorization, file size, checksum, path and runtim
   "gallery_id": "synthetic-scope",
   "media_id": "synthetic-photo",
   "capture_id": "capture-103",
+  "annotations_verified": true,
   "conditions": ["frontal", "multi_face"],
   "faces": [
     {"subject": "subject-b", "bbox": [310, 92, 114, 150]},

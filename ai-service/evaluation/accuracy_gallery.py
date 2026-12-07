@@ -9,6 +9,8 @@ from pathlib import Path
 from .accuracy_annotations import (
     DEFAULT_MIN_IOU, AnnotationMismatch, associate_faces, labelled_cases, pair_coverage, validate_min_iou,
 )
+from .dataset import DatasetError
+from .dataset_readiness import audit_dataset
 from .engine import EvaluationImage, FaceProcessingEngine, ProcessingCode
 from .gallery import EVALUATION_REFERENCE_THRESHOLD
 from .isolation import check_environment
@@ -149,7 +151,12 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     check_environment(dataset_root=args.dataset_root)
-    cases = labelled_cases(args.manifest, args.dataset_root, smoke=args.smoke)
+    if args.smoke:
+        cases = labelled_cases(args.manifest, args.dataset_root, smoke=True)
+    else:
+        report, cases = audit_dataset(args.manifest, args.dataset_root, args.annotation_min_iou)
+        if not report["ready"]:
+            raise DatasetError("dataset readiness failed: " + "; ".join(report["validation_errors"]))
     root = Path(__file__).parent
     engine = FaceProcessingEngine(root / "models.json", root / "models")
     splits = {
