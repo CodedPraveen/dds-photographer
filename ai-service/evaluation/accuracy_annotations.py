@@ -75,7 +75,7 @@ def labelled_cases(manifest, root, *, smoke=False):
     return validate_labelled_cases(load_dataset(manifest, root, synthetic_only=smoke), smoke=smoke)
 
 
-def validate_labelled_cases(cases, *, smoke=False):
+def validate_labelled_cases(cases, *, smoke=False, required_split="evaluation"):
     subjects_by_split, hashes_by_split, captures_by_split = {}, {}, {}
     roles_by_hash, roles_by_capture = {}, {}
     seen_media, seen_hashes = set(), set()
@@ -125,8 +125,8 @@ def validate_labelled_cases(cases, *, smoke=False):
         case["_annotations"] = annotations
         splits[split].append(case)
         annotated.append(case)
-    if not splits.get("evaluation"):
-        raise DatasetError("an evaluation split is required")
+    if not splits.get(required_split):
+        raise DatasetError(f"a {required_split} split is required")
     if not smoke:
         for split, members in splits.items():
             subject_count = len({face.subject for case in members for face in case["_annotations"]})

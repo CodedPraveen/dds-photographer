@@ -1,0 +1,156 @@
+{
+  "ready": false,
+  "identity_separation": "not_verified",
+  "validation_errors": [
+    "both cohorts must pass strict readiness"
+  ],
+  "missing_prerequisites": [
+    "both cohorts must pass strict readiness"
+  ],
+  "statistical_sufficiency": "not_established",
+  "annotation_min_iou": 0.55,
+  "cohorts": {
+    "calibration": {
+      "ready": false,
+      "validation_errors": {
+        "unable to read or fingerprint the dataset": 1
+      },
+      "notes": [
+        "No calibration cohort is declared.",
+        "No image conditions are declared."
+      ],
+      "tool_version": "1.0",
+      "manifest_sha256": null,
+      "annotation_min_iou": 0.55,
+      "models": {
+        "yunet": {
+          "id": "yunet",
+          "version": "2023mar"
+        },
+        "sface": {
+          "id": "sface",
+          "version": "2021dec"
+        }
+      },
+      "image_checksums": {
+        "calibration": [],
+        "evaluation": []
+      },
+      "unassigned_image_checksums": [],
+      "images": 0,
+      "unique_subjects": 0,
+      "declared_capture_ids": 0,
+      "annotated_faces": 0,
+      "eligible_images": 0,
+      "probe_count": 0,
+      "gallery_media_count": 0,
+      "faces_per_media": {},
+      "pair_coverage": {
+        "genuine": 0,
+        "impostor": 0
+      },
+      "splits": {
+        "calibration": {
+          "images": 0,
+          "unique_subjects": 0,
+          "declared_capture_ids": 0,
+          "annotated_faces": 0,
+          "pair_coverage": {
+            "genuine": 0,
+            "impostor": 0
+          }
+        },
+        "evaluation": {
+          "images": 0,
+          "unique_subjects": 0,
+          "declared_capture_ids": 0,
+          "annotated_faces": 0,
+          "pair_coverage": {
+            "genuine": 0,
+            "impostor": 0
+          }
+        }
+      },
+      "conditions": {},
+      "missing_expected_conditions": [],
+      "excluded_images": 0,
+      "exclusion_reasons": {},
+      "missing_prerequisites": [
+        "unable to read or fingerprint the dataset",
+        "authorized adult photographs and manually reviewed cohort manifest have not been supplied"
+      ],
+      "statistical_sufficiency": "not_established"
+    },
+    "evaluation": {
+      "ready": false,
+      "validation_errors": {
+        "unable to read or fingerprint the dataset": 1
+      },
+      "notes": [
+        "No calibration cohort is declared.",
+        "No image conditions are declared."
+      ],
+      "tool_version": "1.0",
+      "manifest_sha256": null,
+      "annotation_min_iou": 0.55,
+      "models": {
+        "yunet": {
+          "id": "yunet",
+          "version": "2023mar"
+        },
+        "sface": {
+          "id": "sface",
+          "version": "2021dec"
+        }
+      },
+      "image_checksums": {
+        "calibration": [],
+        "evaluation": []
+      },
+      "unassigned_image_checksums": [],
+      "images": 0,
+      "unique_subjects": 0,
+      "declared_capture_ids": 0,
+      "annotated_faces": 0,
+      "eligible_images": 0,
+      "probe_count": 0,
+      "gallery_media_count": 0,
+      "faces_per_media": {},
+      "pair_coverage": {
+        "genuine": 0,
+        "impostor": 0
+      },
+      "splits": {
+        "calibration": {
+          "images": 0,
+          "unique_subjects": 0,
+          "declared_capture_ids": 0,
+          "annotated_faces": 0,
+          "pair_coverage": {
+            "genuine": 0,
+            "impostor": 0
+          }
+        },
+        "evaluation": {
+          "images": 0,
+          "unique_subjects": 0,
+          "declared_capture_ids": 0,
+          "annotated_faces": 0,
+          "pair_coverage": {
+            "genuine": 0,
+            "impostor": 0
+          }
+        }
+      },
+      "conditions": {},
+      "missing_expected_conditions": [],
+      "excluded_images": 0,
+      "exclusion_reasons": {},
+      "missing_prerequisites": [
+        "unable to read or fingerprint the dataset",
+        "authorized adult photographs and manually reviewed cohort manifest have not been supplied"
+      ],
+      "statistical_sufficiency": "not_established"
+    }
+  }
+}
