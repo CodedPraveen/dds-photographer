@@ -1,8 +1,16 @@
 # Native pgvector evaluation
 
-Use synthetic inputs and a disposable PostgreSQL instance. The isolated evaluator and database share IPv4 loopback in a network namespace with no external interfaces. The database has no published ports. Use an evaluation image with the locked evaluator dependencies and the existing `psycopg[binary]` driver installed.
+Use synthetic inputs and a disposable PostgreSQL instance. The isolated evaluator and database share IPv4 loopback in a network namespace with no external interfaces. The database has no published ports. Build the evaluation image from the current Dockerfile. Its hash-locked dependencies include `psycopg[binary]==3.2.13`, and the image includes the evaluation SQL migrations.
 
-From the repository root, set `DDS_EVAL_IMAGE` to that image and run the following in a Docker shell:
+From the repository root, rebuild without cached dependency layers, then use
+that image for the disposable setup below. These commands use a POSIX shell.
+
+```sh
+docker build --no-cache -f ai-service/evaluation/Dockerfile -t dds-face-eval:postgres-fix ai-service
+export DDS_EVAL_IMAGE=dds-face-eval:postgres-fix
+```
+
+Run the following in a Docker shell:
 
 ```sh
 docker run -d --rm --network none \
@@ -63,3 +71,38 @@ PostgreSQL 18.7, pgvector 0.8.7, seed 417. Latencies are milliseconds. Python re
 | 100,000 | 712 KiB | 79.41 MiB | 59.42 s |
 
 `EXPLAIN` confirmed HNSW for all the timed approximate queries. The exact benchmark used the scope B-tree and sorted the eligible rows. The approximate query applied gallery and model filters to graph candidates, which can leave the scoped result underfilled. The evaluation service uses exact thresholded aggregation to return all qualifying media. These top-k measurements use synthetic vectors and five queries per scope.
+
+## Driver packaging verification
+
+The earlier phase3 image omitted Psycopg because the evaluation requirements
+and hash lock excluded the driver. The production AI-service requirements
+already list the binary extra, but the evaluation Dockerfile installs its own
+lock only. The fix adds Psycopg and its matching binary wheel at 3.2.13 with
+Linux amd64/Python 3.12 wheel hashes. No production dependency file changed.
+The evaluation Dockerfile and its ignore file now include migrations 001/002.
+
+A no-cache build of `dds-face-eval:postgres-fix` succeeded. Tests ran from the
+built image without a source mount, against the documented pinned pgvector
+image, using an isolated network namespace and the dedicated marked database.
+Psycopg reported version 3.2.13 and implementation `binary`. FastAPI, Uvicorn,
+OpenCV, evaluation API/engine and PostgreSQL repository imports succeeded.
+Connectivity reported PostgreSQL 18.7. Migrations 001 and 002 applied, and
+migration checksum/idempotency tests passed.
+
+- Full Docker suite — 249 passed, zero failed, zero skipped.
+- Focused persistence and gallery-search PostgreSQL modules — 25 passed,
+  zero failed, zero skipped. These include migrations, save/replace/read/delete,
+  rollback and invalid-record cases, isolation and credential refusal tests.
+- Host Python 3.13.3 suite — 224 passed, zero failed, 25 skipped because
+  container, Linux symlink or disposable-database prerequisites were absent.
+- Both full suites emitted the existing Starlette HTTPX TestClient deprecation
+  warning. Host Psycopg was 3.3.9; rebuilt Docker used the explicit 3.2.13 pin.
+- Host compilation and `git diff --check` passed. Container compilation first
+  failed attempting bytecode writes on the read-only root, then passed using
+  `python -X pycache_prefix=/tmp/pycache -m compileall -q evaluation` with the
+  restricted tmpfs. Isolation remained enabled throughout.
+
+The disposable database container was stopped and removed after verification.
+No real biometric inputs were introduced. Production code, feature flags,
+configuration and migrations were untouched. Existing unrelated working-tree
+changes were preserved.
