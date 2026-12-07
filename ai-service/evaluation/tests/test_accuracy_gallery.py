@@ -219,7 +219,7 @@ def test_multisubject_fixture_scores_verified_matches_and_counts_failures(synthe
 def test_report_records_provenance_and_blocks_smoke_calibration(tmp_path, monkeypatch, capsys, smoke):
     from evaluation import accuracy_gallery as runner
     manifest = tmp_path / "manifest.json"
-    manifest.write_text("{}")
+    manifest.write_text('{"dataset_type": "synthetic"}')
     monkeypatch.setattr(runner, "check_environment", lambda **_: None)
     monkeypatch.setattr(runner, "audit_dataset", lambda *_: ({"ready": True}, []))
     monkeypatch.setattr(runner, "labelled_cases", lambda *_, **__: [])
@@ -233,7 +233,7 @@ def test_report_records_provenance_and_blocks_smoke_calibration(tmp_path, monkey
                         + (["--smoke"] if smoke else []))
     runner.main()
     report = json.loads(capsys.readouterr().out)
-    assert report["manifest_sha256"] == hashlib.sha256(b"{}").hexdigest()
+    assert report["manifest_sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest()
     assert report["configuration"]["far_targets"] == [0]
     assert report["readiness"] == (None if smoke else {"ready": True})
     assert bool(report["calibrated_thresholds_on_evaluation"]) is not smoke

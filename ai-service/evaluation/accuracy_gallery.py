@@ -220,6 +220,9 @@ def main():
         validate_min_iou(args.annotation_min_iou)
     except ValueError as error:
         parser.error(str(error))
+    # The legacy combined runner is retained for synthetic diagnostics only.
+    if json.loads(args.manifest.read_text(encoding="utf-8")).get("dataset_type") != "synthetic":
+        raise DatasetError("authorized cohorts require staged_evaluation and an approved freeze")
     check_environment(dataset_root=args.dataset_root)
     if args.smoke:
         cases = labelled_cases(args.manifest, args.dataset_root, smoke=True)
