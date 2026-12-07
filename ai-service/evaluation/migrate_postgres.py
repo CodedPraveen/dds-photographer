@@ -29,7 +29,21 @@ def migrate() -> tuple[int, ...]:
     checksums = {version: hashlib.sha256(script).hexdigest() for version, script in scripts.items()}
     applied_now = []
     with connect() as connection, connection.transaction():
+        available = connection.execute(
+            "SELECT 1 FROM pg_catalog.pg_available_extensions WHERE name = 'vector' AND default_version IS NOT NULL"
+        ).fetchone()
+        if available is None:
+            raise EvaluationDatabaseError("Install the pgvector server package in the disposable PostgreSQL instance")
         connection.execute("SELECT pg_catalog.pg_advisory_xact_lock(73421, 2)")
+        extension_schema = connection.execute("""
+            SELECT n.nspname FROM pg_catalog.pg_extension AS e
+            JOIN pg_catalog.pg_namespace AS n ON n.oid = e.extnamespace
+            WHERE e.extname = 'vector'
+        """).fetchone()
+        if extension_schema != ("ai_private",):
+            raise EvaluationDatabaseError(
+                "Provision pgvector in ai_private as the disposable database administrator before migrating"
+            )
         connection.execute("CREATE SCHEMA IF NOT EXISTS ai_private")
         connection.execute("REVOKE ALL ON SCHEMA ai_private FROM PUBLIC")
         connection.execute("""

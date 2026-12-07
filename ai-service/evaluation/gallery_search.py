@@ -5,7 +5,6 @@ from .gallery import (
     EVALUATION_REFERENCE_THRESHOLD,
     GalleryPhoto,
     MatchResult,
-    match_records,
     records_for_scan,
     validate_threshold,
 )
@@ -43,5 +42,5 @@ class EvaluationGallerySearch:
         query = self._engine.process(selfie)
         if query.embedding is None:
             return MatchResult(query.code)
-        candidates = self._repository.load_gallery(gallery_id, model=self._engine.recognition_model)
-        return match_records(query, candidates, threshold)
+        matches = self._repository.search(gallery_id, self._engine.recognition_model, query.embedding, threshold)
+        return MatchResult(query.code, matches)

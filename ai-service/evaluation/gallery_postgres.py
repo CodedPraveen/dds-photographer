@@ -5,8 +5,9 @@ from collections.abc import Sequence
 import numpy as np
 
 from .engine import ProcessingCode
-from .gallery import GalleryFaceRecord
+from .gallery import GalleryFaceRecord, MediaMatch, validate_threshold
 from .postgres import connect
+from .sface import EMBEDDING_DIMENSION
 
 
 class PostgresGalleryFaceRepository:
@@ -51,7 +52,7 @@ class PostgresGalleryFaceRepository:
                 """
                 INSERT INTO ai_private.evaluation_face_records
                     (gallery_id, media_id, face_index, model_id, model_version, processing_status, embedding)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s::real[]::ai_private.vector(128))
                 ON CONFLICT (gallery_id, media_id, face_index) DO UPDATE SET
                     model_id = EXCLUDED.model_id,
                     model_version = EXCLUDED.model_version,
@@ -89,7 +90,7 @@ class PostgresGalleryFaceRepository:
                 """
                 INSERT INTO ai_private.evaluation_face_records
                     (gallery_id, media_id, face_index, model_id, model_version, processing_status, embedding)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s::real[]::ai_private.vector(128))
                 """,
                 rows,
             )
@@ -99,7 +100,7 @@ class PostgresGalleryFaceRepository:
     ) -> tuple[GalleryFaceRecord, ...]:
         self.validate_scope(gallery_id)
         query = """
-            SELECT media_id, face_index, model_id, model_version, processing_status, embedding
+            SELECT media_id, face_index, model_id, model_version, processing_status, embedding::real[]
             FROM ai_private.evaluation_face_records WHERE gallery_id = %s
         """
         params = (gallery_id,)
@@ -117,6 +118,37 @@ class PostgresGalleryFaceRepository:
                 gallery_id, media_id, face_index, model_id, model_version, ProcessingCode(status), embedding,
             ))
         return tuple(records)
+
+    def search(
+        self, gallery_id: str, model: tuple[str, str], embedding: np.ndarray, threshold: float,
+    ) -> tuple[MediaMatch, ...]:
+        """Return exact, thresholded media scores for one gallery and model."""
+        self.validate_scope(gallery_id)
+        validate_threshold(threshold)
+        if (
+            embedding.shape != (EMBEDDING_DIMENSION,) or embedding.dtype.kind not in "fiu"
+            or not np.isfinite(embedding).all() or not np.any(embedding)
+        ):
+            raise ValueError("Expected one finite, nonzero 128-dimensional embedding")
+        with connect() as connection:
+            rows = connection.execute(
+                """
+                WITH best_faces AS (
+                    SELECT media_id,
+                           min(embedding OPERATOR(ai_private.<=>) %s::real[]::ai_private.vector(128)) AS distance
+                    FROM ai_private.evaluation_face_records
+                    WHERE gallery_id = %s AND model_id = %s AND model_version = %s
+                      AND processing_status = 'ok' AND embedding IS NOT NULL
+                    GROUP BY media_id
+                )
+                SELECT media_id, 1 - distance AS score
+                FROM best_faces
+                WHERE 1 - distance >= %s
+                ORDER BY distance, media_id COLLATE "C"
+                """,
+                (embedding.tolist(), gallery_id, *model, threshold),
+            ).fetchall()
+        return tuple(MediaMatch(media_id, score) for media_id, score in rows)
 
     def delete_media(self, gallery_id: str, media_id: str) -> None:
         self.validate_scope(gallery_id, media_id)
