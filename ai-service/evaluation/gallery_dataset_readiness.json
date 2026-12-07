@@ -1,0 +1,85 @@
+{
+  "ready": false,
+  "validation_errors": {
+    "capture shared by probe and gallery": 1
+  },
+  "notes": [
+    "No calibration cohort is declared.",
+    "evaluation lacks a multi-identity cohort with both pair classes."
+  ],
+  "tool_version": "1.0",
+  "manifest_sha256": "62cee4ca40cba1687f6cb6ec6ebdea9338cc12c28c38e72c65aaa932a44dbedb",
+  "annotation_min_iou": 0.55,
+  "models": {
+    "yunet": {
+      "id": "yunet",
+      "version": "2023mar"
+    },
+    "sface": {
+      "id": "sface",
+      "version": "2021dec"
+    }
+  },
+  "image_checksums": {
+    "calibration": [],
+    "evaluation": [
+      "160b8abb94b8af73ac22242e3020a6299654ec0464bf3f6c2138fe9ad608619a",
+      "7af499bfc91a6f22c280e3925d0aa933af1125d37d99359518e15136be1c4963",
+      "82833d925a0b9ee8f90a09b7ba15dabf6506ea675b181f19e8d26b29b3a1546b",
+      "8b3f35d7b4160ba9721759918b9c70ecb780ba090c543a00611920479bf10d87"
+    ]
+  },
+  "unassigned_image_checksums": [],
+  "images": 4,
+  "unique_subjects": 1,
+  "declared_capture_ids": 1,
+  "annotated_faces": 5,
+  "eligible_images": 4,
+  "probe_count": 1,
+  "gallery_media_count": 3,
+  "faces_per_media": {
+    "1": 2,
+    "2": 1
+  },
+  "pair_coverage": {
+    "genuine": 4,
+    "impostor": 0
+  },
+  "splits": {
+    "calibration": {
+      "images": 0,
+      "unique_subjects": 0,
+      "declared_capture_ids": 0,
+      "annotated_faces": 0,
+      "pair_coverage": {
+        "genuine": 0,
+        "impostor": 0
+      }
+    },
+    "evaluation": {
+      "images": 4,
+      "unique_subjects": 1,
+      "declared_capture_ids": 1,
+      "annotated_faces": 5,
+      "pair_coverage": {
+        "genuine": 4,
+        "impostor": 0
+      }
+    }
+  },
+  "conditions": {
+    "240px": 1,
+    "320px": 2,
+    "baseline": 1,
+    "composite": 1,
+    "dim": 1,
+    "frontal": 3,
+    "multi_face": 1
+  },
+  "missing_expected_conditions": [
+    "non-frontal",
+    "occlusion"
+  ],
+  "excluded_images": 0,
+  "exclusion_reasons": {}
+}
