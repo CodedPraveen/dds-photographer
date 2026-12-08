@@ -1,6 +1,7 @@
 """Persist synthetic GalleryFaceRecord fixtures in disposable PostgreSQL."""
 
 from collections.abc import Sequence
+from contextlib import nullcontext
 
 import numpy as np
 
@@ -65,7 +66,7 @@ class PostgresGalleryFaceRepository:
 
     def apply_scan(
         self, gallery_id: str, media_id: str, code: ProcessingCode,
-        records: Sequence[GalleryFaceRecord] = (),
+        records: Sequence[GalleryFaceRecord] = (), *, connection=None,
     ) -> None:
         """Apply the evaluation engine's scan outcome in one write transaction."""
         rows = self._rows(gallery_id, media_id, records)
@@ -76,14 +77,13 @@ class PostgresGalleryFaceRepository:
         if code == ProcessingCode.NO_FACE:
             if rows:
                 raise ValueError("A zero-face scan cannot supply face records")
-            self.delete_media(gallery_id, media_id)
-            return
-        if not rows or code not in (ProcessingCode.OK, ProcessingCode.EMBEDDING_FAILED):
+        elif not rows or code not in (ProcessingCode.OK, ProcessingCode.EMBEDDING_FAILED):
             raise ValueError("A completed face scan requires face records")
         has_embedding = any(record.code == ProcessingCode.OK for record in records)
-        if has_embedding != (code == ProcessingCode.OK):
+        if code != ProcessingCode.NO_FACE and has_embedding != (code == ProcessingCode.OK):
             raise ValueError("Scan status does not match the face records")
-        with connect() as connection, connection.cursor() as cursor:
+        context = nullcontext(connection) if connection is not None else connect()
+        with context as connection, connection.transaction(), connection.cursor() as cursor:
             self._lock_gallery(connection, gallery_id)
             self._delete_media(connection, gallery_id, media_id)
             cursor.executemany(
