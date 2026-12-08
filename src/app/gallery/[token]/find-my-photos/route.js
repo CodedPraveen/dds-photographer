@@ -5,6 +5,7 @@ import { isDevelopmentFaceSearchGallery } from "@/features/private-gallery/serve
 import {
   normalizeDevelopmentImage,
   searchDevelopmentGallery,
+  SelfieDimensionsError,
 } from "@/features/private-gallery/server/face-search-client.mjs";
 import {
   getFaceSearchAccessError,
@@ -21,6 +22,16 @@ import { selectCurrentGalleryMatches } from "@/features/private-gallery/server/s
 export const dynamic = "force-dynamic";
 
 const enabled = () => process.env.FACE_SEARCH_LOCAL_ENABLED === "true";
+const selfieErrorCodes = new Set([
+  "invalid_selfie",
+  "no_face",
+  "single_face_required",
+  "embedding_failed",
+]);
+
+function searchErrorResponse(code, status) {
+  return NextResponse.json({ code }, { status });
+}
 
 export async function POST(request, { params }) {
   const { token } = await params;
@@ -59,32 +70,45 @@ export async function POST(request, { params }) {
     requireConsent: true,
   });
   if (accessError)
-    return NextResponse.json(
-      { error: accessError.error },
-      { status: accessError.status },
+    return searchErrorResponse(
+      "face_search_consent_required",
+      accessError.status,
     );
-  const form = await request.formData();
+  const contentType = request.headers.get("content-type");
+  if (
+    contentType?.split(";", 1)[0].trim().toLowerCase() !== "multipart/form-data"
+  ) {
+    return searchErrorResponse("invalid_selfie_request", 400);
+  }
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    return searchErrorResponse("invalid_selfie_request", 400);
+  }
   const file = form.get("selfie");
   if (!isValidSelfieFile(file))
-    return NextResponse.json({ error: "Invalid selfie." }, { status: 422 });
+    return searchErrorResponse("invalid_selfie_upload", 422);
+  let selfie;
   try {
-    let selfie;
-    try {
-      selfie = await normalizeDevelopmentImage(
-        Buffer.from(await file.arrayBuffer()),
-      );
-    } catch {
-      return NextResponse.json(
-        { error: "Invalid selfie image." },
-        { status: 422 },
-      );
-    }
+    selfie = await normalizeDevelopmentImage(
+      Buffer.from(await file.arrayBuffer()),
+    );
+  } catch (error) {
+    return error instanceof SelfieDimensionsError
+      ? searchErrorResponse("selfie_dimensions_exceeded", 422)
+      : searchErrorResponse("invalid_selfie", 422);
+  }
+  try {
     const result = await searchDevelopmentGallery({
       galleryId: gallery.id,
       participantId: consent.participantId,
       consentId: consent.developmentConsentId,
       bytes: selfie,
     });
+    if (result.gallery_id !== gallery.id || !Array.isArray(result.matches)) {
+      return searchErrorResponse("face_search_unavailable", 503);
+    }
     const mappings = await prisma.developmentMediaMapping.findMany({
       where: { galleryId: gallery.id, indexingStatus: "INDEXED" },
     });
@@ -122,11 +146,17 @@ export async function POST(request, { params }) {
       matches,
     });
   } catch (error) {
-    const status =
-      error.status === 422 ? 422 : error.status === 403 ? 403 : 503;
-    return NextResponse.json(
-      { error: error.message || "Face search failed." },
-      { status },
-    );
+    if (error.status === 422 && selfieErrorCodes.has(error.code))
+      return searchErrorResponse(error.code, 422);
+    if (
+      error.status === 422 &&
+      error.code === "active development face-search consent required"
+    )
+      return searchErrorResponse("face_search_consent_required", 403);
+    if (error.status === 503 && error.code === "face_detector_unavailable")
+      return searchErrorResponse(error.code, 503);
+    if (error.code === "service_timeout")
+      return searchErrorResponse("face_search_timeout", 503);
+    return searchErrorResponse("face_search_unavailable", 503);
   }
 }

@@ -21,7 +21,12 @@ test("face-search access requires an authorized visitor and active development g
     { status: 401, error: "Gallery access required." },
   );
   assert.deepEqual(
-    getFaceSearchAccessError({ gallery, visitor, localEnabled: false, developmentEligible: true }),
+    getFaceSearchAccessError({
+      gallery,
+      visitor,
+      localEnabled: false,
+      developmentEligible: true,
+    }),
     { status: 403, error: "Face search is unavailable." },
   );
 });
@@ -54,17 +59,17 @@ test("search access requires separate consent and withdrawal leaves it blocked",
 
 test("selfie contract accepts supported files through the server limit", () => {
   const file = {
+    type: "image/png",
     size: MAX_SELFIE_SIZE,
     arrayBuffer: async () => new ArrayBuffer(1),
   };
   assert.equal(isValidSelfieFile(file), true);
   assert.equal(
-    isValidSelfieFile({
-      size: MAX_SELFIE_SIZE + 1,
-      arrayBuffer: async () => new ArrayBuffer(1),
-    }),
+    isValidSelfieFile({ ...file, size: MAX_SELFIE_SIZE + 1 }),
     false,
   );
+  assert.equal(isValidSelfieFile({ ...file, type: "image/gif" }), false);
+  assert.equal(isValidSelfieFile({ ...file, size: 0 }), false);
   assert.equal(isValidSelfieFile(null), false);
 });
 

@@ -28,6 +28,7 @@ export function isValidSelfieFile(file) {
   return Boolean(
     file &&
     typeof file.arrayBuffer === "function" &&
+    SUPPORTED_SELFIE_TYPES.includes(file.type) &&
     file.size > 0 &&
     file.size <= MAX_SELFIE_SIZE,
   );

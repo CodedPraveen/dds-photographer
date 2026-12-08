@@ -3,8 +3,6 @@ from __future__ import annotations
 import logging
 import math
 
-import numpy as np
-
 from evaluation.face_algorithms import decode_and_preprocess, detect_faces, generate_embedding
 from evaluation.images import ImageError
 from evaluation.yunet import YuNetError
@@ -28,22 +26,24 @@ class DevelopmentSearch:
                 raise ValueError("active development face-search consent required")
         try:
             prepared = decode_and_preprocess(image)
-            rows, _ = detect_faces(self.worker.detector, prepared)
         except ImageError as error:
             logger.warning("development selfie image validation failed: %s", type(error).__name__)
             raise ValueError("invalid_selfie") from error
-        except YuNetError as error:
-            logger.warning("development selfie detector failed: %s", type(error).__name__)
-            raise ValueError("invalid_selfie") from error
-        if rows is None or len(rows) == 0:
-            raise ValueError("no_face")
-        if len(rows) > 1:
-            raise ValueError("single_face_required")
-        query_faces = []
-        for row in rows:
-            embedding, _ = generate_embedding(self.worker.recognizer, prepared, row)
-            if embedding is not None:
-                query_faces.append(embedding)
+        with self.worker.inference_lock:
+            try:
+                rows, _ = detect_faces(self.worker.detector, prepared)
+            except YuNetError as error:
+                logger.warning("development selfie detector failed: %s", type(error).__name__)
+                raise
+            if rows is None or len(rows) == 0:
+                raise ValueError("no_face")
+            if len(rows) > 1:
+                raise ValueError("single_face_required")
+            query_faces = []
+            for row in rows:
+                embedding, _ = generate_embedding(self.worker.recognizer, prepared, row)
+                if embedding is not None:
+                    query_faces.append(embedding)
         if not query_faces:
             raise ValueError("embedding_failed")
         with transaction() as db:

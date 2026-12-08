@@ -11,6 +11,8 @@ from pathlib import Path
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from evaluation.yunet import YuNetError
+
 from .postgres import connection
 from .search import DevelopmentSearch
 from .store import DevelopmentStore
@@ -196,6 +198,8 @@ def create_app(worker=None):
         try:
             image = base64.b64decode(body.selfie_base64, validate=True)
             return app.state.search.search(gallery_id, body.participant_id, body.consent_id, image, model=(body.model_id, body.model_version), threshold=body.threshold)
+        except YuNetError:
+            raise HTTPException(status_code=503, detail="face_detector_unavailable") from None
         except (ValueError, base64.binascii.Error) as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
 

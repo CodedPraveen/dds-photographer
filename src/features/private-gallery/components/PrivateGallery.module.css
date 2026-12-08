@@ -236,6 +236,12 @@
 }
 
 .findPhotos {
+  --find-error-text: color-mix(
+    in srgb,
+    var(--dds-color-error) 65%,
+    var(--dds-color-foreground)
+  );
+
   width: min(100%, var(--dds-container-max));
   margin: var(--dds-space-8) auto;
   padding: var(--dds-space-6);
@@ -287,7 +293,7 @@
     var(--dds-color-error) 45%,
     var(--dds-color-border)
   );
-  color: var(--dds-color-error);
+  color: var(--find-error-text);
 }
 .findNotice {
   display: grid;
@@ -300,29 +306,6 @@
 .findNotice span {
   color: var(--dds-color-muted);
   font-size: var(--dds-font-size-small);
-}
-.findButton,
-.uploadButton,
-.searchButton {
-  display: inline-block;
-  margin-top: var(--dds-space-3);
-  padding: var(--dds-space-3) var(--dds-space-4);
-  border: 1px solid var(--dds-color-border);
-  border-radius: var(--dds-radius-md);
-  cursor: pointer;
-}
-.findButton:hover,
-.uploadButton:hover {
-  background: var(--dds-color-surface);
-}
-.uploadButton {
-  background: var(--dds-color-foreground);
-  color: var(--dds-color-inverse-foreground);
-}
-.uploadButton input {
-  display: block;
-  max-width: 100%;
-  margin-top: var(--dds-space-2);
 }
 .findDetails {
   margin-top: var(--dds-space-5);
@@ -355,7 +338,21 @@
   width: 1.1rem;
   height: 1.1rem;
   flex: none;
-  accent-color: var(--dds-color-foreground);
+  accent-color: var(--dds-color-gold);
+}
+.filePicker {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: var(--dds-space-2);
+  font-size: var(--dds-font-size-small);
+  font-weight: var(--dds-font-weight-semibold);
+}
+.fileInput {
+  width: min(100%, 26rem);
+  min-width: 0;
+  color: var(--dds-color-foreground);
+  font-weight: var(--dds-font-weight-regular);
 }
 .previewCard {
   display: grid;
@@ -363,23 +360,69 @@
   gap: var(--dds-space-2);
   margin-top: var(--dds-space-4);
 }
-.textButton {
-  border: 0;
-  background: transparent;
-  color: var(--dds-color-muted);
-  text-decoration: underline;
+.primaryAction,
+.secondaryAction,
+.withdrawAction,
+.fileInput::file-selector-button {
+  min-height: 2.75rem;
+  max-width: 100%;
+  justify-self: start;
+  padding: var(--dds-space-2) var(--dds-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--dds-radius-md);
+  font-size: var(--dds-font-size-small);
+  font-weight: var(--dds-font-weight-semibold);
+}
+.primaryAction {
+  background: var(--dds-color-gold);
+  color: var(--dds-color-background);
+}
+.secondaryAction,
+.fileInput::file-selector-button {
+  border-color: var(--dds-color-text-subtle);
+  background: var(--dds-color-surface);
+  color: var(--dds-color-foreground);
+}
+.fileInput::file-selector-button {
+  margin-inline-end: var(--dds-space-2);
   cursor: pointer;
 }
-.searchButton {
-  background: var(--dds-color-foreground);
-  color: var(--dds-color-inverse-foreground);
+.withdrawAction {
+  border-color: var(--dds-color-error);
+  background: var(--dds-color-surface);
+  color: var(--find-error-text);
 }
-.searchButton:disabled {
-  cursor: wait;
-  opacity: 0.55;
+@media (hover: hover) {
+  .primaryAction:hover:not(:disabled) {
+    background: var(--dds-color-gold-hover);
+  }
+  .secondaryAction:hover:not(:disabled),
+  .fileInput:not(:disabled)::file-selector-button:hover {
+    background: var(--dds-color-surface-raised);
+  }
+  .withdrawAction:hover:not(:disabled) {
+    background: color-mix(
+      in srgb,
+      var(--dds-color-error) 15%,
+      var(--dds-color-surface)
+    );
+  }
+}
+.primaryAction:disabled,
+.secondaryAction:disabled,
+.withdrawAction:disabled,
+.fileInput:disabled::file-selector-button {
+  border-color: var(--dds-color-border);
+  background: var(--dds-color-surface-raised);
+  color: var(--dds-color-muted);
+  cursor: not-allowed;
+}
+.primaryAction[aria-busy="true"],
+.withdrawAction[aria-busy="true"] {
+  cursor: progress;
 }
 .findError {
-  color: var(--dds-color-error) !important;
+  color: var(--find-error-text);
 }
 .findStatusMessage {
   color: var(--dds-color-muted);
@@ -472,5 +515,10 @@
   .galleryItem,
   .galleryItem:nth-child(3n + 1) {
     min-height: min(120vw, 36rem);
+  }
+
+  .findHeader {
+    flex-wrap: wrap;
+    gap: var(--dds-space-2);
   }
 }

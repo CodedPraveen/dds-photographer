@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+from threading import Lock
 
 from evaluation.artifacts import load_manifest
 from evaluation.sface import SFaceAdapter
@@ -21,6 +22,8 @@ class DevelopmentFaceWorker:
         self.model = artifacts["sface"]
         self.recognizer = SFaceAdapter(self.model, model_dir)
         self.store = store or DevelopmentStore()
+        # YuNet changes its input size for each image. Search and indexing share the models.
+        self.inference_lock = Lock()
 
     def process(self, gallery_id, media_id, revision, *, participant_id):
         image, checksum = self.store.claim_media(gallery_id, media_id, revision)
@@ -29,12 +32,13 @@ class DevelopmentFaceWorker:
             raise ValueError("media checksum mismatch")
         try:
             prepared = decode_and_preprocess(image)
-            rows, _ = detect_faces(self.detector, prepared)
-            faces = []
-            for index, row in enumerate(rows if rows is not None else []):
-                embedding, _ = generate_embedding(self.recognizer, prepared, row)
-                if embedding is not None:
-                    faces.append(type("DevelopmentFace", (), {"face_index": index, "detection": tuple(map(float, row)), "embedding": embedding})())
+            with self.inference_lock:
+                rows, _ = detect_faces(self.detector, prepared)
+                faces = []
+                for index, row in enumerate(rows if rows is not None else []):
+                    embedding, _ = generate_embedding(self.recognizer, prepared, row)
+                    if embedding is not None:
+                        faces.append(type("DevelopmentFace", (), {"face_index": index, "detection": tuple(map(float, row)), "embedding": embedding})())
             self.store.store_faces(gallery_id, media_id, revision, faces, (self.model.id, self.model.version))
             return {"gallery_id": gallery_id, "media_id": media_id, "revision": revision, "face_count": len(faces), "model_id": self.model.id, "model_version": self.model.version, "status": "succeeded" if faces else "partial"}
         except (ImageError, YuNetError, ValueError, RuntimeError):

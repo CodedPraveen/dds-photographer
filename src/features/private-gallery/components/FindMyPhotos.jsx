@@ -48,7 +48,10 @@ export function FindMyPhotos({ token }) {
     setError(validationError);
     setMatches([]);
     setSearchStatus("idle");
-    if (validationError) return;
+    if (validationError) {
+      clearSelectedFile();
+      return;
+    }
 
     if (preview) URL.revokeObjectURL(preview);
     setPreview(URL.createObjectURL(file));
@@ -127,9 +130,10 @@ export function FindMyPhotos({ token }) {
       if (!response.ok) {
         if (
           response.status === 403 &&
-          body.error?.toLowerCase().includes("consent")
+          body?.code === "face_search_consent_required"
         ) {
           setConsentState("withdrawn");
+          clearSelectedFile();
         }
         throw new Error(getFaceSearchUiError(response.status, body));
       }
@@ -144,6 +148,9 @@ export function FindMyPhotos({ token }) {
     }
   }
 
+  const isUpdatingConsent = consentStatus === "loading";
+  const isSearching = searchStatus === "loading";
+  const controlsBusy = isUpdatingConsent || isSearching;
   const consentLabel =
     consentState === "consented"
       ? "Consent active"
@@ -187,14 +194,13 @@ export function FindMyPhotos({ token }) {
             </p>
             <button
               type="button"
-              className={styles.textButton}
+              className={styles.withdrawAction}
               onClick={withdrawConsent}
-              disabled={
-                consentStatus === "loading" || searchStatus === "loading"
-              }
+              aria-busy={isUpdatingConsent}
+              disabled={controlsBusy}
             >
-              {consentStatus === "loading"
-                ? "Updating consent…"
+              {isUpdatingConsent
+                ? "Withdrawing consent…"
                 : "Withdraw face-search consent"}
             </button>
           </div>
@@ -220,7 +226,7 @@ export function FindMyPhotos({ token }) {
                 onChange={(event) =>
                   setConsentAcknowledged(event.target.checked)
                 }
-                disabled={consentStatus === "loading"}
+                disabled={isUpdatingConsent}
               />
               <span>
                 I agree to this separate face-search processing for this
@@ -229,11 +235,12 @@ export function FindMyPhotos({ token }) {
             </label>
             <button
               type="button"
-              className={styles.searchButton}
+              className={styles.primaryAction}
               onClick={grantConsent}
-              disabled={!consentAcknowledged || consentStatus === "loading"}
+              aria-busy={isUpdatingConsent}
+              disabled={!consentAcknowledged || controlsBusy}
             >
-              {consentStatus === "loading"
+              {isUpdatingConsent
                 ? "Recording consent…"
                 : "Grant face-search consent"}
             </button>
@@ -242,13 +249,15 @@ export function FindMyPhotos({ token }) {
 
         {consentState === "consented" && (
           <div className={styles.searchPanel}>
-            <label className={styles.uploadButton}>
+            <label className={styles.filePicker}>
               Choose a selfie
               <input
                 ref={input}
+                className={styles.fileInput}
                 type="file"
                 accept={SUPPORTED_SELFIE_TYPES.join(",")}
                 capture="user"
+                disabled={controlsBusy}
                 onChange={(event) => choose(event.target.files?.[0])}
               />
             </label>
@@ -264,24 +273,24 @@ export function FindMyPhotos({ token }) {
                 />
                 <button
                   type="button"
-                  className={styles.textButton}
+                  className={styles.secondaryAction}
                   onClick={clearSelectedFile}
+                  disabled={controlsBusy}
                 >
-                  Remove or choose another
+                  Remove selfie
                 </button>
               </div>
             )}
             <button
               type="button"
-              className={styles.searchButton}
+              className={styles.primaryAction}
               onClick={submitSearch}
-              disabled={!selectedFile || searchStatus === "loading"}
+              aria-busy={isSearching}
+              disabled={!selectedFile || controlsBusy}
             >
-              {searchStatus === "loading"
-                ? "Finding your photos…"
-                : "Find my photos"}
+              {isSearching ? "Finding your photos…" : "Find my photos"}
             </button>
-            {searchStatus === "loading" && (
+            {isSearching && (
               <p className={styles.findStatusMessage} role="status">
                 Comparing your selfie with indexed photos in this gallery…
               </p>

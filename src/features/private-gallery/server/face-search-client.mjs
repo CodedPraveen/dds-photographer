@@ -2,8 +2,13 @@ import "server-only";
 
 import sharp from "sharp";
 
+import { SUPPORTED_SELFIE_TYPES } from "./find-my-photos-contract.mjs";
+
 const timeoutMs = 10_000;
+const maxImageEdge = 4096;
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+export class SelfieDimensionsError extends Error {}
 
 function stripPngAncillaryChunks(bytes) {
   if (!bytes.subarray(0, 8).equals(PNG_SIGNATURE))
@@ -64,24 +69,43 @@ async function request(path, options = {}) {
     }
     return body;
   } catch (error) {
-    if (error.name === "AbortError")
-      throw new Error("Face search service timed out.");
-    throw new Error(error.message || "Face search service unavailable.");
+    if (controller.signal.aborted) {
+      const timeoutError = new Error("Face search service timed out.", {
+        cause: error,
+      });
+      timeoutError.code = "service_timeout";
+      throw timeoutError;
+    }
+    throw error;
   } finally {
     clearTimeout(timeout);
   }
 }
 
 export async function normalizeDevelopmentImage(bytes) {
-  const normalized = await sharp(bytes, {
+  const image = sharp(bytes, {
     failOn: "error",
     limitInputPixels: 4_000_000,
-  })
-    .rotate()
-    .removeAlpha()
-    .png({ compressionLevel: 9 })
-    .toBuffer();
-  return stripPngAncillaryChunks(normalized);
+  });
+  try {
+    const { format, width, height } = await image.metadata();
+    if (!SUPPORTED_SELFIE_TYPES.includes(`image/${format}`))
+      throw new Error("Unsupported selfie image format.");
+    if (Math.max(width, height) > maxImageEdge)
+      throw new SelfieDimensionsError("Selfie exceeds the image edge limit.");
+    const normalized = await image
+      .rotate()
+      .removeAlpha()
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+    return stripPngAncillaryChunks(normalized);
+  } catch (error) {
+    if (error.message === "Input image exceeds pixel limit")
+      throw new SelfieDimensionsError("Selfie exceeds the image pixel limit.", {
+        cause: error,
+      });
+    throw error;
+  }
 }
 
 export async function indexDevelopmentMedia({
