@@ -6,11 +6,12 @@ import styles from "./PrivateGallery.module.css";
 
 const MAX_SIZE = 10 * 1024 * 1024;
 
-export function FindMyPhotos() {
+export function FindMyPhotos({ token }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState("");
   const [consent, setConsent] = useState(false);
+  const [status, setStatus] = useState("idle");
   const input = useRef(null);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -30,6 +31,20 @@ export function FindMyPhotos() {
     if (input.current) input.current.value = "";
   }
 
+  async function submit() {
+    setStatus("loading");
+    setError("");
+    try {
+      const response = await fetch(`/gallery/${encodeURIComponent(token)}/find-my-photos`, { method: "POST" });
+      const result = await response.json();
+      setStatus(response.ok ? "empty" : "disabled");
+      if (!response.ok) setError(result.error || "Search unavailable.");
+    } catch {
+      setStatus("error");
+      setError("Could not check search availability.");
+    }
+  }
+
   return <section className={styles.findPhotos} aria-labelledby="find-photos-title">
     <h2 id="find-photos-title">Find My Photos</h2>
     <p>Face search is currently unavailable. You can browse every photo in this private gallery below.</p>
@@ -45,6 +60,9 @@ export function FindMyPhotos() {
       </label>
       {error && <p role="alert">{error}</p>}
       {preview && <div><img src={preview} alt="Selected selfie preview" className={styles.selfiePreview} /><button type="button" onClick={remove}>Remove or retake</button></div>}
+      {preview && consent && <button type="button" onClick={submit} disabled={status === "loading"}>Check search availability</button>}
+      {status === "loading" && <p role="status">Checking availability…</p>}
+      {status === "empty" && <p role="status">No results are available.</p>}
       <p role="status">Selfie matching is disabled. Your selected image stays in this browser and is not uploaded.</p>
     </div>}
   </section>;

@@ -14,7 +14,7 @@ export function PrivateGallery({ gallery, token }) {
         <p className={styles.privateNote}>Private access</p>
       </header>
 
-      <FindMyPhotos />
+      <FindMyPhotos token={token} />
 
       {gallery.media.length ? (
         <section
