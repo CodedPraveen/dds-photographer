@@ -66,7 +66,7 @@ def run(manifest_path, fixture_root):
         if type(query.get("threshold")) not in (int, float):
             raise ValueError("evaluation threshold required")
         search = Phase3GallerySearch(engine).search(gallery, EvaluationImage(path.read_bytes(), True), SearchConfig(engine.recognition_model, query["threshold"]))
-        result["matches"] = [{"galleryId": gallery, "mediaId": row["media_id"],
+        result["matches"] = [{"galleryId": gallery, "mediaId": row["media_id"], "score": row["best_score"],
                               "mediaRevision": next(item["revision"] for item in items if item["media_id"] == row["media_id"]),
                               "modelId": result["model"]["id"], "modelVersion": result["model"]["version"]}
                              for row in search["results"]]

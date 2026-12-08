@@ -1,18 +1,16 @@
-import {
-  ArrowUpRight,
-  Camera,
-  CheckCircle2,
-  HardDrive,
-  Image,
-  Images,
-  Plus,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
 import Link from "next/link";
 
 import { requireAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
+
+function MetricIcon({ className = "" }) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="m7 15 3-3 2 2 3-4 2 3" />
+    </svg>
+  );
+}
 
 export default async function AdminPage() {
   await requireAdmin();
@@ -33,25 +31,25 @@ export default async function AdminPage() {
     {
       label: "Total galleries",
       value: galleries,
-      icon: Images,
+      icon: MetricIcon,
       description: "All created galleries",
     },
     {
       label: "Active galleries",
       value: active,
-      icon: CheckCircle2,
+      icon: MetricIcon,
       description: "Currently available",
     },
     {
       label: "Total photos",
       value: photos,
-      icon: Image,
+      icon: MetricIcon,
       description: "Photos in your library",
     },
     {
       label: "Registered visitors",
       value: visitors,
-      icon: Users,
+      icon: MetricIcon,
       description: "Gallery visitors",
     },
   ];
@@ -73,14 +71,11 @@ export default async function AdminPage() {
         </div>
 
 
-        <Link
+              <Link
           href="/admin/galleries"
           className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg border border-[#D6A77A]/40 bg-[#101828] px-5 py-3 text-sm font-semibold !text-[#FAF7F2] no-underline shadow-md shadow-[#101828]/10 transition-all duration-300 hover:border-[#D6A77A] hover:bg-[#312E45] hover:!text-[#FAF7F2] hover:shadow-lg hover:shadow-[#312E45]/20"
         >
-          <Plus
-            size={17}
-            className="text-[#D6A77A] transition-transform duration-300 group-hover:rotate-90"
-          />
+          <span aria-hidden="true" className="text-xl leading-none text-[#D6A77A]">+</span>
           Manage galleries
         </Link>
 
@@ -133,7 +128,7 @@ export default async function AdminPage() {
               href="/admin/galleries"
               className="inline-flex items-center gap-1 text-sm font-medium text-amber-700 no-underline hover:text-amber-800"
             >
-              View all <ArrowUpRight size={15} />
+              View all <span aria-hidden="true">↗</span>
             </Link>
           </div>
 
@@ -147,7 +142,7 @@ export default async function AdminPage() {
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="rounded-lg bg-amber-50 p-3 text-amber-700">
-                      <Images size={20} />
+                      <MetricIcon />
                     </div>
 
                     <div className="min-w-0">
@@ -176,7 +171,7 @@ export default async function AdminPage() {
               ))
             ) : (
               <div className="py-12 text-center">
-                <Images className="mx-auto text-gray-300" size={32} />
+                <MetricIcon className="mx-auto text-gray-300" />
                 <p className="mt-3 text-sm font-medium text-gray-700">
                   No galleries yet
                 </p>
@@ -187,7 +182,7 @@ export default async function AdminPage() {
                   href="/admin/galleries"
                   className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-amber-700 no-underline"
                 >
-                  Create your first gallery <ArrowUpRight size={15} />
+                  Create your first gallery <span aria-hidden="true">↗</span>
                 </Link>
               </div>
             )}
@@ -208,7 +203,7 @@ export default async function AdminPage() {
               href="/admin/galleries"
               className="flex items-center gap-3 rounded-lg border border-gray-100 p-3 no-underline transition hover:border-amber-200 hover:bg-amber-50/50"
             >
-              <Images className="text-amber-700" size={20} />
+              <MetricIcon className="text-amber-700" />
               <span className="flex-1">
                 <span className="block text-sm font-medium text-gray-800">
                   Gallery management
@@ -217,11 +212,11 @@ export default async function AdminPage() {
                   Create and manage galleries
                 </span>
               </span>
-              <ArrowUpRight size={16} className="text-gray-400" />
+              <span aria-hidden="true" className="text-gray-400">↗</span>
             </Link>
 
             <div className="flex items-center gap-3 rounded-lg border border-gray-100 p-3">
-              <HardDrive className="text-amber-700" size={20} />
+              <MetricIcon className="text-amber-700" />
               <span>
                 <span className="block text-sm font-medium text-gray-800">
                   Media storage
@@ -236,7 +231,7 @@ export default async function AdminPage() {
               href="/admin/audit"
               className="flex items-center gap-3 rounded-lg border border-gray-100 p-3 no-underline transition hover:border-amber-200 hover:bg-amber-50/50"
             >
-              <ShieldCheck className="text-amber-700" size={20} />
+              <MetricIcon className="text-amber-700" />
               <span className="flex-1">
                 <span className="block text-sm font-medium text-gray-800">
                   Security activity
@@ -245,12 +240,12 @@ export default async function AdminPage() {
                   Review admin audit logs
                 </span>
               </span>
-              <ArrowUpRight size={16} className="text-gray-400" />
+              <span aria-hidden="true" className="text-gray-400">↗</span>
             </Link>
           </div>
 
           <div className="mt-5 rounded-lg bg-gray-900 p-4 text-white">
-            <Camera size={22} className="text-amber-400" />
+            <MetricIcon className="text-amber-400" />
             <p className="mt-3 text-sm font-semibold">
               Keep creating memories.
             </p>

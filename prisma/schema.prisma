@@ -184,6 +184,21 @@ model EvaluationJob {
   @@index([status, createdAt])
 }
 
+model EvaluationResult {
+  id            String   @id @default(cuid())
+  jobId         String
+  galleryId     String
+  mediaId       String
+  mediaRevision Int
+  modelId       String
+  modelVersion  String
+  score         Float
+  provenance    String
+  createdAt     DateTime @default(now())
+  @@unique([jobId, mediaId, mediaRevision, modelId, modelVersion])
+  @@index([galleryId, mediaId, mediaRevision])
+}
+
 model GalleryVisitor {
   id          String   @id @default(cuid())
   galleryId   String

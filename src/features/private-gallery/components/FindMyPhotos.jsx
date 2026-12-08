@@ -47,24 +47,40 @@ export function FindMyPhotos({ token }) {
   }
 
   return <section className={styles.findPhotos} aria-labelledby="find-photos-title">
-    <h2 id="find-photos-title">Find My Photos</h2>
-    <p>Face search is currently unavailable. You can browse every photo in this private gallery below.</p>
+    <div className={styles.findHeader}>
+      <div>
+        <p className={styles.findEyebrow}>A personal shortcut</p>
+        <h2 id="find-photos-title">Find My Photos</h2>
+        <p className={styles.findIntro}>A future face-search experience will help you discover photographs from this gallery using a selfie.</p>
+      </div>
+      <span className={styles.findStatus}>Coming soon</span>
+    </div>
+    <div className={styles.findNotice} role="status">
+      <strong>Face search is not available for this gallery yet.</strong>
+      <span>You can still browse the complete private gallery below. No selfie is uploaded or stored.</span>
+    </div>
     <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={styles.findButton}>
-      {open ? "Close search information" : "Learn about Find My Photos"}
+      {open ? "Close details" : "Preview how it will work"}
     </button>
     {open && <div className={styles.findDetails}>
-      <p>Gallery access does not grant permission for face search or for indexing anyone pictured. Separate search consent and photographed subject authorization are required.</p>
-      <label><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> I understand that a future search will require separate consent and authorization.</label>
-      <p>This acknowledgement is local to this page and does not submit or record biometric consent.</p>
-      <label className={styles.findButton}>Choose a selfie for local preview
+      <ol className={styles.findSteps}>
+        <li>Choose a selfie or take one with your camera.</li>
+        <li>Review the image and give separate search consent.</li>
+        <li>See only current photographs from this gallery.</li>
+      </ol>
+      <p>Gallery access consent is separate from face-search consent. This preview does not record biometric consent or start a search.</p>
+      <label className={styles.consentRow}><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> I understand that future face search will require separate consent and authorization.</label>
+      <label className={styles.uploadButton}>Take a selfie or choose an image
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="user" onChange={(event) => choose(event.target.files?.[0])} />
       </label>
-      {error && <p role="alert">{error}</p>}
-      {preview && <div><Image src={preview} alt="Selected selfie preview" className={styles.selfiePreview} width={320} height={240} unoptimized /><button type="button" onClick={remove}>Remove or retake</button></div>}
-      {preview && consent && <button type="button" onClick={submit} disabled={status === "loading"}>Check search availability</button>}
-      {status === "loading" && <p role="status">Checking availability…</p>}
-      {status === "empty" && <p role="status">No results are available.</p>}
-      <p role="status">Selfie matching is disabled. Your selected image stays in this browser and is not uploaded.</p>
+      {error && <p className={styles.findError} role="alert">{error}</p>}
+      {preview && <div className={styles.previewCard}><Image src={preview} alt="Selected selfie preview" className={styles.selfiePreview} width={320} height={240} unoptimized /><button type="button" className={styles.textButton} onClick={remove}>Remove or retake</button></div>}
+      {preview && consent && <button type="button" className={styles.searchButton} onClick={submit} disabled={status === "loading"}>Request face search</button>}
+      {status === "loading" && <p role="status">Checking whether face search is available…</p>}
+      {status === "empty" && <p role="status">No search session is available, so no results can be shown.</p>}
+      {status === "disabled" && <p className={styles.findError} role="alert">Face search is disabled until the required privacy and production approvals are complete.</p>}
+      {status === "error" && <p className={styles.findError} role="alert">We could not check search availability. Please browse the gallery instead.</p>}
+      <p className={styles.privacyNote}>Your selected image remains in this browser and is cleared when you remove it or leave the page.</p>
     </div>}
   </section>;
 }
