@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import QRCode from "qrcode";
 
 import GalleryMediaManager from "@/features/admin/components/GalleryMediaManager";
 import GalleryQrCode from "@/features/admin/components/GalleryQrCode";
@@ -14,7 +15,6 @@ import {
   buildGalleryUrl,
   getGalleryLinkToken,
 } from "@/features/private-gallery/server/gallery-access";
-import QRCode from "qrcode";
 
 export default async function GalleryAdminPage({ params, searchParams }) {
   await requireAdmin();

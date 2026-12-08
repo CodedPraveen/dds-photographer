@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 
 export default function GalleryQrCode({ galleryUrl, qrDataUrl }) {
@@ -18,7 +19,13 @@ export default function GalleryQrCode({ galleryUrl, qrDataUrl }) {
   return (
     <div className="gallery-share-tools">
       <div className="gallery-qr-preview">
-        <img src={qrDataUrl} alt="QR code for the private gallery link" />
+        <Image
+          src={qrDataUrl}
+          alt="QR code for the private gallery link"
+          width={320}
+          height={320}
+          unoptimized
+        />
         <a
           className="admin-secondary-button"
           href={qrDataUrl}

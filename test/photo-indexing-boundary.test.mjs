@@ -1,12 +1,12 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 
+import { buildGalleryUrl } from "../src/features/private-gallery/server/gallery-link.mjs";
 import {
   buildPhotoIndexingEvent,
   isPhotoIndexingEnabled,
   publishPhotoIndexingEvent,
 } from "../src/features/private-gallery/server/photo-indexing-boundary.mjs";
-import { buildGalleryUrl } from "../src/features/private-gallery/server/gallery-link.mjs";
 
 test("gallery URLs encode signed tokens as one path segment", () => {
   assert.equal(

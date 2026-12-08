@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 import styles from "./PrivateGallery.module.css";
@@ -59,7 +60,7 @@ export function FindMyPhotos({ token }) {
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="user" onChange={(event) => choose(event.target.files?.[0])} />
       </label>
       {error && <p role="alert">{error}</p>}
-      {preview && <div><img src={preview} alt="Selected selfie preview" className={styles.selfiePreview} /><button type="button" onClick={remove}>Remove or retake</button></div>}
+      {preview && <div><Image src={preview} alt="Selected selfie preview" className={styles.selfiePreview} width={320} height={240} unoptimized /><button type="button" onClick={remove}>Remove or retake</button></div>}
       {preview && consent && <button type="button" onClick={submit} disabled={status === "loading"}>Check search availability</button>}
       {status === "loading" && <p role="status">Checking availability…</p>}
       {status === "empty" && <p role="status">No results are available.</p>}

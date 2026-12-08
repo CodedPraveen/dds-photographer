@@ -165,6 +165,25 @@ model MediaLifecycleEvent {
   @@index([galleryId, mediaId])
 }
 
+model EvaluationJob {
+  id String @id @default(cuid())
+  galleryId String
+  adminId String
+  datasetId String
+  status String @default("STAGED")
+  manifestSha256 String
+  manifestReference String
+  resultReference String?
+  resultSha256 String?
+  attempts Int @default(0)
+  failureCode String?
+  createdAt DateTime @default(now())
+  startedAt DateTime?
+  completedAt DateTime?
+  @@index([galleryId, createdAt])
+  @@index([status, createdAt])
+}
+
 model GalleryVisitor {
   id          String   @id @default(cuid())
   galleryId   String

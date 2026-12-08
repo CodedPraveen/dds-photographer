@@ -14,12 +14,14 @@ export default function GalleryMediaManager({ galleryId, media }) {
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState(null);
   const [retryUploads, setRetryUploads] = useState([]);
+  const [replacingId, setReplacingId] = useState(null);
 
-  async function uploadOne(file, mediaId) {
+  async function uploadOne(file, mediaId, replaceMediaId = null) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("mediaId", mediaId);
+      if (replaceMediaId) formData.append("replaceMediaId", replaceMediaId);
       const response = await fetch(`/api/admin/galleries/${galleryId}/media`, {
         method: "POST",
         body: formData,
@@ -30,6 +32,27 @@ export default function GalleryMediaManager({ galleryId, media }) {
         throw new Error(result.error || "Upload failed.");
       }
       await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+    }
+  }
+
+  async function handleReplacement(event) {
+    const file = event.target.files?.[0];
+    const mediaId = replacingId;
+    event.target.value = "";
+    if (!file || !mediaId) return;
+    setError("");
+    setMessage("");
+    setIsUploading(true);
+    setReplacingId(mediaId);
+    try {
+      await uploadOne(file, crypto.randomUUID(), mediaId);
+      setMessage("Photo replaced. A new media revision is now active.");
+      router.refresh();
+    } catch (replacementError) {
+      setError(replacementError.message || "Photo replacement failed.");
+    } finally {
+      setIsUploading(false);
+      setReplacingId(null);
     }
   }
 
@@ -371,6 +394,23 @@ export default function GalleryMediaManager({ galleryId, media }) {
                           : ""}
                       </span>
                     </div>
+
+                    <button
+                      className="mb-2 flex w-full items-center justify-center rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-50"
+                      type="button"
+                      disabled={isUploading || deletingId !== null}
+                      onClick={() => setReplacingId(item.id)}
+                    >
+                      Replace photo
+                    </button>
+                    {replacingId === item.id && (
+                      <input
+                        autoFocus
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                        onChange={handleReplacement}
+                      />
+                    )}
 
                     {/* Delete Button */}
                     <button

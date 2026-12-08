@@ -1,9 +1,12 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
 import { getCurrentAdmin } from "@/features/admin/server/auth";
-import { recordMediaCreated } from "@/features/admin/server/media-lifecycle";
+import {
+  recordMediaCreated,
+  recordMediaReplaced,
+} from "@/features/admin/server/media-lifecycle";
 import { prisma } from "@/features/admin/server/prisma";
 import { getMetadata, uploadFile } from "@/lib/storage";
 import { isSameSiteOrigin } from "@/lib/url/is-same-origin";
@@ -98,6 +101,7 @@ export async function POST(request, { params }) {
 
   const file = formData.get("file");
   const requestedMediaId = formData.get("mediaId");
+  const replacementMediaId = formData.get("replaceMediaId");
 
   if (!file || typeof file.arrayBuffer !== "function") {
     return NextResponse.json(
@@ -106,10 +110,12 @@ export async function POST(request, { params }) {
     );
   }
 
+  const replacementRequested = typeof replacementMediaId === "string" && replacementMediaId.length > 0;
+  const uploadId = replacementRequested ? replacementMediaId : requestedMediaId;
   if (
-    typeof requestedMediaId !== "string" ||
+    typeof uploadId !== "string" ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      requestedMediaId,
+      uploadId,
     )
   ) {
     return NextResponse.json({ error: "Invalid upload ID." }, { status: 400 });
@@ -132,14 +138,21 @@ export async function POST(request, { params }) {
     );
   }
 
-  const mediaId = requestedMediaId;
-  const storageKey = `galleries/${galleryId}/${mediaId}`;
+  const replacing = replacementRequested;
+  const mediaId = replacing ? replacementMediaId : requestedMediaId;
+  const storageKey = replacing
+    ? `galleries/${galleryId}/${mediaId}/revisions/${randomUUID()}`
+    : `galleries/${galleryId}/${mediaId}`;
 
   try {
     let media = await prisma.galleryMedia.findUnique({
       where: { id: mediaId },
     });
-    if (media) {
+    if (media && replacing) {
+      if (media.galleryId !== galleryId || media.storageStatus === "DELETING") {
+        return NextResponse.json({ error: "Media is unavailable for replacement." }, { status: 409 });
+      }
+    } else if (media) {
       if (
         media.galleryId !== galleryId ||
         media.storageProvider !== "LOCAL_POSTGRES" ||
@@ -175,7 +188,7 @@ export async function POST(request, { params }) {
           if (error?.status !== 404) throw error;
         }
       }
-    } else {
+    } else if (!replacing) {
       media = await prisma.$transaction(async (tx) => {
         const mediaCount = await tx.galleryMedia.count({
           where: { galleryId },
@@ -195,6 +208,9 @@ export async function POST(request, { params }) {
           },
         });
       });
+    }
+    if (replacing && !media) {
+      return NextResponse.json({ error: "Media not found." }, { status: 404 });
     }
 
     const uploaded = await uploadFile(
@@ -218,15 +234,17 @@ export async function POST(request, { params }) {
         where: { id: mediaId },
         data: { storageStatus: "READY" },
       });
-      if (!await tx.mediaLifecycle.findUnique({ where: { mediaId } })) {
+      if (replacing) {
+        await recordMediaReplaced(tx, galleryId, mediaId);
+      } else if (!await tx.mediaLifecycle.findUnique({ where: { mediaId } })) {
         await recordMediaCreated(tx, galleryId, mediaId);
       }
       await tx.adminAuditEvent.create({
         data: {
           adminId: admin.id,
-          action: "gallery.media.upload",
+          action: replacing ? "gallery.media.replace" : "gallery.media.upload",
           targetId: mediaId,
-          metadata: { galleryId, mimeType, sizeBytes: buffer.length },
+          metadata: { galleryId, mimeType, sizeBytes: buffer.length, replacing },
         },
       });
       return ready;
@@ -240,6 +258,7 @@ export async function POST(request, { params }) {
         mimeType: media.mimeType,
         sizeBytes: media.sizeBytes,
         isCover: media.isCover,
+        replaced: replacing,
       },
     });
   } catch (error) {
