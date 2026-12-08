@@ -13,9 +13,9 @@ import {
 export { buildGalleryUrl } from "./gallery-link.mjs";
 
 const ACCESS_COOKIE_NAME = "dds_gallery_access";
+const FACE_RESULT_COOKIE_NAME = "dds_face_results";
 const ACCESS_DURATION_SECONDS = 60 * 60 * 12;
 const LINK_DURATION_SECONDS = 60 * 60 * 24 * 30;
-
 
 function asTimestamp(value) {
   if (!value) {
@@ -134,4 +134,55 @@ export async function getAuthorizedGalleryVisitor(galleryId) {
   }
 
   return visitor;
+}
+
+export async function grantFaceSearchResults({
+  galleryId,
+  visitorId,
+  consentId,
+  mediaIds,
+}) {
+  const cookieStore = await cookies();
+  const now = Math.floor(Date.now() / 1000);
+  cookieStore.set(
+    FACE_RESULT_COOKIE_NAME,
+    createSignedToken(
+      {
+        type: "face-results",
+        galleryId,
+        visitorId,
+        consentId,
+        mediaIds: [...new Set(mediaIds)],
+        expiresAt: now + ACCESS_DURATION_SECONDS,
+      },
+      await getGallerySigningSecret(),
+    ),
+    {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/gallery",
+      maxAge: ACCESS_DURATION_SECONDS,
+    },
+  );
+}
+
+export async function getFaceSearchResultGrant(galleryId, visitorId, mediaId) {
+  const cookieStore = await cookies();
+  const payload = readSignedToken(
+    cookieStore.get(FACE_RESULT_COOKIE_NAME)?.value,
+    await getGallerySigningSecret(),
+  );
+  const now = Math.floor(Date.now() / 1000);
+  if (
+    payload?.type !== "face-results" ||
+    payload.galleryId !== galleryId ||
+    payload.visitorId !== visitorId ||
+    !Number.isInteger(payload.expiresAt) ||
+    payload.expiresAt <= now ||
+    !Array.isArray(payload.mediaIds) ||
+    !payload.mediaIds.includes(mediaId)
+  )
+    return null;
+  return payload;
 }

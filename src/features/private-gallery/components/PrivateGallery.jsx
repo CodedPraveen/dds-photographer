@@ -4,6 +4,9 @@ import { FindMyPhotos } from "./FindMyPhotos";
 import styles from "./PrivateGallery.module.css";
 
 export function PrivateGallery({ gallery, token }) {
+  const faceOnly = ["FACE_SEARCH", "VIP_FACE_SEARCH"].includes(
+    gallery.accessMode,
+  );
   return (
     <main className={styles.galleryPage}>
       <header className={styles.galleryHeader}>
@@ -16,7 +19,7 @@ export function PrivateGallery({ gallery, token }) {
 
       <FindMyPhotos token={token} />
 
-      {gallery.media.length ? (
+      {!faceOnly && gallery.media.length ? (
         <section
           aria-label="Private photographs"
           className={styles.galleryGrid}
@@ -35,6 +38,10 @@ export function PrivateGallery({ gallery, token }) {
             </figure>
           ))}
         </section>
+      ) : faceOnly ? (
+        <p className={styles.emptyGallery}>
+          Complete Find My Photos to see your matching photographs.
+        </p>
       ) : (
         <p className={styles.emptyGallery}>
           This gallery is ready, but its photographs have not been added yet.

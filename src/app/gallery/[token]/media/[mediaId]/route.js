@@ -1,5 +1,6 @@
 import {
   getAuthorizedGalleryVisitor,
+  getFaceSearchResultGrant,
   resolveGalleryToken,
 } from "@/features/private-gallery/server/gallery-access";
 import { isGalleryMediaDeliverable } from "@/features/private-gallery/server/media-availability";
@@ -87,6 +88,26 @@ export async function GET(_request, { params }) {
 
     if (!visitor) {
       return denied();
+    }
+    if (["FACE_SEARCH", "VIP_FACE_SEARCH"].includes(gallery.accessMode)) {
+      const grant = await getFaceSearchResultGrant(
+        gallery.id,
+        visitor.id,
+        mediaId,
+      );
+      if (!grant) return denied();
+      const { prisma } = await import("@/features/admin/server/prisma");
+      const consent = await prisma.galleryFaceSearchConsent.findFirst({
+        where: {
+          id: grant.consentId,
+          galleryId: gallery.id,
+          visitorId: visitor.id,
+          active: true,
+          withdrawnAt: null,
+        },
+        select: { id: true },
+      });
+      if (!consent) return denied();
     }
   }
 

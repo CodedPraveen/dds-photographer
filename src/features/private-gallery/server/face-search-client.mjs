@@ -1,6 +1,39 @@
 import "server-only";
 
+import sharp from "sharp";
+
+import { SUPPORTED_SELFIE_TYPES } from "./find-my-photos-contract.mjs";
+
 const timeoutMs = 10_000;
+const maxImageEdge = 4096;
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+export class SelfieDimensionsError extends Error {}
+
+function stripPngAncillaryChunks(bytes) {
+  if (!bytes.subarray(0, 8).equals(PNG_SIGNATURE))
+    throw new Error("Face search image normalization produced invalid PNG.");
+  const chunks = [bytes.subarray(0, 8)];
+  let offset = 8;
+  let ended = false;
+  while (offset + 12 <= bytes.length) {
+    const length = bytes.readUInt32BE(offset);
+    const end = offset + 12 + length;
+    if (end > bytes.length)
+      throw new Error("Face search image normalization produced invalid PNG.");
+    const type = bytes.toString("ascii", offset + 4, offset + 8);
+    if (type === "IHDR" || type === "IDAT" || type === "IEND")
+      chunks.push(bytes.subarray(offset, end));
+    offset = end;
+    if (type === "IEND") {
+      ended = true;
+      break;
+    }
+  }
+  if (!ended || offset !== bytes.length)
+    throw new Error("Face search image normalization produced invalid PNG.");
+  return Buffer.concat(chunks);
+}
 
 function serviceConfig() {
   return {
@@ -11,7 +44,8 @@ function serviceConfig() {
 
 async function request(path, options = {}) {
   const { url, secret } = serviceConfig();
-  if (!url || !secret) throw new Error("Face search service is not configured.");
+  if (!url || !secret)
+    throw new Error("Face search service is not configured.");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -22,47 +56,175 @@ async function request(path, options = {}) {
       signal: controller.signal,
     });
     const body = await response.json().catch(() => null);
-    if (!response.ok || !body || typeof body !== "object") throw new Error(body?.detail || "Face search service unavailable.");
+    if (!response.ok || !body || typeof body !== "object") {
+      const error = new Error(
+        typeof body?.detail === "string"
+          ? body.detail
+          : "Face search service unavailable.",
+      );
+      error.status = response.status;
+      error.code =
+        typeof body?.detail === "string" ? body.detail : "service_unavailable";
+      throw error;
+    }
     return body;
   } catch (error) {
-    if (error.name === "AbortError") throw new Error("Face search service timed out.");
-    throw new Error(error.message || "Face search service unavailable.");
+    if (controller.signal.aborted) {
+      const timeoutError = new Error("Face search service timed out.", {
+        cause: error,
+      });
+      timeoutError.code = "service_timeout";
+      throw timeoutError;
+    }
+    throw error;
   } finally {
     clearTimeout(timeout);
   }
 }
 
-export async function indexDevelopmentMedia({ galleryId, mediaId, revision, participantId, authorizationRef, bytes }) {
-  const body = JSON.stringify({ media_revision: revision, image_base64: Buffer.from(bytes).toString("base64"), authorization_ref: authorizationRef, participant_id: participantId, model_id: "sface", model_version: "2021dec" });
-  return request(`/development/galleries/${encodeURIComponent(galleryId)}/media/${encodeURIComponent(mediaId)}/index`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+export async function normalizeDevelopmentImage(bytes) {
+  const image = sharp(bytes, {
+    failOn: "error",
+    limitInputPixels: 4_000_000,
+  });
+  try {
+    const { format, width, height } = await image.metadata();
+    if (!SUPPORTED_SELFIE_TYPES.includes(`image/${format}`))
+      throw new Error("Unsupported selfie image format.");
+    if (Math.max(width, height) > maxImageEdge)
+      throw new SelfieDimensionsError("Selfie exceeds the image edge limit.");
+    const normalized = await image
+      .rotate()
+      .removeAlpha()
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+    return stripPngAncillaryChunks(normalized);
+  } catch (error) {
+    if (error.message === "Input image exceeds pixel limit")
+      throw new SelfieDimensionsError("Selfie exceeds the image pixel limit.", {
+        cause: error,
+      });
+    throw error;
+  }
 }
 
-export async function replaceDevelopmentMedia({ galleryId, mediaId, revision, participantId, authorizationRef, bytes }) {
-  const body = JSON.stringify({ media_revision: revision, image_base64: Buffer.from(bytes).toString("base64"), authorization_ref: authorizationRef, participant_id: participantId, model_id: "sface", model_version: "2021dec" });
-  return request(`/development/galleries/${encodeURIComponent(galleryId)}/media/${encodeURIComponent(mediaId)}/replace`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+export async function indexDevelopmentMedia({
+  galleryId,
+  mediaId,
+  revision,
+  participantId,
+  authorizationRef,
+  bytes,
+}) {
+  const body = JSON.stringify({
+    media_revision: revision,
+    image_base64: Buffer.from(bytes).toString("base64"),
+    authorization_ref: authorizationRef,
+    participant_id: participantId,
+    model_id: "sface",
+    model_version: "2021dec",
+  });
+  return request(
+    `/development/galleries/${encodeURIComponent(galleryId)}/media/${encodeURIComponent(mediaId)}/index`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body },
+  );
+}
+
+export async function replaceDevelopmentMedia({
+  galleryId,
+  mediaId,
+  revision,
+  participantId,
+  authorizationRef,
+  bytes,
+}) {
+  const body = JSON.stringify({
+    media_revision: revision,
+    image_base64: Buffer.from(bytes).toString("base64"),
+    authorization_ref: authorizationRef,
+    participant_id: participantId,
+    model_id: "sface",
+    model_version: "2021dec",
+  });
+  return request(
+    `/development/galleries/${encodeURIComponent(galleryId)}/media/${encodeURIComponent(mediaId)}/replace`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body },
+  );
 }
 
 export async function deleteDevelopmentMedia({ galleryId, mediaId }) {
-  return request(`/development/galleries/${encodeURIComponent(galleryId)}/media/${encodeURIComponent(mediaId)}`, { method: "DELETE" });
+  return request(
+    `/development/galleries/${encodeURIComponent(galleryId)}/media/${encodeURIComponent(mediaId)}`,
+    { method: "DELETE" },
+  );
 }
 
 export async function registerDevelopmentGallery(galleryId, authorizationRef) {
-  return request(`/development/galleries/${encodeURIComponent(galleryId)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ authorization_ref: authorizationRef }) });
+  return request(`/development/galleries/${encodeURIComponent(galleryId)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ authorization_ref: authorizationRef }),
+  });
 }
 
-export async function registerDevelopmentParticipant(participantId, authorizationRef) {
-  return request(`/development/participants/${encodeURIComponent(participantId)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ authorization_ref: authorizationRef, adult_fixture: true }) });
+export async function registerDevelopmentParticipant(
+  participantId,
+  authorizationRef,
+) {
+  return request(
+    `/development/participants/${encodeURIComponent(participantId)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        authorization_ref: authorizationRef,
+        adult_fixture: true,
+      }),
+    },
+  );
 }
 
-export async function grantDevelopmentConsent(galleryId, participantId, noticeVersion) {
-  return request(`/development/galleries/${encodeURIComponent(galleryId)}/consent`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ participant_id: participantId, notice_version: noticeVersion }) });
+export async function grantDevelopmentConsent(
+  galleryId,
+  participantId,
+  noticeVersion,
+) {
+  return request(
+    `/development/galleries/${encodeURIComponent(galleryId)}/consent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        participant_id: participantId,
+        notice_version: noticeVersion,
+      }),
+    },
+  );
 }
 
 export async function withdrawDevelopmentConsent(consentId) {
-  return request(`/development/consent/${encodeURIComponent(consentId)}/withdraw`, { method: "POST" });
+  return request(
+    `/development/consent/${encodeURIComponent(consentId)}/withdraw`,
+    { method: "POST" },
+  );
 }
 
-export async function searchDevelopmentGallery({ galleryId, participantId, consentId, bytes }) {
-  const body = JSON.stringify({ participant_id: participantId, consent_id: consentId, selfie_base64: Buffer.from(bytes).toString("base64"), model_id: "sface", model_version: "2021dec", threshold: 0.363 });
-  return request(`/development/galleries/${encodeURIComponent(galleryId)}/search`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+export async function searchDevelopmentGallery({
+  galleryId,
+  participantId,
+  consentId,
+  bytes,
+}) {
+  const body = JSON.stringify({
+    participant_id: participantId,
+    consent_id: consentId,
+    selfie_base64: Buffer.from(bytes).toString("base64"),
+    model_id: "sface",
+    model_version: "2021dec",
+    threshold: 0.363,
+  });
+  return request(
+    `/development/galleries/${encodeURIComponent(galleryId)}/search`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body },
+  );
 }

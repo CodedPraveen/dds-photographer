@@ -60,10 +60,6 @@ class DevelopmentStore:
     def withdraw_consent(self, consent_id):
         with transaction() as db:
             db.execute("UPDATE dev_face.consent SET active=FALSE, withdrawn_at=now() WHERE consent_id=%s AND active", (consent_id,))
-            row = db.execute("SELECT participant_id, gallery_id FROM dev_face.consent WHERE consent_id=%s", (consent_id,)).fetchone()
-            if row:
-                db.execute("UPDATE dev_face.media SET authorized=FALSE, processing_status='deleted', deleted_at=now() WHERE gallery_id=%s AND authorized", (row[1],))
-                db.execute("DELETE FROM dev_face.faces WHERE gallery_id=%s", (row[1],))
 
     def participant(self, participant_id):
         with transaction() as db:
@@ -82,8 +78,11 @@ class DevelopmentStore:
             authorized = db.execute("SELECT active, authorization_ref FROM dev_face.galleries WHERE gallery_id=%s", (gallery_id,)).fetchone()
             if authorized != (True, authorization_ref):
                 raise ValueError("development gallery authorization required")
-            current = db.execute("SELECT media_revision FROM dev_face.media WHERE gallery_id=%s AND media_id=%s FOR UPDATE", (gallery_id, media_id)).fetchone()
-            if current and revision <= current[0]:
+            current = db.execute("SELECT media_revision, processing_status FROM dev_face.media WHERE gallery_id=%s AND media_id=%s FOR UPDATE", (gallery_id, media_id)).fetchone()
+            # Re-registering the same revision is allowed when a prior attempt
+            # failed; the normalized payload can be retried idempotently. Only
+            # an older revision is stale.
+            if current and (revision < current[0] or (revision == current[0] and current[1] != "failed")):
                 raise ValueError("stale media revision")
             db.execute("DELETE FROM dev_face.faces WHERE gallery_id=%s AND media_id=%s", (gallery_id, media_id))
             db.execute("INSERT INTO dev_face.media (gallery_id,media_id,media_revision,image,checksum,authorized,model_id,model_version,processing_status) VALUES (%s,%s,%s,%s,%s,TRUE,%s,%s,'queued') ON CONFLICT (gallery_id,media_id) DO UPDATE SET media_revision=EXCLUDED.media_revision,image=EXCLUDED.image,checksum=EXCLUDED.checksum,authorized=TRUE,deleted_at=NULL,model_id=EXCLUDED.model_id,model_version=EXCLUDED.model_version,processing_status='queued'", (gallery_id, media_id, revision, image, checksum, *model))
@@ -107,7 +106,8 @@ class DevelopmentStore:
             for face in faces:
                 if face.embedding is None:
                     continue
-                db.execute("INSERT INTO dev_face.faces (gallery_id,media_id,media_revision,face_index,face_id,bbox,embedding,model_id,model_version) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)", (gallery_id, media_id, revision, face.face_index, uuid4(), json.dumps(list(face.detection)), face.embedding.tolist(), *model))
+                vector = "[" + ",".join(str(float(value)) for value in face.embedding) + "]"
+                db.execute("INSERT INTO dev_face.faces (gallery_id,media_id,media_revision,face_index,face_id,bbox,embedding,model_id,model_version) VALUES (%s,%s,%s,%s,%s,%s,%s::vector,%s,%s)", (gallery_id, media_id, revision, face.face_index, uuid4(), json.dumps(list(face.detection)), vector, *model))
             db.execute("UPDATE dev_face.media SET processing_status=%s,model_id=%s,model_version=%s WHERE gallery_id=%s AND media_id=%s AND media_revision=%s", ('succeeded' if faces else 'partial', *model, gallery_id, media_id, revision))
 
     def delete_media(self, gallery_id, media_id):

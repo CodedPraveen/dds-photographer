@@ -6,12 +6,13 @@ export function getFaceSearchAccessError({
   gallery,
   visitor,
   localEnabled,
+  developmentEligible = false,
   consent,
   requireConsent = false,
 }) {
   if (!gallery) return { status: 404, error: "Gallery unavailable." };
   if (!visitor) return { status: 401, error: "Gallery access required." };
-  if (!localEnabled || !gallery.id.startsWith("dev-face-")) {
+  if (!localEnabled || !developmentEligible) {
     return { status: 403, error: "Face search is unavailable." };
   }
   if (requireConsent && !consent) {
@@ -27,6 +28,7 @@ export function isValidSelfieFile(file) {
   return Boolean(
     file &&
     typeof file.arrayBuffer === "function" &&
+    SUPPORTED_SELFIE_TYPES.includes(file.type) &&
     file.size > 0 &&
     file.size <= MAX_SELFIE_SIZE,
   );

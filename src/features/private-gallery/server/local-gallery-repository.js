@@ -92,6 +92,7 @@ export async function ensureDevelopmentGallery() {
         tokenVersion: 1,
         opensAt: null,
         closesAt: null,
+        accessMode: "FULL_ACCESS",
         createdAt: timestamp,
         updatedAt: timestamp,
         media: DEVELOPMENT_MEDIA,

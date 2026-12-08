@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/features/admin/server/prisma";
+import { isDevelopmentFaceSearchGallery } from "@/features/private-gallery/server/development-face-eligibility.mjs";
 import { withdrawDevelopmentConsent } from "@/features/private-gallery/server/face-search-client.mjs";
 import { getFaceSearchAccessError } from "@/features/private-gallery/server/find-my-photos-contract.mjs";
 import {
@@ -20,6 +21,7 @@ export async function POST(_request, { params }) {
     gallery,
     visitor,
     localEnabled: process.env.FACE_SEARCH_LOCAL_ENABLED === "true",
+    developmentEligible: isDevelopmentFaceSearchGallery(gallery),
   });
   if (accessError)
     return NextResponse.json(
@@ -43,6 +45,15 @@ export async function POST(_request, { params }) {
     await prisma.galleryFaceSearchConsent.update({
       where: { id: consent.id },
       data: { active: false, withdrawnAt: new Date() },
+    });
+    const { grantFaceSearchResults } = await import(
+      "@/features/private-gallery/server/gallery-access"
+    );
+    await grantFaceSearchResults({
+      galleryId: gallery.id,
+      visitorId: visitor.id,
+      consentId: consent.id,
+      mediaIds: [],
     });
     return NextResponse.json({ status: "withdrawn", idempotent: false });
   } catch (error) {

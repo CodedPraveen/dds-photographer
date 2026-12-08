@@ -13,11 +13,11 @@ test("selfie UI validation accepts supported images and rejects invalid input", 
   assert.equal(validateSelfieFile({ type: "image/jpeg", size: 100 }), "");
   assert.equal(
     validateSelfieFile({ type: "image/gif", size: 100 }),
-    "Choose a JPEG, PNG, or WebP image under 10 MB.",
+    "Choose a JPEG, PNG, or WebP image up to 10 MB.",
   );
   assert.equal(
     validateSelfieFile({ type: "image/png", size: 0 }),
-    "Choose a JPEG, PNG, or WebP image under 10 MB.",
+    "Choose a JPEG, PNG, or WebP image up to 10 MB.",
   );
   assert.equal(
     validateSelfieFile(null),
@@ -85,7 +85,31 @@ test("UI maps authorization, consent, validation, and service failures safely", 
     /consent/,
   );
   assert.match(getFaceSearchUiError(422), /valid selfie/);
+  assert.match(
+    getFaceSearchUiError(422, { code: "selfie_dimensions_exceeded" }),
+    /4 megapixels/,
+  );
+  assert.match(
+    getFaceSearchUiError(422, { code: "no_face" }),
+    /No face was detected/,
+  );
+  assert.match(
+    getFaceSearchUiError(422, { code: "single_face_required" }),
+    /only one face/,
+  );
+  assert.match(
+    getFaceSearchUiError(503, { code: "face_detector_unavailable" }),
+    /face detector/,
+  );
+  assert.match(
+    getFaceSearchUiError(503, { code: "face_search_timeout" }),
+    /took too long/,
+  );
   assert.match(getFaceSearchUiError(503), /temporarily unavailable/);
+  assert.doesNotMatch(
+    getFaceSearchUiError(503, { error: "Internal service error" }),
+    /Internal/,
+  );
 });
 
 test("browser UI source contains no Python service secret or secret header", async () => {

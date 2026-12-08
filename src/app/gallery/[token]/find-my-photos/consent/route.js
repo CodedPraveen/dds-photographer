@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/features/admin/server/prisma";
+import { isDevelopmentFaceSearchGallery } from "@/features/private-gallery/server/development-face-eligibility.mjs";
 import {
   grantDevelopmentConsent,
   registerDevelopmentGallery,
@@ -25,13 +26,14 @@ export async function POST(_request, { params }) {
     gallery,
     visitor,
     localEnabled: process.env.FACE_SEARCH_LOCAL_ENABLED === "true",
+    developmentEligible: isDevelopmentFaceSearchGallery(gallery),
   });
   if (accessError)
     return NextResponse.json(
       { error: accessError.error },
       { status: accessError.status },
     );
-  const participantId = process.env.FACE_SEARCH_LOCAL_PARTICIPANT_ID;
+  const participantId = visitor ? `dev-participant-${visitor.id}` : null;
   const authorizationRef = process.env.FACE_SEARCH_LOCAL_AUTHORIZATION_REF;
   const galleryAuthorizationRef =
     process.env.FACE_SEARCH_LOCAL_GALLERY_AUTHORIZATION_REF;

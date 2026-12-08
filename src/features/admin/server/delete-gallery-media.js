@@ -1,11 +1,17 @@
 import { randomUUID } from "node:crypto";
 
+import { isDevelopmentFaceSearchGallery } from "../../private-gallery/server/development-face-eligibility.mjs";
 import { recordMediaDeleted } from "./media-lifecycle.js";
 
 const LEASE_DURATION_MS = 60_000;
 
 async function synchronizeDevelopmentDeletion({ prisma, galleryId, mediaId }) {
-  if (process.env.FACE_SEARCH_LOCAL_ENABLED !== "true" || !galleryId.startsWith("dev-face-")) return "disabled";
+  if (!prisma.gallery?.findUnique) return "disabled";
+  const gallery = await prisma.gallery.findUnique({
+    where: { id: galleryId },
+    select: { accessMode: true },
+  });
+  if (!isDevelopmentFaceSearchGallery({ id: galleryId, ...gallery })) return "disabled";
   try {
     const mapping = await prisma.developmentMediaMapping.findUnique({
       where: { galleryId_mediaId: { galleryId, mediaId } },

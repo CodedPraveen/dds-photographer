@@ -129,6 +129,24 @@ export default async function GalleryAdminPage({ params, searchParams }) {
             />
           </label>
 
+          <label className="gallery-field">
+            <span>Guest access mode</span>
+            <select
+              className="admin-input"
+              name="accessMode"
+              defaultValue={gallery.accessMode}
+            >
+              <option value="FULL_ACCESS">Full gallery</option>
+              <option value="FACE_SEARCH">Face search matches only</option>
+              <option value="PHOTO_SELECTION">
+                Full gallery with photo selection
+              </option>
+              <option value="VIP_FACE_SEARCH">
+                VIP face search matches only
+              </option>
+            </select>
+          </label>
+
           <label className="gallery-checkbox-field">
             <input
               name="isActive"
