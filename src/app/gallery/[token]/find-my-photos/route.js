@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/features/admin/server/prisma";
-import { searchDevelopmentGallery } from "@/features/private-gallery/server/face-search-client.mjs";
+import {
+  normalizeDevelopmentImage,
+  searchDevelopmentGallery,
+} from "@/features/private-gallery/server/face-search-client.mjs";
 import {
   getFaceSearchAccessError,
   isValidSelfieFile,
@@ -9,6 +12,7 @@ import {
 } from "@/features/private-gallery/server/find-my-photos-contract.mjs";
 import {
   getAuthorizedGalleryVisitor,
+  grantFaceSearchResults,
   resolveGalleryToken,
 } from "@/features/private-gallery/server/gallery-access";
 import { selectCurrentGalleryMatches } from "@/features/private-gallery/server/search-results.mjs";
@@ -61,11 +65,22 @@ export async function POST(request, { params }) {
   if (!isValidSelfieFile(file))
     return NextResponse.json({ error: "Invalid selfie." }, { status: 422 });
   try {
+    let selfie;
+    try {
+      selfie = await normalizeDevelopmentImage(
+        Buffer.from(await file.arrayBuffer()),
+      );
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid selfie image." },
+        { status: 422 },
+      );
+    }
     const result = await searchDevelopmentGallery({
       galleryId: gallery.id,
       participantId: consent.participantId,
       consentId: consent.developmentConsentId,
-      bytes: Buffer.from(await file.arrayBuffer()),
+      bytes: selfie,
     });
     const mappings = await prisma.developmentMediaMapping.findMany({
       where: { galleryId: gallery.id, indexingStatus: "INDEXED" },
@@ -91,6 +106,12 @@ export async function POST(request, { params }) {
       media,
       selectMatches: selectCurrentGalleryMatches,
     });
+    await grantFaceSearchResults({
+      galleryId: gallery.id,
+      visitorId: visitor.id,
+      consentId: consent.id,
+      mediaIds: matches.map((match) => match.id),
+    });
     return NextResponse.json({
       evaluationOnly: false,
       galleryId: gallery.id,
@@ -98,9 +119,11 @@ export async function POST(request, { params }) {
       matches,
     });
   } catch (error) {
+    const status =
+      error.status === 422 ? 422 : error.status === 403 ? 403 : 503;
     return NextResponse.json(
       { error: error.message || "Face search failed." },
-      { status: 503 },
+      { status },
     );
   }
 }

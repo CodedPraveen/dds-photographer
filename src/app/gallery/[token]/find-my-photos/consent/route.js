@@ -31,7 +31,7 @@ export async function POST(_request, { params }) {
       { error: accessError.error },
       { status: accessError.status },
     );
-  const participantId = process.env.FACE_SEARCH_LOCAL_PARTICIPANT_ID;
+  const participantId = visitor ? `dev-participant-${visitor.id}` : null;
   const authorizationRef = process.env.FACE_SEARCH_LOCAL_AUTHORIZATION_REF;
   const galleryAuthorizationRef =
     process.env.FACE_SEARCH_LOCAL_GALLERY_AUTHORIZATION_REF;

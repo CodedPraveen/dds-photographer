@@ -44,6 +44,15 @@ export async function POST(_request, { params }) {
       where: { id: consent.id },
       data: { active: false, withdrawnAt: new Date() },
     });
+    const { grantFaceSearchResults } = await import(
+      "@/features/private-gallery/server/gallery-access"
+    );
+    await grantFaceSearchResults({
+      galleryId: gallery.id,
+      visitorId: visitor.id,
+      consentId: consent.id,
+      mediaIds: [],
+    });
     return NextResponse.json({ status: "withdrawn", idempotent: false });
   } catch (error) {
     return NextResponse.json(
