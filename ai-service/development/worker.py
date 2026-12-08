@@ -23,7 +23,6 @@ class DevelopmentFaceWorker:
         self.store = store or DevelopmentStore()
 
     def process(self, gallery_id, media_id, revision, *, participant_id):
-        self.store.require_active_consent(participant_id, gallery_id)
         image, checksum = self.store.claim_media(gallery_id, media_id, revision)
         if hashlib.sha256(image).hexdigest() != checksum:
             self.store.mark_failed(gallery_id, media_id, revision, "checksum_mismatch")
@@ -34,7 +33,8 @@ class DevelopmentFaceWorker:
             faces = []
             for index, row in enumerate(rows if rows is not None else []):
                 embedding, _ = generate_embedding(self.recognizer, prepared, row)
-                faces.append(type("DevelopmentFace", (), {"face_index": index, "detection": tuple(map(float, row)), "embedding": embedding})())
+                if embedding is not None:
+                    faces.append(type("DevelopmentFace", (), {"face_index": index, "detection": tuple(map(float, row)), "embedding": embedding})())
             self.store.store_faces(gallery_id, media_id, revision, faces, (self.model.id, self.model.version))
             return {"gallery_id": gallery_id, "media_id": media_id, "revision": revision, "face_count": len(faces), "model_id": self.model.id, "model_version": self.model.version, "status": "succeeded" if faces else "partial"}
         except (ImageError, YuNetError, ValueError, RuntimeError):

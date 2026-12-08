@@ -29,6 +29,8 @@ class DevelopmentSearch:
             raise ValueError("invalid_selfie") from error
         if rows is None or len(rows) == 0:
             raise ValueError("no_face")
+        if len(rows) > 1:
+            raise ValueError("single_face_required")
         query_faces = []
         for row in rows:
             embedding, _ = generate_embedding(self.worker.recognizer, prepared, row)

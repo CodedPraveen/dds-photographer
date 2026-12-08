@@ -134,9 +134,9 @@ def create_app(worker=None):
             store.register_media(gallery_id, media_id, body.media_revision, image, authorization_ref=body.authorization_ref, model=(body.model_id, body.model_version))
             job_id = store.create_job(gallery_id, media_id, body.media_revision)
             store.update_job(job_id, "processing")
-            app.state.worker.process(gallery_id, media_id, body.media_revision, participant_id=body.participant_id)
-            store.update_job(job_id, "succeeded")
-            return {"job_id": job_id, "status": "succeeded"}
+            result = app.state.worker.process(gallery_id, media_id, body.media_revision, participant_id=body.participant_id)
+            store.update_job(job_id, result["status"])
+            return {"job_id": job_id, **result}
         except (ValueError, base64.binascii.Error) as error:
             if isinstance(error, ValueError) and str(error) == "stale media revision":
                 existing = store.existing_job(gallery_id, media_id, body.media_revision)
@@ -145,6 +145,10 @@ def create_app(worker=None):
             if "job_id" in locals():
                 store.update_job(job_id, "failed", str(error)[:120])
             raise HTTPException(status_code=422, detail=str(error)) from None
+        except Exception as error:
+            if "job_id" in locals():
+                store.update_job(job_id, "failed", type(error).__name__)
+            raise HTTPException(status_code=503, detail="development indexing unavailable") from None
 
     @app.post("/development/galleries/{gallery_id}/media/{media_id}/replace")
     def replace(gallery_id: str, media_id: str, body: MediaLifecycleRequest, x_dev_face_secret: str | None = Header(default=None)):
@@ -167,6 +171,10 @@ def create_app(worker=None):
             if "job_id" in locals():
                 store.update_job(job_id, "failed", str(error)[:120])
             raise HTTPException(status_code=422, detail=str(error)) from None
+        except Exception as error:
+            if "job_id" in locals():
+                store.update_job(job_id, "failed", type(error).__name__)
+            raise HTTPException(status_code=503, detail="development indexing unavailable") from None
 
     @app.delete("/development/galleries/{gallery_id}/media/{media_id}")
     def delete(gallery_id: str, media_id: str, x_dev_face_secret: str | None = Header(default=None)):
