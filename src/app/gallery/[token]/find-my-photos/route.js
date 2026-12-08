@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/features/admin/server/prisma";
+import { isDevelopmentFaceSearchGallery } from "@/features/private-gallery/server/development-face-eligibility.mjs";
 import {
   normalizeDevelopmentImage,
   searchDevelopmentGallery,
@@ -31,6 +32,7 @@ export async function POST(request, { params }) {
     gallery,
     visitor,
     localEnabled: enabled(),
+    developmentEligible: isDevelopmentFaceSearchGallery(gallery),
   });
   if (baseAccessError)
     return NextResponse.json(
@@ -52,6 +54,7 @@ export async function POST(request, { params }) {
     gallery,
     visitor,
     localEnabled: enabled(),
+    developmentEligible: isDevelopmentFaceSearchGallery(gallery),
     consent,
     requireConsent: true,
   });

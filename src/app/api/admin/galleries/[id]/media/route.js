@@ -8,6 +8,7 @@ import {
   recordMediaReplaced,
 } from "@/features/admin/server/media-lifecycle";
 import { prisma } from "@/features/admin/server/prisma";
+import { isDevelopmentFaceSearchGallery } from "@/features/private-gallery/server/development-face-eligibility.mjs";
 import {
   indexDevelopmentMedia,
   normalizeDevelopmentImage,
@@ -78,7 +79,7 @@ export async function POST(request, { params }) {
 
   const gallery = await prisma.gallery.findUnique({
     where: { id: galleryId },
-    select: { id: true },
+    select: { id: true, accessMode: true },
   });
 
   if (!gallery) {
@@ -269,10 +270,7 @@ export async function POST(request, { params }) {
       return ready;
     });
 
-    if (
-      process.env.FACE_SEARCH_LOCAL_ENABLED === "true" &&
-      galleryId.startsWith("dev-face-")
-    ) {
+    if (isDevelopmentFaceSearchGallery(gallery)) {
       const galleryAuthorizationRef =
         process.env.FACE_SEARCH_LOCAL_GALLERY_AUTHORIZATION_REF;
       const participantId = process.env.FACE_SEARCH_LOCAL_PARTICIPANT_ID;

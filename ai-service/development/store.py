@@ -78,8 +78,11 @@ class DevelopmentStore:
             authorized = db.execute("SELECT active, authorization_ref FROM dev_face.galleries WHERE gallery_id=%s", (gallery_id,)).fetchone()
             if authorized != (True, authorization_ref):
                 raise ValueError("development gallery authorization required")
-            current = db.execute("SELECT media_revision FROM dev_face.media WHERE gallery_id=%s AND media_id=%s FOR UPDATE", (gallery_id, media_id)).fetchone()
-            if current and revision <= current[0]:
+            current = db.execute("SELECT media_revision, processing_status FROM dev_face.media WHERE gallery_id=%s AND media_id=%s FOR UPDATE", (gallery_id, media_id)).fetchone()
+            # Re-registering the same revision is allowed when a prior attempt
+            # failed; the normalized payload can be retried idempotently. Only
+            # an older revision is stale.
+            if current and (revision < current[0] or (revision == current[0] and current[1] != "failed")):
                 raise ValueError("stale media revision")
             db.execute("DELETE FROM dev_face.faces WHERE gallery_id=%s AND media_id=%s", (gallery_id, media_id))
             db.execute("INSERT INTO dev_face.media (gallery_id,media_id,media_revision,image,checksum,authorized,model_id,model_version,processing_status) VALUES (%s,%s,%s,%s,%s,TRUE,%s,%s,'queued') ON CONFLICT (gallery_id,media_id) DO UPDATE SET media_revision=EXCLUDED.media_revision,image=EXCLUDED.image,checksum=EXCLUDED.checksum,authorized=TRUE,deleted_at=NULL,model_id=EXCLUDED.model_id,model_version=EXCLUDED.model_version,processing_status='queued'", (gallery_id, media_id, revision, image, checksum, *model))

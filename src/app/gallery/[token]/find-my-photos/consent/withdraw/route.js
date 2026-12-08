@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/features/admin/server/prisma";
+import { isDevelopmentFaceSearchGallery } from "@/features/private-gallery/server/development-face-eligibility.mjs";
 import { withdrawDevelopmentConsent } from "@/features/private-gallery/server/face-search-client.mjs";
 import { getFaceSearchAccessError } from "@/features/private-gallery/server/find-my-photos-contract.mjs";
 import {
@@ -20,6 +21,7 @@ export async function POST(_request, { params }) {
     gallery,
     visitor,
     localEnabled: process.env.FACE_SEARCH_LOCAL_ENABLED === "true",
+    developmentEligible: isDevelopmentFaceSearchGallery(gallery),
   });
   if (accessError)
     return NextResponse.json(

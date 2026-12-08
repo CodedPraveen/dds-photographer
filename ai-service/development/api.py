@@ -86,8 +86,8 @@ def create_app(worker=None):
     @app.post("/development/galleries/{gallery_id}")
     def register_gallery(gallery_id: str, body: GalleryRequest, x_dev_face_secret: str | None = Header(default=None)):
         _auth(secret, x_dev_face_secret)
-        if not gallery_id.startswith("dev-face-"):
-            raise HTTPException(status_code=422, detail="development gallery required")
+        if not gallery_id or len(gallery_id) > 128 or "/" in gallery_id:
+            raise HTTPException(status_code=422, detail="valid development gallery required")
         DevelopmentStore().create_gallery(gallery_id, body.authorization_ref)
         return {"gallery_id": gallery_id, "status": "registered"}
 

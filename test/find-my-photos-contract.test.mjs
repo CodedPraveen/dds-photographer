@@ -8,7 +8,7 @@ import {
   MAX_SELFIE_SIZE,
 } from "../src/features/private-gallery/server/find-my-photos-contract.mjs";
 
-const gallery = { id: "dev-face-gallery" };
+const gallery = { id: "new-cuid-gallery", accessMode: "FACE_SEARCH" };
 const visitor = { id: "visitor-1" };
 
 test("face-search access requires an authorized visitor and active development gallery", () => {
@@ -21,7 +21,7 @@ test("face-search access requires an authorized visitor and active development g
     { status: 401, error: "Gallery access required." },
   );
   assert.deepEqual(
-    getFaceSearchAccessError({ gallery, visitor, localEnabled: false }),
+    getFaceSearchAccessError({ gallery, visitor, localEnabled: false, developmentEligible: true }),
     { status: 403, error: "Face search is unavailable." },
   );
 });
@@ -33,6 +33,7 @@ test("search access requires separate consent and withdrawal leaves it blocked",
     localEnabled: true,
     requireConsent: true,
     consent: null,
+    developmentEligible: true,
   });
   assert.deepEqual(blocked, {
     status: 403,
@@ -45,6 +46,7 @@ test("search access requires separate consent and withdrawal leaves it blocked",
       localEnabled: true,
       requireConsent: true,
       consent: { active: true },
+      developmentEligible: true,
     }),
     null,
   );
