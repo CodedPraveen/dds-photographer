@@ -99,30 +99,67 @@ export async function changePassword(_previous, formData) {
   return { success: "Password changed. Sign in again." };
 }
 
+
+const allowedModes = [
+  "FULL_ACCESS",
+  "FACE_SEARCH",
+  "PHOTO_SELECTION",
+  "VIP_FACE_SEARCH",
+];
+
 export async function createGallery(formData) {
   const admin = await getCurrentAdmin();
   if (!admin) return { error: "Unauthorized." };
+
   const title = String(formData.get("title") || "").trim();
-  if (!title || title.length > 160)
+  const accessMode = String(formData.get("accessMode") || "FULL_ACCESS");
+
+  if (!title || title.length > 160) {
     return { error: "Enter a gallery title up to 160 characters." };
-  const gallery = await prisma.gallery.create({ data: { title } });
+  }
+
+  if (!allowedModes.includes(accessMode)) {
+    return { error: "Invalid gallery access mode." };
+  }
+
+  const gallery = await prisma.gallery.create({
+    data: { title, accessMode },
+  });
+
   await audit(admin.id, "gallery.create", gallery.id, null);
+
   redirect(`/admin/galleries/${gallery.id}`);
 }
 
 export async function updateGallery(id, formData) {
   const admin = await getCurrentAdmin();
   if (!admin) return { error: "Unauthorized." };
+
   const title = String(formData.get("title") || "").trim();
-  if (!title || title.length > 160)
+  const accessMode = String(formData.get("accessMode") || "");
+
+  if (!title || title.length > 160) {
     return { error: "Enter a gallery title up to 160 characters." };
+  }
+
+  if (!allowedModes.includes(accessMode)) {
+    return { error: "Invalid gallery access mode." };
+  }
+
   const gallery = await prisma.gallery.update({
     where: { id },
-    data: { title, isActive: formData.get("isActive") === "on" },
+    data: {
+      title,
+      accessMode,
+      isActive: formData.get("isActive") === "on",
+    },
   });
+
   await audit(admin.id, "gallery.update", gallery.id, null);
+
   redirect(`/admin/galleries/${id}`);
 }
+
 
 export async function revokeGallery(id) {
   const admin = await getCurrentAdmin();
