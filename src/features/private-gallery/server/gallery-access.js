@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { unstable_cache } from "next/cache";
 
 import { findGalleryById, findVisitorById } from "./gallery-repository";
 import { getGallerySigningSecret } from "./gallery-secret";
@@ -9,10 +10,12 @@ import {
   createSignedToken,
   readSignedToken,
 } from "./secure-token.mjs";
+export { buildGalleryUrl } from "./gallery-link.mjs";
 
 const ACCESS_COOKIE_NAME = "dds_gallery_access";
 const ACCESS_DURATION_SECONDS = 60 * 60 * 12;
 const LINK_DURATION_SECONDS = 60 * 60 * 24 * 30;
+
 
 function asTimestamp(value) {
   if (!value) {
@@ -44,6 +47,14 @@ export async function createGalleryLinkToken(gallery) {
     },
     await getGallerySigningSecret(),
   );
+}
+
+export async function getGalleryLinkToken(gallery) {
+  return unstable_cache(
+    () => createGalleryLinkToken(gallery),
+    ["gallery-link-token", gallery.id, String(gallery.tokenVersion)],
+    { revalidate: LINK_DURATION_SECONDS },
+  )();
 }
 
 export async function resolveGalleryToken(token) {

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { createGalleryLinkToken } from "@/features/private-gallery/server/gallery-access";
+import { getGalleryLinkToken } from "@/features/private-gallery/server/gallery-access";
 import { ensureDevelopmentGallery } from "@/features/private-gallery/server/gallery-repository";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +11,6 @@ export async function GET() {
   }
 
   const gallery = await ensureDevelopmentGallery();
-  const token = await createGalleryLinkToken(gallery);
+  const token = await getGalleryLinkToken(gallery);
   redirect(`/gallery/${encodeURIComponent(token)}`);
 }

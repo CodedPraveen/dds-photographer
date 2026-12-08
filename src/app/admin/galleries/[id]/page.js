@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import GalleryMediaManager from "@/features/admin/components/GalleryMediaManager";
+import GalleryQrCode from "@/features/admin/components/GalleryQrCode";
 import {
   deleteGallery,
   revokeGallery,
@@ -9,7 +10,11 @@ import {
 } from "@/features/admin/server/actions";
 import { requireAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
-import { createGalleryLinkToken } from "@/features/private-gallery/server/gallery-access";
+import {
+  buildGalleryUrl,
+  getGalleryLinkToken,
+} from "@/features/private-gallery/server/gallery-access";
+import QRCode from "qrcode";
 
 export default async function GalleryAdminPage({ params, searchParams }) {
   await requireAdmin();
@@ -43,10 +48,15 @@ export default async function GalleryAdminPage({ params, searchParams }) {
 
   if (!gallery) notFound();
 
-  const token = gallery.isActive ? await createGalleryLinkToken(gallery) : null;
+  const token = gallery.isActive ? await getGalleryLinkToken(gallery) : null;
 
-  const galleryUrl = token
-    ? `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/gallery/${encodeURIComponent(token)}`
+  const galleryUrl = token ? buildGalleryUrl(token) : null;
+  const qrDataUrl = galleryUrl
+    ? await QRCode.toDataURL(galleryUrl, {
+        errorCorrectionLevel: "M",
+        margin: 2,
+        width: 320,
+      })
     : null;
 
   return (
@@ -152,16 +162,18 @@ export default async function GalleryAdminPage({ params, searchParams }) {
         </div>
 
         {galleryUrl ? (
-          <div className="gallery-private-link">
-            <a href={galleryUrl} target="_blank" rel="noreferrer">
-              {galleryUrl}
-            </a>
-          </div>
+          <GalleryQrCode galleryUrl={galleryUrl} qrDataUrl={qrDataUrl} />
         ) : (
           <div className="gallery-warning-message">
             This gallery is inactive. Its private link is currently unavailable.
           </div>
         )}
+
+        <p className="admin-help-text">
+          This QR code contains the same signed 30-day link shown above. A new
+          token is generated when this admin page renders; revoking the gallery
+          increments its token version and invalidates previously issued links.
+        </p>
 
         <form action={revokeGallery.bind(null, id)}>
           <button
