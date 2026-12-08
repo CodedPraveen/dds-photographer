@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+import {
+  canSubmitSearch,
+  getFaceSearchUiError,
+  getGalleryMediaUrl,
+  validateSelfieFile,
+} from "../src/features/private-gallery/components/find-my-photos-ui.mjs";
+
+test("selfie UI validation accepts supported images and rejects invalid input", () => {
+  assert.equal(validateSelfieFile({ type: "image/jpeg", size: 100 }), "");
+  assert.equal(
+    validateSelfieFile({ type: "image/gif", size: 100 }),
+    "Choose a JPEG, PNG, or WebP image under 10 MB.",
+  );
+  assert.equal(
+    validateSelfieFile({ type: "image/png", size: 0 }),
+    "Choose a JPEG, PNG, or WebP image under 10 MB.",
+  );
+  assert.equal(
+    validateSelfieFile(null),
+    "Choose a selfie to search this gallery.",
+  );
+});
+
+test("search UI requires consent, a file, and a non-loading state", () => {
+  const selectedFile = { type: "image/jpeg", size: 100 };
+  assert.equal(
+    canSubmitSearch({
+      consentState: "not-granted",
+      selectedFile,
+      searchStatus: "idle",
+    }),
+    false,
+  );
+  assert.equal(
+    canSubmitSearch({
+      consentState: "withdrawn",
+      selectedFile,
+      searchStatus: "idle",
+    }),
+    false,
+  );
+  assert.equal(
+    canSubmitSearch({
+      consentState: "consented",
+      selectedFile: null,
+      searchStatus: "idle",
+    }),
+    false,
+  );
+  assert.equal(
+    canSubmitSearch({
+      consentState: "consented",
+      selectedFile,
+      searchStatus: "loading",
+    }),
+    false,
+  );
+  assert.equal(
+    canSubmitSearch({
+      consentState: "consented",
+      selectedFile,
+      searchStatus: "idle",
+    }),
+    true,
+  );
+});
+
+test("result media URLs remain scoped to the signed gallery token and media ID", () => {
+  assert.equal(
+    getGalleryMediaUrl("token/with spaces", "media/one"),
+    "/gallery/token%2Fwith%20spaces/media/media%2Fone",
+  );
+});
+
+test("UI maps authorization, consent, validation, and service failures safely", () => {
+  assert.match(getFaceSearchUiError(401), /expired/);
+  assert.match(
+    getFaceSearchUiError(403, {
+      error: "Separate face-search consent is required.",
+    }),
+    /consent/,
+  );
+  assert.match(getFaceSearchUiError(422), /valid selfie/);
+  assert.match(getFaceSearchUiError(503), /temporarily unavailable/);
+});
+
+test("browser UI source contains no Python service secret or secret header", async () => {
+  const source = await readFile(
+    new URL(
+      "../src/features/private-gallery/components/FindMyPhotos.jsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.equal(source.includes("FACE_SEARCH_SERVICE_SECRET"), false);
+  assert.equal(source.includes("X-Dev-Face-Secret"), false);
+});
