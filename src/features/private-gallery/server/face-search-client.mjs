@@ -3,6 +3,32 @@ import "server-only";
 import sharp from "sharp";
 
 const timeoutMs = 10_000;
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+function stripPngAncillaryChunks(bytes) {
+  if (!bytes.subarray(0, 8).equals(PNG_SIGNATURE))
+    throw new Error("Face search image normalization produced invalid PNG.");
+  const chunks = [bytes.subarray(0, 8)];
+  let offset = 8;
+  let ended = false;
+  while (offset + 12 <= bytes.length) {
+    const length = bytes.readUInt32BE(offset);
+    const end = offset + 12 + length;
+    if (end > bytes.length)
+      throw new Error("Face search image normalization produced invalid PNG.");
+    const type = bytes.toString("ascii", offset + 4, offset + 8);
+    if (type === "IHDR" || type === "IDAT" || type === "IEND")
+      chunks.push(bytes.subarray(offset, end));
+    offset = end;
+    if (type === "IEND") {
+      ended = true;
+      break;
+    }
+  }
+  if (!ended || offset !== bytes.length)
+    throw new Error("Face search image normalization produced invalid PNG.");
+  return Buffer.concat(chunks);
+}
 
 function serviceConfig() {
   return {
@@ -47,11 +73,15 @@ async function request(path, options = {}) {
 }
 
 export async function normalizeDevelopmentImage(bytes) {
-  return sharp(bytes, { failOn: "error", limitInputPixels: 4_000_000 })
+  const normalized = await sharp(bytes, {
+    failOn: "error",
+    limitInputPixels: 4_000_000,
+  })
     .rotate()
     .removeAlpha()
     .png({ compressionLevel: 9 })
     .toBuffer();
+  return stripPngAncillaryChunks(normalized);
 }
 
 export async function indexDevelopmentMedia({

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import math
 
 import numpy as np
@@ -9,6 +10,9 @@ from evaluation.images import ImageError
 from evaluation.yunet import YuNetError
 
 from .postgres import transaction
+
+
+logger = logging.getLogger(__name__)
 
 
 class DevelopmentSearch:
@@ -25,7 +29,11 @@ class DevelopmentSearch:
         try:
             prepared = decode_and_preprocess(image)
             rows, _ = detect_faces(self.worker.detector, prepared)
-        except (ImageError, YuNetError) as error:
+        except ImageError as error:
+            logger.warning("development selfie image validation failed: %s", type(error).__name__)
+            raise ValueError("invalid_selfie") from error
+        except YuNetError as error:
+            logger.warning("development selfie detector failed: %s", type(error).__name__)
             raise ValueError("invalid_selfie") from error
         if rows is None or len(rows) == 0:
             raise ValueError("no_face")
