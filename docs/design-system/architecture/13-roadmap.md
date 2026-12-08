@@ -90,6 +90,14 @@ R2 and Redis + BullMQ are selected directions; neither is integrated yet.
 
 Default expiry, maximum lifetime, retention/deletion schedule, and PIN rotation/reissue and abuse controls remain to be specified. Distinguish gallery availability, gallery-link token expiry (currently 30 days), visitor cookie expiry (currently 12 hours), and permanent retention/deletion.
 
+### Face Search product roadmap
+
+The [official five-phase Face Search roadmap](../../ai/FACE_SEARCH_ROADMAP.md)
+records the approved complete product direction and acceptance gates. Its five
+product phases use separate numbering from the website phases in this document
+and historical SFace engineering phases. Production implementation requires
+separate approval and verification. Keep `FACE_SEARCH_ENABLED=false`.
+
 ### Face-recognition architecture and privacy
 
 - Implement the selected YuNet + OpenCV + SFace ONNX pipeline in a separate FastAPI service
@@ -101,9 +109,11 @@ Default expiry, maximum lifetime, retention/deletion schedule, and PIN rotation/
 - Never make ordinary gallery access conditional on face-search opt-in
 - Define deletion of source and derived face-search data
 
-The existing gallery-entry consent is not face-search consent. The selected
-architecture is not implemented; no face-search functionality is currently
-implemented.
+The existing gallery-entry consent is not face-search consent. YuNet/SFace,
+strict cohort intake, accuracy/calibration, persistence and gallery-search
+prototypes exist as **Evaluation Only** under `ai-service/evaluation/`.
+Production face indexing, gallery search, selfie search and personalized delivery
+are **Not Implemented**. Authorized real-data validation remains incomplete.
 
 ### Video
 

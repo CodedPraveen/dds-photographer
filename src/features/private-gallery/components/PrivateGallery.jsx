@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { FindMyPhotos } from "./FindMyPhotos";
 import styles from "./PrivateGallery.module.css";
 
 export function PrivateGallery({ gallery, token }) {
@@ -12,6 +13,8 @@ export function PrivateGallery({ gallery, token }) {
         </div>
         <p className={styles.privateNote}>Private access</p>
       </header>
+
+      <FindMyPhotos token={token} />
 
       {gallery.media.length ? (
         <section

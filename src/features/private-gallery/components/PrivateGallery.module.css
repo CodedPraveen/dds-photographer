@@ -235,6 +235,21 @@
   color: var(--dds-color-muted);
 }
 
+.findPhotos {
+  width: min(100%, var(--dds-container-max));
+  margin: var(--dds-space-8) auto;
+  padding: var(--dds-space-6);
+  border: 1px solid var(--dds-color-border);
+  border-radius: var(--dds-radius-md);
+}
+
+.findPhotos h2 { font-size: clamp(1.5rem, 4vw, 2.5rem); }
+.findPhotos p { margin-block: var(--dds-space-3); color: var(--dds-color-muted); }
+.findButton { display: inline-block; margin-top: var(--dds-space-3); padding: var(--dds-space-3) var(--dds-space-4); border: 1px solid var(--dds-color-border); border-radius: var(--dds-radius-md); cursor: pointer; }
+.findButton input { display: block; margin-top: var(--dds-space-2); max-width: 100%; }
+.findDetails { margin-top: var(--dds-space-4); }
+.selfiePreview { display: block; max-width: min(100%, 18rem); max-height: 20rem; object-fit: contain; margin-block: var(--dds-space-4); }
+
 @media (min-width: 48rem) {
   .entryShell {
     grid-template-columns: minmax(0, 1.08fr) minmax(24rem, 0.92fr);

@@ -78,9 +78,9 @@ def test_database_requires_marker(database, monkeypatch):
 
 def test_migration_application_checksum_and_rerun(database, tmp_path, monkeypatch):
     scripts = migrate_postgres.discover_migrations()
-    assert list(scripts) == [1, 2]
+    assert list(scripts) == [1, 2, 3]
     assert scripts[1].parent == migrate_postgres.MIGRATIONS_DIR
-    assert migrate_postgres.migrate() in ((1, 2), (2,), ())
+    assert migrate_postgres.migrate() in ((1, 2, 3), (2, 3), (3,), ())
     assert migrate_postgres.migrate() == ()
     with postgres.connect() as connection:
         assert connection.execute(
@@ -158,6 +158,7 @@ def test_failed_replacement_rolls_back_delete_and_partial_insert(repository, bad
 def test_native_migration_converts_legacy_rows_and_preserves_metadata(repository):
     scripts = migrate_postgres.discover_migrations()
     with postgres.connect() as connection, connection.transaction(force_rollback=True):
+        connection.execute("DROP TABLE ai_private.evaluation_index_face_details")
         connection.execute("DROP TABLE ai_private.evaluation_face_records")
         connection.execute(scripts[1].read_text(encoding="utf-8"))
         connection.execute("""

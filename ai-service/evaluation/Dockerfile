@@ -9,6 +9,7 @@ RUN python -m pip install --no-cache-dir --require-hashes --only-binary=:all: -r
 COPY evaluation/*.py evaluation/models.json ./evaluation/
 COPY evaluation/models/face_detection_yunet_2023mar.onnx evaluation/models/face_recognition_sface_2021dec.onnx ./evaluation/models/
 COPY evaluation/licenses/YUNET-MIT.txt evaluation/licenses/SFACE-APACHE-2.0.txt ./evaluation/licenses/
+COPY evaluation/migrations/*.sql ./evaluation/migrations/
 COPY evaluation/tests/*.py ./evaluation/tests/
 COPY evaluation/tests/fixtures/synthetic-portrait.png ./evaluation/tests/fixtures/
 

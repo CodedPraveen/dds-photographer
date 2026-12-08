@@ -40,6 +40,8 @@ function fixture({
 } = {}) {
   let storedFile = { ...file };
   let media = existingMedia;
+  let lifecycle = null;
+  const events = [];
   let lockTail = Promise.resolve();
   const lock = async () => {
     const previous = lockTail;
@@ -76,6 +78,8 @@ function fixture({
         return media;
       },
     },
+    mediaLifecycle: { create: async ({ data }) => { lifecycle = { ...data, revision: 1, deleted: false }; return lifecycle; } },
+    mediaLifecycleEvent: { create: async ({ data }) => { events.push(data); return data; } },
   };
   return {
     getCurrentAdmin: async () => ({ id: "admin-1", isActive: true }),
@@ -85,7 +89,14 @@ function fixture({
       galleryMedia: { findFirst: async () => media },
       $transaction: async (callback) => {
         await lock();
-        return callback(tx);
+        const previous = { storedFile: { ...storedFile }, media, lifecycle, eventCount: events.length };
+        try { return await callback(tx); } catch (error) {
+          storedFile = previous.storedFile;
+          media = previous.media;
+          lifecycle = previous.lifecycle;
+          events.length = previous.eventCount;
+          throw error;
+        }
       },
     },
     objectExists: async () => true,
@@ -94,7 +105,7 @@ function fixture({
     audit: async () => {},
     lock: async () => {},
     get state() {
-      return { file: storedFile, media };
+      return { file: storedFile, media, lifecycle, events };
     },
   };
 }
@@ -207,4 +218,23 @@ test("successful completion is transactional and concurrent duplicates share one
   assert.equal(results[0].media.id, "media-1");
   assert.equal(results[1].media.id, "media-1");
   assert.equal(dependencies.state.file.status, "VERIFIED");
+  assert.equal(dependencies.state.lifecycle.revision, 1);
+  assert.deepEqual(dependencies.state.events.map(({ eventType, revision }) => ({ eventType, revision })), [{ eventType: "created", revision: 1 }]);
+});
+
+test("failed outbox insertion rolls back media and file verification", async () => {
+  const dependencies = fixture();
+  dependencies.prisma.$transaction = async (callback) => {
+    const original = dependencies.state;
+    const tx = {
+      galleryMedia: { findFirst: async () => null, count: async () => 0, create: async () => ({ id: "media-1" }) },
+      uploadFile: { findUnique: async () => ({ status: "UPLOADED" }), update: async () => {} },
+      mediaLifecycle: { create: async () => {} },
+      mediaLifecycleEvent: { create: async () => { throw new Error("outbox failure"); } },
+    };
+    try { return await callback(tx); } finally { assert.equal(original.events.length, 0); }
+  };
+  await assert.rejects(completeUpload({ sessionId: "session-1", fileId: "file-1", dependencies }), /outbox failure/);
+  assert.equal(dependencies.state.media, null);
+  assert.equal(dependencies.state.events.length, 0);
 });

@@ -137,6 +137,53 @@ model GalleryMedia {
   @@index([galleryId, sortOrder])
 }
 
+model MediaLifecycle {
+  mediaId String @id
+  galleryId String
+  revision Int @default(1)
+  deleted Boolean @default(false)
+  updatedAt DateTime @updatedAt
+  @@index([galleryId, mediaId])
+}
+
+model MediaLifecycleEvent {
+  id String @id @default(cuid())
+  galleryId String
+  mediaId String
+  revision Int
+  eventType String
+  idempotencyKey String @unique
+  status String @default("PENDING")
+  attempts Int @default(0)
+  availableAt DateTime @default(now())
+  leaseUntil DateTime?
+  lastError String?
+  createdAt DateTime @default(now())
+  processedAt DateTime?
+  @@unique([mediaId, revision])
+  @@index([status, availableAt])
+  @@index([galleryId, mediaId])
+}
+
+model EvaluationJob {
+  id String @id @default(cuid())
+  galleryId String
+  adminId String
+  datasetId String
+  status String @default("STAGED")
+  manifestSha256 String
+  manifestReference String
+  resultReference String?
+  resultSha256 String?
+  attempts Int @default(0)
+  failureCode String?
+  createdAt DateTime @default(now())
+  startedAt DateTime?
+  completedAt DateTime?
+  @@index([galleryId, createdAt])
+  @@index([status, createdAt])
+}
+
 model GalleryVisitor {
   id          String   @id @default(cuid())
   galleryId   String

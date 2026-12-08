@@ -134,8 +134,10 @@ def _summarize(entries, parsed, expected_conditions):
     }
 
 
-def audit_dataset(manifest, root, min_iou=DEFAULT_MIN_IOU, expected_conditions=()):
+def audit_dataset(manifest, root, min_iou=DEFAULT_MIN_IOU, expected_conditions=(), *, cohort=None):
     validate_min_iou(min_iou)
+    if cohort is not None and cohort not in SPLITS:
+        raise ValueError("invalid cohort")
     errors = Counter()
     digest, entries, parsed, validated = None, [], [], []
     try:
@@ -147,7 +149,9 @@ def audit_dataset(manifest, root, min_iou=DEFAULT_MIN_IOU, expected_conditions=(
         errors[_public_error(error)] += 1
     else:
         try:
-            validated = validate_labelled_cases(entries)
+            validated = validate_labelled_cases(entries, required_split=cohort or "evaluation")
+            if cohort and any(case["labels"]["split"] != cohort for case in validated):
+                raise DatasetError("manifest contains another cohort")
         except DatasetError as error:
             errors[_public_error(error)] += 1
         for case in entries:
