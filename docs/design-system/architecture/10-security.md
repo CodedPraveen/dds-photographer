@@ -40,8 +40,10 @@ Security details remain unresolved and must be reviewed before implementation:
 
 The selected face-search architecture is YuNet detection, OpenCV processing and
 inference, SFace ONNX embeddings, a separate FastAPI service, and PostgreSQL +
-pgvector similarity search. No face-search feature is currently implemented or
-approved for production.
+pgvector similarity search. A development-only Next.js integration currently
+implements separate consent, withdrawal, indexing, and gallery-scoped search
+for explicitly authorized local test galleries. No production face-search
+feature is approved or enabled.
 
 Before collecting a selfie/face image or creating, storing, comparing, or
 otherwise processing a face embedding or match result:

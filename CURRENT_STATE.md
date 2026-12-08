@@ -1,6 +1,6 @@
 # DDS Photographer — Current State
 
-> Verified against the current workspace source tree on 2026-12-07.
+> Verified against the current workspace source tree on 2026-12-08.
 > Update this file whenever implementation status changes.
 
 ## Status definitions
@@ -89,10 +89,13 @@ Current Prisma models:
 - `MediaDerivative`
 - `ProcessingJob`
 - `MediaTrash`
+- `GalleryFaceSearchConsent` (development-only consent evidence)
+- `DevelopmentMediaMapping` (development-only Next.js/Python media mapping)
 
 These Phase 6 foundation models exist in the schema and migration history, but
 their presence does not mean complete upload, processing, or cleanup workflows
-are implemented. Face-search consent and biometric models do not exist.
+are implemented. Development-only face-search consent and media-mapping models
+are present; they do not represent production biometric storage or approval.
 
 ## Selected — not implemented
 
@@ -140,7 +143,7 @@ as implemented Phase 6 features. Cloudflare R2 is reserved for future production
 storage and is not active; Redis/BullMQ remains selected but live Upstash/BullMQ
 compatibility is unverified, and the separate worker is still pending.
 
-## Face search - synthetic development complete; production not implemented
+## Face search - development integration implemented; production not implemented
 
 - **Phase 1 - evaluation complete:** pinned YuNet and OpenCV SFace ONNX models,
   source/checksum verification, alignment, and 128-dimensional embedding checks
@@ -149,18 +152,29 @@ compatibility is unverified, and the separate worker is still pending.
   synthetic image validation, detection, alignment, embedding, cosine
   comparison, and zero/one/multiple-face outcomes. It is not connected to a
   production database.
-- **Phase 3 - synthetic development complete:** the root FastAPI service exposes
-  health/readiness only, rejects non-empty request bodies, defaults
-  `FACE_SEARCH_ENABLED` to `false`, and fails startup if the flag is enabled.
-  Readiness does not connect to a database. The separate evaluation API wraps
-  the engine only inside its isolated evaluation environment.
+- **Development integration implemented:** the separate Python development
+  service under `ai-service/development/` supports authorized gallery
+  registration, participant registration, consent, indexing, replacement,
+  deletion, withdrawal, and gallery-scoped search for local test data. The
+  Next.js routes under `/gallery/[token]/find-my-photos` keep the Python secret
+  server-side, require the signed visitor grant and separate consent, and map
+  only current authorized gallery media into browser results.
+- The Find My Photos UI supports explicit unchecked-by-default consent,
+  withdrawal, validated selfie selection, loading/error/no-match states, and
+  private gallery result rendering. The current UI and integration are
+  development-only and are not production face search.
+- The root FastAPI production-boundary service still exposes health/readiness
+  only, rejects non-empty request bodies, defaults `FACE_SEARCH_ENABLED` to
+  `false`, and fails startup if the flag is enabled. Readiness does not connect
+  to a database. The separate evaluation API remains isolated.
 - Synthetic assertion and replay modules remain reference/test code. The
   process-local replay ledger, fixed test key, and SQLite reference store are
   not production authorization, replay protection, or database structures.
-- **Production Phase 3 remains partial; Phase 4 is not ready for
-  implementation.** No production face-search/index/delete endpoint, biometric
-  schema or migration, production assertion issuer, or real-photo processing
-  exists. `FACE_SEARCH_ENABLED=false` remains mandatory.
+- **Production face search remains not implemented.** No production
+  face-search/index/delete endpoint, production assertion issuer, or production
+  biometric processing exists. Production schema, retention, identity,
+  privacy, licensing, and operational gates remain open.
+  `FACE_SEARCH_ENABLED=false` remains mandatory.
 - Selected target architecture remains YuNet + OpenCV SFace ONNX, a separate
   FastAPI/Uvicorn service, and PostgreSQL + pgvector (128 dimensions). MTCNN,
   PyTorch, and Torchvision remain excluded from the initial implementation.
@@ -174,10 +188,10 @@ compatibility is unverified, and the separate worker is still pending.
 ## Important privacy distinction
 
 `GalleryVisitor.consent` and `consentedAt` are current gallery-entry consent fields.
-They must not be reused as face-search consent. Face-search requires a separate
-purpose-specific optional affirmative choice, an unchecked-by-default control,
-notice/version evidence, timestamp, withdrawal, and deletion lifecycle. Ordinary
-gallery access must remain available to guests who decline face search.
+They are not reused as face-search consent. The development UI and route record
+a separate purpose-specific optional affirmative choice, notice/version
+evidence, timestamp, withdrawal, and gallery/visitor scope. Ordinary gallery
+access remains available to guests who decline or withdraw face search.
 
 ## Known policy details still open
 

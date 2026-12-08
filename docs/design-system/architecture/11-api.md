@@ -1,6 +1,6 @@
 # API and Route Contract
 
-> Updated 2026-10-26. Lists routes verified in current App Router source. Admin, upload, video, and face-search APIs are not implemented.
+> Updated 2026-12-08. Lists routes verified in current App Router source. Admin, upload, and video APIs remain incomplete; development-only face-search routes are implemented for authorized local galleries.
 
 ## 1. Implemented routes
 
@@ -29,6 +29,24 @@ Current fields: name, mobile, email, and explicit gallery-entry consent. Server 
 
 This is gallery-entry consent only. It does not authorize face search, selfie capture, embeddings, or matching.
 
+## 4. Development-only face-search routes
+
+These routes are available only when `FACE_SEARCH_LOCAL_ENABLED=true` and the
+resolved gallery ID starts with `dev-face-`. They preserve the signed gallery
+token and visitor cookie boundary. The Python service secret is used only by
+server-side Next.js code.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| POST | `/gallery/[token]/find-my-photos/consent` | Registers the development gallery and participant, grants separate consent, and returns `{ consentId, status: "consented" }`. |
+| POST | `/gallery/[token]/find-my-photos/consent/withdraw` | Withdraws the active development consent and returns `{ status: "withdrawn", idempotent }`. |
+| POST | `/gallery/[token]/find-my-photos` | Requires active separate consent and multipart `selfie`; returns `{ evaluationOnly: false, galleryId, model, matches }`, where matches contain only current authorized media `{ id, altText }`. |
+
+Unauthorized visitors receive `401`, unavailable galleries `404`, disabled or
+non-development galleries `403`, missing consent `403`, invalid selfies `422`,
+and Python/service failures `503`. These are development integration contracts,
+not production API approval.
+
 ## 4. GET /gallery/[token]/media/[mediaId]
 
 - Revalidates gallery-link token.
@@ -45,12 +63,12 @@ Never expose raw storage keys, bucket credentials, or unrestricted object URLs t
 
 Creates/reuses local sample gallery and redirects to a signed gallery link. Returns 404 in production or whenever `DATABASE_URL` is configured. Keep it unavailable in production.
 
-## 6. Planned API surfaces — not implemented
+## 7. Planned API surfaces — not implemented
 
-Admin authentication/session, gallery CRUD, shared six-digit gallery-PIN management, expiry extension/revocation, R2 upload authorization/completion, processing status/retry, QR generation, and face-search consent/search are future work. Do not invent endpoint paths or payloads before their API designs are approved.
+Admin authentication/session, gallery CRUD, shared six-digit gallery-PIN management, expiry extension/revocation, R2 upload authorization/completion, processing status/retry, QR generation, and production face-search consent/search are future work. Do not invent endpoint paths or payloads before their API designs are approved.
 
-Face-search APIs must not be implemented before separate consent, retention, deletion, and security design is complete.
+The development-only routes above must not be treated as production face-search APIs. Production face search still requires separate consent, retention, deletion, identity, and security approval.
 
-## 7. Contract maintenance
+## 8. Contract maintenance
 
 When a route or Server Action changes, update `../production/API_REFERENCE.md` and this document together. Verify method, path, authorization, validation, response, and error behavior against source.

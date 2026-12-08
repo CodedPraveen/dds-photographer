@@ -25,9 +25,9 @@ synthetic service phase does not complete a product phase below.
 | --- | --- | --- |
 | 1. Recognition Evaluation | Evaluation Only; framework present, authorized accuracy validation incomplete | Not Implemented |
 | 2. Background Face Indexing | Planned; isolated processing and persistence prototypes are Evaluation Only | Not Implemented |
-| 3. Gallery-wide Face Search | Evaluation Only gallery-search prototype; product integration Planned | Not Implemented |
-| 4. Visitor Selfie Search | Planned | Not Implemented |
-| 5. QR-code Delivery and Personalized Galleries | Partially Implemented through existing private-gallery authorization only; QR/PIN and personalized results Planned | Face-search delivery Not Implemented |
+| 3. Gallery-wide Face Search | Development-only Next.js/Python integration implemented for authorized local galleries; production not implemented | Not Implemented |
+| 4. Visitor Selfie Search | Development-only consent, selfie, withdrawal, and results UI/routes implemented; production not implemented | Not Implemented |
+| 5. QR-code Delivery and Personalized Galleries | Partially Implemented through existing private-gallery authorization and development-only face-search results; QR/PIN and production personalized results Planned | Face-search delivery Not Implemented |
 
 ## Phase 1 — Recognition Evaluation
 
@@ -86,7 +86,7 @@ stores and prevent retries or restores from resurrecting deleted data.
 | Compare query embeddings only with eligible faces in a selected gallery | Evaluation Only |
 | Aggregate face matches into original-media results | Evaluation Only |
 | Ranking, thresholding and model/version scoping | Evaluation Only |
-| Authorized application integration and private result delivery | Planned; Not Implemented in production |
+| Authorized application integration and private result delivery | Development-only integration implemented; Not Implemented in production |
 
 Dependencies include Phase 2's authorized index, Phase 1's reviewed calibration,
 approved service authorization contracts, result semantics and performance targets.
@@ -103,15 +103,16 @@ privacy-safe logging and failure behavior before release.
 
 | Feature | Status |
 | --- | --- |
-| Separate optional affirmative face-search consent and notice | Planned |
-| Selfie capture/upload and secure query processing | Planned |
-| Accessible visitor search/results interface | Planned |
-| Withdrawal, source/derived-data retention and deletion | Planned |
+| Separate optional affirmative face-search consent and notice | Development-only UI/route implemented; production Planned |
+| Selfie capture/upload and secure query processing | Development-only UI/route implemented; production Planned |
+| Accessible visitor search/results interface | Development-only UI implemented; production Planned |
+| Withdrawal, source/derived-data retention and deletion | Development-only withdrawal route implemented; production lifecycle Planned |
 
-All production features in this phase are **Not Implemented**. Dependencies
-include Phase 3, approved visitor authorization, notice wording/version evidence,
-selfie validation and temporary-data policy, consent records, and withdrawal and
-deletion contracts. This roadmap defines no new database model or endpoint.
+All production features in this phase are **Not Implemented**. The current
+development flow uses the existing `GalleryFaceSearchConsent` and
+`DevelopmentMediaMapping` models plus the routes documented in the API contract;
+it does not establish production retention, identity, deletion, or biometric
+approval.
 
 Acceptance requires an unchecked-by-default opt-in before collection or processing,
 ordinary gallery access when declined, secure bounded query handling, and useful
@@ -127,12 +128,12 @@ Email, mobile, gallery cookies and the shared PIN do not establish personal iden
 | Signed private-gallery link, gallery-scoped visitor grant and media access | Implemented foundation |
 | QR-code generation and gallery entry | Planned |
 | Owner-selected shared six-digit gallery PIN workflow | Planned |
-| Optional selfie-search entry point and personalized matching-photo results | Planned |
+| Optional selfie-search entry point and personalized matching-photo results | Development-only implemented; production Planned |
 
 The product phase is **Partially Implemented** through its access foundation.
 Dependencies include Phase 4, approved PIN storage/rotation/attempt controls,
 QR/link lifecycle, gallery availability and expiry policy, and private delivery.
-QR/PIN and personalized face-search delivery are **Not Implemented**.
+QR/PIN and production personalized face-search delivery are **Not Implemented**.
 
 Acceptance requires QR entry through the existing private-gallery authorization,
 verified PIN abuse controls, revocation and expiry behavior, and an optional search
