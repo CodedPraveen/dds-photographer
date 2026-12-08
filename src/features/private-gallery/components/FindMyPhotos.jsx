@@ -25,7 +25,8 @@ export function FindMyPhotos({ token }) {
   const [matches, setMatches] = useState([]);
   const [searchStatus, setSearchStatus] = useState("idle");
   const [error, setError] = useState("");
-  const input = useRef(null);
+  const cameraInput = useRef(null);
+  const galleryInput = useRef(null);
 
   useEffect(
     () => () => {
@@ -40,7 +41,8 @@ export function FindMyPhotos({ token }) {
     setSelectedFile(null);
     setMatches([]);
     setSearchStatus("idle");
-    if (input.current) input.current.value = "";
+    if (cameraInput.current) cameraInput.current.value = "";
+    if (galleryInput.current) galleryInput.current.value = "";
   }
 
   function choose(file) {
@@ -249,18 +251,34 @@ export function FindMyPhotos({ token }) {
 
         {consentState === "consented" && (
           <div className={styles.searchPanel}>
-            <label className={styles.filePicker}>
-              Choose a selfie
-              <input
-                ref={input}
-                className={styles.fileInput}
-                type="file"
-                accept={SUPPORTED_SELFIE_TYPES.join(",")}
-                capture="user"
-                disabled={controlsBusy}
-                onChange={(event) => choose(event.target.files?.[0])}
-              />
-            </label>
+
+            <div className={styles.selfieActions}>
+              <label className={styles.filePicker}>
+                Take a selfie
+                <input
+                  ref={cameraInput}
+                  className={styles.fileInput}
+                  type="file"
+                  accept={SUPPORTED_SELFIE_TYPES.join(",")}
+                  capture="user"
+                  disabled={controlsBusy}
+                  onChange={(event) => choose(event.target.files?.[0])}
+                />
+              </label>
+
+              <label className={styles.filePicker}>
+                Choose a photo
+                <input
+                  ref={galleryInput}
+                  className={styles.fileInput}
+                  type="file"
+                  accept={SUPPORTED_SELFIE_TYPES.join(",")}
+                  disabled={controlsBusy}
+                  onChange={(event) => choose(event.target.files?.[0])}
+                />
+              </label>
+            </div>
+
             {preview && (
               <div className={styles.previewCard}>
                 <Image
