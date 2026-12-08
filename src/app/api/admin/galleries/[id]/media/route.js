@@ -261,8 +261,8 @@ export async function POST(request, { params }) {
           const mapping = await prisma.developmentMediaMapping.upsert({ where: { galleryId_mediaId: { galleryId, mediaId } }, create: { galleryId, pythonGalleryId: galleryId, mediaId, pythonMediaId: `dev-${mediaId}`, mediaRevision: lifecycle.revision, indexingStatus: "PENDING", modelId: "sface", modelVersion: "2021dec" }, update: { mediaRevision: lifecycle.revision, indexingStatus: "PENDING", lastError: null } });
           try {
             const indexed = replacing
-              ? await replaceDevelopmentMedia({ galleryId, mediaId: mapping.pythonMediaId, revision: lifecycle.revision, participantId: consent.participantId, authorizationRef: consent.authorizationRef, bytes: buffer })
-              : await indexDevelopmentMedia({ galleryId, mediaId: mapping.pythonMediaId, revision: lifecycle.revision, participantId: consent.participantId, authorizationRef: consent.authorizationRef, bytes: buffer });
+              ? await replaceDevelopmentMedia({ galleryId, mediaId: mapping.pythonMediaId, revision: lifecycle.revision, participantId: consent.participantId, authorizationRef: galleryAuthorizationRef, bytes: buffer })
+              : await indexDevelopmentMedia({ galleryId, mediaId: mapping.pythonMediaId, revision: lifecycle.revision, participantId: consent.participantId, authorizationRef: galleryAuthorizationRef, bytes: buffer });
             await prisma.developmentMediaMapping.update({ where: { id: mapping.id }, data: { indexingStatus: ["succeeded", "replaced"].includes(indexed.status) ? "INDEXED" : "FAILED", pythonJobId: indexed.job_id || null, lastError: ["succeeded", "replaced"].includes(indexed.status) ? null : indexed.status } });
           } catch (error) {
             await prisma.developmentMediaMapping.update({ where: { id: mapping.id }, data: { indexingStatus: "FAILED", lastError: error.message || "indexing failed" } });
