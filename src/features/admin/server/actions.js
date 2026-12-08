@@ -16,6 +16,11 @@ import {
   verifyPassword,
 } from "./auth";
 import { deleteGalleryMedia } from "./delete-gallery-media";
+import {
+  authenticateAdmin,
+  establishAdminSession,
+  normalizeLoginEmail,
+} from "./login-auth.mjs";
 import { prisma } from "./prisma";
 import {
   checkLoginRateLimit,
@@ -25,26 +30,34 @@ import {
 import { verifyTotp } from "./totp.mjs";
 
 export async function login(_previous, formData) {
-  const email = String(formData.get("email") || "")
-    .trim()
-    .toLowerCase();
+  const email = normalizeLoginEmail(formData.get("email"));
   const password = String(formData.get("password") || "");
   const code = String(formData.get("code") || "");
   const rateKey = email || "unknown";
   if (!(await checkLoginRateLimit(prisma, rateKey)).allowed)
     return { error: "Too many attempts. Please try again later." };
-  const admin = await prisma.adminUser.findUnique({ where: { email } });
-  if (
-    !admin ||
-    !(await verifyPassword(admin.passwordHash, password)) ||
-    !verifyTotp(getAdminTotpSecret(admin), code)
-  ) {
+  const authentication = await authenticateAdmin({
+    prisma,
+    email,
+    password,
+    code,
+    verifyPassword,
+    getAdminTotpSecret,
+    verifyTotp,
+  });
+  if (!authentication.ok) {
+    if (process.env.NODE_ENV !== "production") {
+      console.warn("Admin login rejected.", { reason: authentication.reason });
+    }
     await recordFailedLogin(prisma, rateKey);
     return { error: "Invalid sign-in details." };
   }
   await clearLoginFailures(prisma, rateKey);
-  await createAdminSession(admin.id);
-  await audit(admin.id, "admin.login", null, null);
+  await establishAdminSession({
+    admin: authentication.admin,
+    createAdminSession,
+    audit,
+  });
   redirect("/admin");
 }
 

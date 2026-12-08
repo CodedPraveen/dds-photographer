@@ -1,16 +1,106 @@
 import { NextResponse } from "next/server";
 
-import { getAuthorizedGalleryVisitor, resolveGalleryToken } from "@/features/private-gallery/server/gallery-access";
-import { rejectProductionSearch } from "@/features/private-gallery/server/search-boundary.mjs";
+import { prisma } from "@/features/admin/server/prisma";
+import { searchDevelopmentGallery } from "@/features/private-gallery/server/face-search-client.mjs";
+import {
+  getFaceSearchAccessError,
+  isValidSelfieFile,
+  mapCurrentGalleryMatches,
+} from "@/features/private-gallery/server/find-my-photos-contract.mjs";
+import {
+  getAuthorizedGalleryVisitor,
+  resolveGalleryToken,
+} from "@/features/private-gallery/server/gallery-access";
+import { selectCurrentGalleryMatches } from "@/features/private-gallery/server/search-results.mjs";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(_request, { params }) {
+const enabled = () => process.env.FACE_SEARCH_LOCAL_ENABLED === "true";
+
+export async function POST(request, { params }) {
   const { token } = await params;
   const gallery = await resolveGalleryToken(token);
-  if (!gallery) return NextResponse.json({ error: "Gallery unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
-  const visitor = await getAuthorizedGalleryVisitor(gallery.id);
-  if (!visitor) return NextResponse.json({ error: "Gallery access required." }, { status: 401, headers: { "Cache-Control": "no-store" } });
-  const result = rejectProductionSearch();
-  return NextResponse.json({ error: result.error }, { status: result.status, headers: { "Cache-Control": "no-store" } });
+  const visitor = gallery
+    ? await getAuthorizedGalleryVisitor(gallery.id)
+    : null;
+  const baseAccessError = getFaceSearchAccessError({
+    gallery,
+    visitor,
+    localEnabled: enabled(),
+  });
+  if (baseAccessError)
+    return NextResponse.json(
+      { error: baseAccessError.error },
+      { status: baseAccessError.status },
+    );
+  const consent =
+    gallery && visitor
+      ? await prisma.galleryFaceSearchConsent.findFirst({
+          where: {
+            galleryId: gallery.id,
+            visitorId: visitor.id,
+            active: true,
+            withdrawnAt: null,
+          },
+        })
+      : null;
+  const accessError = getFaceSearchAccessError({
+    gallery,
+    visitor,
+    localEnabled: enabled(),
+    consent,
+    requireConsent: true,
+  });
+  if (accessError)
+    return NextResponse.json(
+      { error: accessError.error },
+      { status: accessError.status },
+    );
+  const form = await request.formData();
+  const file = form.get("selfie");
+  if (!isValidSelfieFile(file))
+    return NextResponse.json({ error: "Invalid selfie." }, { status: 422 });
+  try {
+    const result = await searchDevelopmentGallery({
+      galleryId: gallery.id,
+      participantId: consent.participantId,
+      consentId: consent.developmentConsentId,
+      bytes: Buffer.from(await file.arrayBuffer()),
+    });
+    const mappings = await prisma.developmentMediaMapping.findMany({
+      where: { galleryId: gallery.id, indexingStatus: "INDEXED" },
+    });
+    const mediaRows = await prisma.galleryMedia.findMany({
+      where: { galleryId: gallery.id },
+      include: { trash: true },
+    });
+    const lifecycles = await prisma.mediaLifecycle.findMany({
+      where: { galleryId: gallery.id },
+    });
+    const lifecycleByMediaId = new Map(
+      lifecycles.map((lifecycle) => [lifecycle.mediaId, lifecycle]),
+    );
+    const media = mediaRows.map((item) => ({
+      ...item,
+      lifecycle: lifecycleByMediaId.get(item.id) || null,
+    }));
+    const matches = mapCurrentGalleryMatches({
+      galleryId: gallery.id,
+      result,
+      mappings,
+      media,
+      selectMatches: selectCurrentGalleryMatches,
+    });
+    return NextResponse.json({
+      evaluationOnly: false,
+      galleryId: gallery.id,
+      model: result.model,
+      matches,
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error.message || "Face search failed." },
+      { status: 503 },
+    );
+  }
 }

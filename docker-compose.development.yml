@@ -1,0 +1,34 @@
+services:
+  face-db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_DB: dds_face_development
+      POSTGRES_USER: dds_face_development
+      POSTGRES_PASSWORD: dds_face_development_local_only
+    volumes:
+      - dds-face-development-data:/var/lib/postgresql
+      - ./ai-service/development/schema.sql:/docker-entrypoint-initdb.d/001-development.sql:ro
+    networks: [face-development]
+  face-api:
+    image: dds-face-eval:phase5
+    environment:
+      APP_ENV: development-face
+      DDS_DEV_FACE_DATABASE_URL: postgresql://dds_face_development:dds_face_development_local_only@face-db:5432/dds_face_development
+      DEV_FACE_SERVICE_SECRET: local-development-secret
+      DEV_FACE_MODEL_MANIFEST: /evaluation/evaluation/models.json
+      DEV_FACE_MODEL_DIR: /evaluation/evaluation/models
+      PYTHONPATH: /workspace/ai-service
+    working_dir: /workspace/ai-service
+    command: ["uvicorn", "development.api:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1"]
+    volumes:
+      - ./ai-service:/workspace/ai-service:ro
+      - ./ai-service/evaluation:/evaluation/evaluation:ro
+      - ./.data/evaluation-handoff/synthetic-smoke/job/fixtures:/workspace/fixtures:ro
+    ports:
+      - "127.0.0.1:18001:8001"
+    depends_on: [face-db]
+    networks: [face-development]
+networks:
+  face-development:
+volumes:
+  dds-face-development-data:

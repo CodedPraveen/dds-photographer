@@ -1,0 +1,54 @@
+import { NextResponse } from "next/server";
+
+import { prisma } from "@/features/admin/server/prisma";
+import { withdrawDevelopmentConsent } from "@/features/private-gallery/server/face-search-client.mjs";
+import { getFaceSearchAccessError } from "@/features/private-gallery/server/find-my-photos-contract.mjs";
+import {
+  getAuthorizedGalleryVisitor,
+  resolveGalleryToken,
+} from "@/features/private-gallery/server/gallery-access";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(_request, { params }) {
+  const { token } = await params;
+  const gallery = await resolveGalleryToken(token);
+  const visitor = gallery
+    ? await getAuthorizedGalleryVisitor(gallery.id)
+    : null;
+  const accessError = getFaceSearchAccessError({
+    gallery,
+    visitor,
+    localEnabled: process.env.FACE_SEARCH_LOCAL_ENABLED === "true",
+  });
+  if (accessError)
+    return NextResponse.json(
+      { error: accessError.error },
+      { status: accessError.status },
+    );
+
+  const consent = await prisma.galleryFaceSearchConsent.findFirst({
+    where: {
+      galleryId: gallery.id,
+      visitorId: visitor.id,
+      active: true,
+      withdrawnAt: null,
+    },
+  });
+  if (!consent)
+    return NextResponse.json({ status: "withdrawn", idempotent: true });
+
+  try {
+    await withdrawDevelopmentConsent(consent.developmentConsentId);
+    await prisma.galleryFaceSearchConsent.update({
+      where: { id: consent.id },
+      data: { active: false, withdrawnAt: new Date() },
+    });
+    return NextResponse.json({ status: "withdrawn", idempotent: false });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error.message || "Face-search withdrawal failed." },
+      { status: 503 },
+    );
+  }
+}

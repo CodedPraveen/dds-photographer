@@ -4,6 +4,33 @@ import { recordMediaDeleted } from "./media-lifecycle.js";
 
 const LEASE_DURATION_MS = 60_000;
 
+async function synchronizeDevelopmentDeletion({ prisma, galleryId, mediaId }) {
+  if (process.env.FACE_SEARCH_LOCAL_ENABLED !== "true" || !galleryId.startsWith("dev-face-")) return "disabled";
+  try {
+    const mapping = await prisma.developmentMediaMapping.findUnique({
+      where: { galleryId_mediaId: { galleryId, mediaId } },
+    });
+    if (!mapping) return "disabled";
+    const { deleteDevelopmentMedia } = await import("../../private-gallery/server/face-search-client.mjs");
+    await deleteDevelopmentMedia({ galleryId: mapping.pythonGalleryId, mediaId: mapping.pythonMediaId });
+    await prisma.developmentMediaMapping.update({
+      where: { id: mapping.id },
+      data: { indexingStatus: "DELETED", lastError: null },
+    });
+    return "deleted";
+  } catch (error) {
+    try {
+      await prisma.developmentMediaMapping.updateMany({
+        where: { galleryId, mediaId },
+        data: { indexingStatus: "DELETION_PENDING", lastError: error.message || "face search deletion pending" },
+      });
+    } catch {
+      // The application deletion remains fenced by its own lifecycle/outbox.
+    }
+    return "pending";
+  }
+}
+
 function objectKeys(media) {
   return [
     media.storageKey,
@@ -119,6 +146,11 @@ export async function deleteGalleryMedia({
 
   if (claim.status !== "claimed") return claim;
 
+  const faceSearchSync = await synchronizeDevelopmentDeletion({ prisma, galleryId, mediaId });
+  if (faceSearchSync === "pending") {
+    return { status: "failed", faceSearchSync: "pending" };
+  }
+
   try {
     for (const key of claim.keys) {
       await deleteObject(key, claim.media.storageProvider);
@@ -190,7 +222,7 @@ export async function deleteGalleryMedia({
         },
       });
 
-      return { status: "complete", idempotent: false };
+    return { status: "complete", idempotent: false, faceSearchSync };
     });
   } catch {
     await prisma.mediaTrash.updateMany({

@@ -16,8 +16,11 @@ approval.
   development gallery uploads use the `LOCAL_POSTGRES` provider.
 - Cloudflare R2 is reserved for a future production implementation and remains
   inactive here. This setup does not claim production readiness.
-- Keep `FACE_SEARCH_ENABLED=false`. Use synthetic or separately authorized
-  test images only. Do not use biometric data.
+- Keep `FACE_SEARCH_ENABLED=false`. The separate `FACE_SEARCH_LOCAL_ENABLED`
+  switch is for the development-only Python face-search service and the
+  Next.js consent/search routes for explicitly authorized `dev-face-*` galleries
+  only. Use synthetic or separately authorized test images only. Do not treat
+  this integration as production face search.
 
 ## Local PostgreSQL schema
 
@@ -40,6 +43,7 @@ DIRECT_URL=<existing Supabase PostgreSQL URL>
 LOCAL_MEDIA_DATABASE_URL=postgresql://<local-user>:<local-password>@127.0.0.1:5432/photographer_media_dev
 STORAGE_PROVIDER=local-postgres
 FACE_SEARCH_ENABLED=false
+FACE_SEARCH_LOCAL_ENABLED=true # development-only face-search flow, if configured
 ```
 
 `DATABASE_URL` and `DIRECT_URL` remain pointed at Supabase. Prisma CLI

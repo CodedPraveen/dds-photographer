@@ -35,9 +35,11 @@ multi-tenant SaaS product. The current product scope is photos only.
   dashboard and implementation remain Phase 5 work. Upload/processing pipeline,
   the owner-selected gallery PIN flow, and extendable expiry policy remain planned or
   decision-dependent.
-- `SELECTED_NOT_INTEGRATED` YuNet + SFace ONNX + OpenCV face-search pipeline,
-  served by FastAPI and backed by PostgreSQL + pgvector. No face-search feature
-  is implemented.
+- `IMPLEMENTED / DEVELOPMENT ONLY` A Next.js face-search consent, withdrawal,
+  selfie-search, and private-result flow for explicitly authorized `dev-face-*`
+  galleries calls the separate local FastAPI development service. Production
+  face search, production storage, and production biometric processing remain
+  unapproved and disabled.
 - `ON_HOLD` Video/Cloudflare Stream.
 
 No Fastify or separate backend API application is part of the approved Phase 6

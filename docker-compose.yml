@@ -68,6 +68,8 @@ services:
       timeout: 5s
       retries: 12
       start_period: 10s
+    ports:
+      - "127.0.0.1:15432:5432"
     restart: unless-stopped
     volumes:
       - postgres_data:/var/lib/postgresql/data

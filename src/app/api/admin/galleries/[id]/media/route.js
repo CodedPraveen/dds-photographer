@@ -8,6 +8,7 @@ import {
   recordMediaReplaced,
 } from "@/features/admin/server/media-lifecycle";
 import { prisma } from "@/features/admin/server/prisma";
+import { indexDevelopmentMedia, registerDevelopmentGallery, replaceDevelopmentMedia } from "@/features/private-gallery/server/face-search-client.mjs";
 import { getMetadata, uploadFile } from "@/lib/storage";
 import { isSameSiteOrigin } from "@/lib/url/is-same-origin";
 
@@ -249,6 +250,26 @@ export async function POST(request, { params }) {
       });
       return ready;
     });
+
+    if (process.env.FACE_SEARCH_LOCAL_ENABLED === "true" && galleryId.startsWith("dev-face-")) {
+      const consent = await prisma.galleryFaceSearchConsent.findFirst({ where: { galleryId, active: true, withdrawnAt: null } });
+      const galleryAuthorizationRef = process.env.FACE_SEARCH_LOCAL_GALLERY_AUTHORIZATION_REF;
+      if (consent && galleryAuthorizationRef) {
+        const lifecycle = await prisma.mediaLifecycle.findUnique({ where: { mediaId }, select: { revision: true, deleted: true } });
+        if (lifecycle && !lifecycle.deleted) {
+          await registerDevelopmentGallery(galleryId, galleryAuthorizationRef);
+          const mapping = await prisma.developmentMediaMapping.upsert({ where: { galleryId_mediaId: { galleryId, mediaId } }, create: { galleryId, pythonGalleryId: galleryId, mediaId, pythonMediaId: `dev-${mediaId}`, mediaRevision: lifecycle.revision, indexingStatus: "PENDING", modelId: "sface", modelVersion: "2021dec" }, update: { mediaRevision: lifecycle.revision, indexingStatus: "PENDING", lastError: null } });
+          try {
+            const indexed = replacing
+              ? await replaceDevelopmentMedia({ galleryId, mediaId: mapping.pythonMediaId, revision: lifecycle.revision, participantId: consent.participantId, authorizationRef: galleryAuthorizationRef, bytes: buffer })
+              : await indexDevelopmentMedia({ galleryId, mediaId: mapping.pythonMediaId, revision: lifecycle.revision, participantId: consent.participantId, authorizationRef: galleryAuthorizationRef, bytes: buffer });
+            await prisma.developmentMediaMapping.update({ where: { id: mapping.id }, data: { indexingStatus: ["succeeded", "replaced"].includes(indexed.status) ? "INDEXED" : "FAILED", pythonJobId: indexed.job_id || null, lastError: ["succeeded", "replaced"].includes(indexed.status) ? null : indexed.status } });
+          } catch (error) {
+            await prisma.developmentMediaMapping.update({ where: { id: mapping.id }, data: { indexingStatus: "FAILED", lastError: error.message || "indexing failed" } });
+          }
+        }
+      }
+    }
 
     return NextResponse.json({
       success: true,

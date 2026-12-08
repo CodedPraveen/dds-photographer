@@ -184,6 +184,21 @@ model EvaluationJob {
   @@index([status, createdAt])
 }
 
+model EvaluationResult {
+  id            String   @id @default(cuid())
+  jobId         String
+  galleryId     String
+  mediaId       String
+  mediaRevision Int
+  modelId       String
+  modelVersion  String
+  score         Float
+  provenance    String
+  createdAt     DateTime @default(now())
+  @@unique([jobId, mediaId, mediaRevision, modelId, modelVersion])
+  @@index([galleryId, mediaId, mediaRevision])
+}
+
 model GalleryVisitor {
   id          String   @id @default(cuid())
   galleryId   String
@@ -198,6 +213,41 @@ model GalleryVisitor {
 
   @@unique([galleryId, email])
   @@index([galleryId])
+}
+
+model GalleryFaceSearchConsent {
+  id                  String   @id @default(cuid())
+  galleryId           String
+  visitorId           String
+  participantId       String
+  developmentConsentId String
+  authorizationRef    String
+  noticeVersion       String
+  grantedAt           DateTime @default(now())
+  withdrawnAt         DateTime?
+  active              Boolean  @default(true)
+  @@index([galleryId, visitorId, active])
+  @@unique([galleryId, visitorId, developmentConsentId])
+}
+
+model DevelopmentMediaMapping {
+  id                String   @id @default(cuid())
+  galleryId         String
+  pythonGalleryId   String
+  mediaId           String
+  pythonMediaId     String
+  mediaRevision     Int
+  indexingStatus    String   @default("PENDING")
+  pythonJobId       String?
+  lastError         String?
+  modelId           String?
+  modelVersion      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  @@unique([galleryId, mediaId])
+  @@unique([pythonGalleryId, pythonMediaId])
+  @@index([galleryId, indexingStatus])
+  @@index([mediaId, mediaRevision])
 }
 
 model AdminUser {

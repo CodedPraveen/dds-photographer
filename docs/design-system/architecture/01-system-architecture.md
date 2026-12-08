@@ -4,7 +4,7 @@
 
 ## 1. Product boundary
 
-DDS Photographer is a single-photographer business website with a public portfolio, private wedding/event galleries, and a future photographer/admin platform. A photo upload pipeline is planned. Face search has a selected YuNet + SFace ONNX + OpenCV architecture with a separate FastAPI service and PostgreSQL + pgvector storage, but remains unimplemented and requires separate privacy approval. This is not currently a multi-studio SaaS product.
+DDS Photographer is a single-photographer business website with a public portfolio, private wedding/event galleries, and a future photographer/admin platform. A photo upload pipeline is planned. A development-only face-search integration exists for explicitly authorized local galleries through Next.js and a separate FastAPI service; production face search and biometric processing require separate privacy approval. This is not currently a multi-studio SaaS product.
 
 ## 2. Current implemented architecture
 
@@ -50,7 +50,7 @@ Next.js renders Navbar, Hero, About, Portfolio, Services, Contact, and Footer. G
 - The local adapter stores sample data under ignored `.data/private-gallery/` and serves generated placeholders.
 - The Prisma adapter persists current gallery records when `DATABASE_URL` is configured.
 
-Current gallery-entry consent is not face-search consent. No face-search processing exists in the current implementation.
+Current gallery-entry consent is not face-search consent. Development-only face-search consent, withdrawal, indexing, and search routes exist for authorized local test galleries; production face-search processing does not.
 
 ## 3. Current code boundaries
 

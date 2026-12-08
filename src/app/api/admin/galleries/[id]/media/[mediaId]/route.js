@@ -109,11 +109,11 @@ export async function DELETE(request, { params }) {
     }
     if (result.status === "failed") {
       return NextResponse.json(
-        { error: "Photo cleanup is pending. Retry deletion safely." },
+        { error: "Photo cleanup is pending. Retry deletion safely.", faceSearchSync: result.faceSearchSync || "unknown" },
         { status: 503, headers: { "Retry-After": "2" } },
       );
     }
-    return NextResponse.json({ success: true, idempotent: result.idempotent });
+    return NextResponse.json({ success: true, idempotent: result.idempotent, faceSearchSync: result.faceSearchSync || "disabled" });
   } catch (error) {
     console.error(
       "Gallery media deletion failed.",

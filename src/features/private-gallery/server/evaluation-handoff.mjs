@@ -41,6 +41,8 @@ export async function importSyntheticEvaluation({ resultPath, galleryId, manifes
   const result = JSON.parse(await readFile(resultPath, "utf8"));
   if (result.version !== 1 || result.dataset_type !== "synthetic" || result.gallery_id !== galleryId || manifest.gallery_id !== galleryId || typeof result.model?.id !== "string" || typeof result.model?.version !== "string" || !Array.isArray(result.matches)) throw new TypeError("Invalid evaluation result.");
   const allowed = new Map(manifest.fixtures.map((item) => [item.media_id, item.revision]));
-  const matches = result.matches.filter((item) => allowed.get(item.mediaId) === item.mediaRevision && item.modelId === result.model.id && item.modelVersion === result.model.version);
-  return { evaluationOnly: true, model: result.model, galleryId, matches: selectCurrentGalleryMatches({ galleryId, matches, media }) };
+  const matches = result.matches.filter((item) => allowed.get(item.mediaId) === item.mediaRevision && item.modelId === result.model.id && item.modelVersion === result.model.version && (item.score === undefined || Number.isFinite(item.score)));
+  const selected = selectCurrentGalleryMatches({ galleryId, matches, media });
+  const scores = new Map(matches.filter((item) => Number.isFinite(item.score)).map((item) => [item.mediaId, item.score]));
+  return { evaluationOnly: true, model: result.model, galleryId, matches: selected.map((item) => scores.has(item.id) ? ({ ...item, score: scores.get(item.id) }) : item) };
 }

@@ -3,68 +3,334 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
+import { SUPPORTED_SELFIE_TYPES } from "../server/find-my-photos-contract.mjs";
+import {
+  canSubmitSearch,
+  getFaceSearchUiError,
+  getGalleryMediaUrl,
+  validateSelfieFile,
+} from "./find-my-photos-ui.mjs";
 import styles from "./PrivateGallery.module.css";
 
-const MAX_SIZE = 10 * 1024 * 1024;
+function routeUrl(token, suffix = "") {
+  return `/gallery/${encodeURIComponent(token)}/find-my-photos${suffix}`;
+}
 
 export function FindMyPhotos({ token }) {
-  const [open, setOpen] = useState(false);
+  const [consentState, setConsentState] = useState("not-granted");
+  const [consentAcknowledged, setConsentAcknowledged] = useState(false);
+  const [consentStatus, setConsentStatus] = useState("idle");
   const [preview, setPreview] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [matches, setMatches] = useState([]);
+  const [searchStatus, setSearchStatus] = useState("idle");
   const [error, setError] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [status, setStatus] = useState("idle");
   const input = useRef(null);
 
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
 
-  function choose(file) {
-    setError("");
-    if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MAX_SIZE || file.size === 0) {
-      setError("Choose a JPEG, PNG, or WebP image under 10 MB.");
-      return;
-    }
-    setPreview(URL.createObjectURL(file));
-  }
-
-  function remove() {
+  function clearSelectedFile() {
+    if (preview) URL.revokeObjectURL(preview);
     setPreview(null);
+    setSelectedFile(null);
+    setMatches([]);
+    setSearchStatus("idle");
     if (input.current) input.current.value = "";
   }
 
-  async function submit() {
-    setStatus("loading");
+  function choose(file) {
+    const validationError = validateSelfieFile(file);
+    setError(validationError);
+    setMatches([]);
+    setSearchStatus("idle");
+    if (validationError) return;
+
+    if (preview) URL.revokeObjectURL(preview);
+    setPreview(URL.createObjectURL(file));
+    setSelectedFile(file);
+  }
+
+  async function grantConsent() {
+    if (!consentAcknowledged || consentStatus === "loading") return;
+    setConsentStatus("loading");
     setError("");
     try {
-      const response = await fetch(`/gallery/${encodeURIComponent(token)}/find-my-photos`, { method: "POST" });
-      const result = await response.json();
-      setStatus(response.ok ? "empty" : "disabled");
-      if (!response.ok) setError(result.error || "Search unavailable.");
-    } catch {
-      setStatus("error");
-      setError("Could not check search availability.");
+      const response = await fetch(routeUrl(token, "/consent"), {
+        method: "POST",
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok)
+        throw new Error(getFaceSearchUiError(response.status, body));
+      setConsentState("consented");
+      setConsentAcknowledged(false);
+      setConsentStatus("idle");
+    } catch (grantError) {
+      setConsentStatus("error");
+      setError(
+        grantError.message || "Face-search consent could not be recorded.",
+      );
     }
   }
 
-  return <section className={styles.findPhotos} aria-labelledby="find-photos-title">
-    <h2 id="find-photos-title">Find My Photos</h2>
-    <p>Face search is currently unavailable. You can browse every photo in this private gallery below.</p>
-    <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={styles.findButton}>
-      {open ? "Close search information" : "Learn about Find My Photos"}
-    </button>
-    {open && <div className={styles.findDetails}>
-      <p>Gallery access does not grant permission for face search or for indexing anyone pictured. Separate search consent and photographed subject authorization are required.</p>
-      <label><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> I understand that a future search will require separate consent and authorization.</label>
-      <p>This acknowledgement is local to this page and does not submit or record biometric consent.</p>
-      <label className={styles.findButton}>Choose a selfie for local preview
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="user" onChange={(event) => choose(event.target.files?.[0])} />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      {preview && <div><Image src={preview} alt="Selected selfie preview" className={styles.selfiePreview} width={320} height={240} unoptimized /><button type="button" onClick={remove}>Remove or retake</button></div>}
-      {preview && consent && <button type="button" onClick={submit} disabled={status === "loading"}>Check search availability</button>}
-      {status === "loading" && <p role="status">Checking availability…</p>}
-      {status === "empty" && <p role="status">No results are available.</p>}
-      <p role="status">Selfie matching is disabled. Your selected image stays in this browser and is not uploaded.</p>
-    </div>}
-  </section>;
+  async function withdrawConsent() {
+    if (consentStatus === "loading" || searchStatus === "loading") return;
+    setConsentStatus("loading");
+    setError("");
+    try {
+      const response = await fetch(routeUrl(token, "/consent/withdraw"), {
+        method: "POST",
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok)
+        throw new Error(getFaceSearchUiError(response.status, body));
+      setConsentState("withdrawn");
+      setConsentAcknowledged(false);
+      setConsentStatus("idle");
+      clearSelectedFile();
+    } catch (withdrawError) {
+      setConsentStatus("error");
+      setError(
+        withdrawError.message || "Face-search consent could not be withdrawn.",
+      );
+    }
+  }
+
+  async function submitSearch() {
+    const validationError = validateSelfieFile(selectedFile);
+    if (consentState !== "consented") {
+      setError("Grant face-search consent before submitting a selfie.");
+      return;
+    }
+    if (
+      validationError ||
+      !canSubmitSearch({ consentState, selectedFile, searchStatus })
+    ) {
+      setError(validationError);
+      return;
+    }
+
+    setSearchStatus("loading");
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("selfie", selectedFile);
+      const response = await fetch(routeUrl(token), {
+        method: "POST",
+        body: form,
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (
+          response.status === 403 &&
+          body.error?.toLowerCase().includes("consent")
+        ) {
+          setConsentState("withdrawn");
+        }
+        throw new Error(getFaceSearchUiError(response.status, body));
+      }
+      const safeMatches = Array.isArray(body.matches)
+        ? body.matches.filter((match) => typeof match?.id === "string")
+        : [];
+      setMatches(safeMatches);
+      setSearchStatus(safeMatches.length ? "success" : "empty");
+    } catch (searchError) {
+      setSearchStatus("error");
+      setError(searchError.message || "Face search failed. Please try again.");
+    }
+  }
+
+  const consentLabel =
+    consentState === "consented"
+      ? "Consent active"
+      : consentState === "withdrawn"
+        ? "Consent withdrawn"
+        : "Consent required";
+
+  return (
+    <section className={styles.findPhotos} aria-labelledby="find-photos-title">
+      <div className={styles.findHeader}>
+        <div>
+          <p className={styles.findEyebrow}>A personal shortcut</p>
+          <h2 id="find-photos-title">Find My Photos</h2>
+          <p className={styles.findIntro}>
+            Search this private gallery with a selfie. Your image is sent by the
+            gallery server to the authorized development face-search service
+            only after you opt in and submit a search.
+          </p>
+        </div>
+        <span className={styles.findStatus} data-state={consentState}>
+          {consentLabel}
+        </span>
+      </div>
+
+      <div className={styles.findNotice} role="status" aria-live="polite">
+        <strong>
+          Face search is optional and separate from gallery access.
+        </strong>
+        <span>
+          Declining or withdrawing consent does not affect your ability to
+          browse this gallery. Production face search remains disabled.
+        </span>
+      </div>
+
+      <div className={styles.findDetails}>
+        {consentState === "consented" ? (
+          <div className={styles.consentState}>
+            <p>
+              <strong>Face-search consent is active.</strong> You can search
+              this gallery with a selfie.
+            </p>
+            <button
+              type="button"
+              className={styles.textButton}
+              onClick={withdrawConsent}
+              disabled={
+                consentStatus === "loading" || searchStatus === "loading"
+              }
+            >
+              {consentStatus === "loading"
+                ? "Updating consent…"
+                : "Withdraw face-search consent"}
+            </button>
+          </div>
+        ) : (
+          <div className={styles.consentPanel}>
+            <p>
+              <strong>
+                {consentState === "withdrawn"
+                  ? "Face-search consent is withdrawn."
+                  : "Grant separate face-search consent to continue."}
+              </strong>
+            </p>
+            <p className={styles.consentCopy}>
+              This permits the service to compare your submitted selfie with
+              indexed photographs in this gallery. It does not grant access to
+              another gallery, and it does not change your gallery-entry
+              consent.
+            </p>
+            <label className={styles.consentRow}>
+              <input
+                type="checkbox"
+                checked={consentAcknowledged}
+                onChange={(event) =>
+                  setConsentAcknowledged(event.target.checked)
+                }
+                disabled={consentStatus === "loading"}
+              />
+              <span>
+                I agree to this separate face-search processing for this
+                gallery.
+              </span>
+            </label>
+            <button
+              type="button"
+              className={styles.searchButton}
+              onClick={grantConsent}
+              disabled={!consentAcknowledged || consentStatus === "loading"}
+            >
+              {consentStatus === "loading"
+                ? "Recording consent…"
+                : "Grant face-search consent"}
+            </button>
+          </div>
+        )}
+
+        {consentState === "consented" && (
+          <div className={styles.searchPanel}>
+            <label className={styles.uploadButton}>
+              Choose a selfie
+              <input
+                ref={input}
+                type="file"
+                accept={SUPPORTED_SELFIE_TYPES.join(",")}
+                capture="user"
+                onChange={(event) => choose(event.target.files?.[0])}
+              />
+            </label>
+            {preview && (
+              <div className={styles.previewCard}>
+                <Image
+                  src={preview}
+                  alt="Selected selfie preview"
+                  className={styles.selfiePreview}
+                  width={320}
+                  height={240}
+                  unoptimized
+                />
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  onClick={clearSelectedFile}
+                >
+                  Remove or choose another
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              className={styles.searchButton}
+              onClick={submitSearch}
+              disabled={!selectedFile || searchStatus === "loading"}
+            >
+              {searchStatus === "loading"
+                ? "Finding your photos…"
+                : "Find my photos"}
+            </button>
+            {searchStatus === "loading" && (
+              <p className={styles.findStatusMessage} role="status">
+                Comparing your selfie with indexed photos in this gallery…
+              </p>
+            )}
+          </div>
+        )}
+
+        {error && (
+          <p className={styles.findError} role="alert">
+            {error}
+          </p>
+        )}
+        {searchStatus === "empty" && (
+          <p className={styles.findStatusMessage} role="status">
+            No matching photographs were found in this gallery.
+          </p>
+        )}
+        {searchStatus === "success" && (
+          <section
+            className={styles.findResults}
+            aria-labelledby="find-results-title"
+          >
+            <div className={styles.resultsHeader}>
+              <h3 id="find-results-title">Your matching photos</h3>
+              <span>
+                {matches.length} {matches.length === 1 ? "photo" : "photos"}
+              </span>
+            </div>
+            <div className={styles.resultsGrid}>
+              {matches.map((match) => (
+                <figure className={styles.resultItem} key={match.id}>
+                  <Image
+                    src={getGalleryMediaUrl(token, match.id)}
+                    alt={match.altText || "Matched gallery photograph"}
+                    fill
+                    sizes="(min-width: 768px) 33vw, 100vw"
+                    unoptimized
+                  />
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+        <p className={styles.privacyNote}>
+          Your selected selfie remains in this browser until you remove it or
+          leave the page. The gallery server never sends Python service
+          credentials to the browser.
+        </p>
+      </div>
+    </section>
+  );
 }

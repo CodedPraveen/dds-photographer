@@ -22,7 +22,9 @@ Admin authentication architecture is approved by ADR-001 (2026-11-14) and its
 foundation is partially implemented: authentication, sessions, MFA, rate limiting,
 audit writes, and protected dashboard routes exist. Password-change/security-reset
 flows, audit review UI, uploads, R2 integration, background processing, QR
-generation, video, and face search are not implemented.
+generation, and video are not implemented. A development-only face-search flow
+exists for explicitly authorized `dev-face-*` galleries; production face search
+remains disabled and unapproved.
 
 ## Product and technology decisions
 
@@ -33,11 +35,11 @@ generation, video, and face search are not implemented.
 | Photo storage       | Cloudflare R2                       | Selected; integration pending          |
 | Background jobs     | Redis + BullMQ                      | Selected; integration pending          |
 | Video               | Cloudflare Stream                   | On hold; photo-only scope              |
-| Face detection      | YuNet                               | Selected; not integrated               |
-| Face embeddings     | SFace ONNX + OpenCV                 | Selected; not integrated               |
-| Face-search service | FastAPI/Uvicorn                     | Selected; not integrated               |
-| Embedding search    | PostgreSQL + pgvector               | Selected; not integrated               |
-| Face-search consent | Separate, explicit, optional opt-in | Required before face-search processing |
+| Face detection      | YuNet                               | Development service only               |
+| Face embeddings     | SFace ONNX + OpenCV                 | Development service only               |
+| Face-search service | FastAPI/Uvicorn                     | Development integration implemented   |
+| Embedding search    | PostgreSQL + pgvector               | Development integration only          |
+| Face-search consent | Separate, explicit, optional opt-in | Development UI/routes implemented; production not approved |
 
 Installed dependencies do not prove that a feature is implemented. See `docs/design-system/architecture/17-tech-stack.md`.
 

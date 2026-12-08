@@ -1,0 +1,34 @@
+import base64
+import os
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+
+from development.api import create_app
+from development.store import DevelopmentStore
+
+
+def test_real_index_and_gallery_search():
+    fixture = Path(os.getenv("DEV_FACE_TEST_FIXTURE", "/workspace/fixtures/synthetic-small.png")).read_bytes()
+    suffix = uuid4().hex[:10]
+    gallery_id = f"api-gallery-{suffix}"
+    participant_id = f"api-participant-{suffix}"
+    media_id = f"api-media-{suffix}"
+    store = DevelopmentStore()
+    store.create_gallery(gallery_id, "api-auth")
+    store.create_participant(participant_id, "api-participant-auth")
+    consent_id = store.grant_consent(participant_id, gallery_id, "dev-v1")
+    os.environ["DEV_FACE_SERVICE_SECRET"] = "local-test-secret"
+    app = create_app()
+    with TestClient(app) as client:
+        headers = {"x-dev-face-secret": "local-test-secret"}
+        response = client.post(f"/development/galleries/{gallery_id}/media/{media_id}/index", headers=headers, json={"media_revision": 1, "image_base64": base64.b64encode(fixture).decode(), "authorization_ref": "api-auth", "participant_id": participant_id})
+        assert response.status_code == 200, response.text
+        result = client.post(f"/development/galleries/{gallery_id}/search", headers=headers, json={"participant_id": participant_id, "consent_id": consent_id, "selfie_base64": base64.b64encode(fixture).decode()})
+        assert result.status_code == 200, result.text
+        body = result.json()
+        assert body["matches"]
+        assert body["matches"][0]["media_id"] == media_id
+        assert body["matches"][0]["media_revision"] == 1
+        assert isinstance(body["matches"][0]["score"], float)

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -9,10 +8,15 @@ from threading import Lock
 import numpy as np
 
 from .artifacts import ArtifactError, load_manifest
-from .images import ImageError, preprocess_image
+from .face_algorithms import decode_and_preprocess, detect_faces, generate_embedding
+from .images import ImageError
 from .isolation import IsolationError, check_environment
 from .sface import SFaceAdapter, SFaceError
 from .yunet import YuNetAdapter, YuNetError
+
+# Compatibility seam for the existing evaluation tests and callers. The
+# implementation lives in face_algorithms; this name remains patchable.
+preprocess_image = decode_and_preprocess
 
 
 MAX_BATCH_SIZE = 16
@@ -122,14 +126,7 @@ class FaceProcessingEngine:
             return ProcessingCode.INVALID_IMAGE
 
     def _embed(self, image: np.ndarray, detection: np.ndarray):
-        started = time.perf_counter()
-        try:
-            embedding = self._recognizer.extract_embedding(image, detection).copy()
-        except SFaceError:
-            return None, (time.perf_counter() - started) * 1000
-        elapsed_ms = (time.perf_counter() - started) * 1000
-        embedding.setflags(write=False)
-        return embedding, elapsed_ms
+        return generate_embedding(self._recognizer, image, detection)
 
     def _scan(self, item: EvaluationImage) -> ScanResult:
         image = self._prepare(item)
@@ -137,7 +134,7 @@ class FaceProcessingEngine:
             return ScanResult(image)
         with self._lock:
             try:
-                rows, detection_ms = self._detector.detect_faces(image)
+                rows, detection_ms = detect_faces(self._detector, image)
             except YuNetError:
                 return ScanResult(ProcessingCode.DETECTION_FAILED)
             if rows is None or len(rows) == 0:
@@ -159,7 +156,7 @@ class FaceProcessingEngine:
         # so concurrent users of this engine cannot overwrite that state.
         with self._lock:
             try:
-                faces, detection_ms = self._detector.detect_faces(image)
+                faces, detection_ms = detect_faces(self._detector, image)
             except YuNetError:
                 return ProcessingResult(ProcessingCode.DETECTION_FAILED)
             count = 0 if faces is None else len(faces)

@@ -1,0 +1,1 @@
+ALTER TABLE dev_face.media ADD COLUMN IF NOT EXISTS image BYTEA;
