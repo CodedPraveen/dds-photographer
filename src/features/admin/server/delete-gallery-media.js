@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { recordMediaDeleted } from "./media-lifecycle.js";
+
 const LEASE_DURATION_MS = 60_000;
 
 function objectKeys(media) {
@@ -84,6 +86,7 @@ export async function deleteGalleryMedia({
       where: { id: mediaId },
       data: { storageStatus: "DELETING" },
     });
+    await recordMediaDeleted(tx, galleryId, mediaId);
 
     await tx.processingJob.updateMany({
       where: {

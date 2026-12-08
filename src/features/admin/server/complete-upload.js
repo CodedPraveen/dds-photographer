@@ -5,6 +5,7 @@ import {
   getMetadata,
   objectExists,
 } from "../../../lib/storage/index.js";
+import { recordMediaCreated } from "./media-lifecycle.js";
 import { verifyUploadedObject } from "./upload-verification.js";
 
 const MAX_ORIGINAL_SIZE = 50 * 1024 * 1024;
@@ -217,6 +218,7 @@ export async function completeUpload({
         height: true,
       },
     });
+    await recordMediaCreated(tx, session.galleryId, media.id);
     await tx.uploadFile.update({
       where: { id: file.id },
       data: {

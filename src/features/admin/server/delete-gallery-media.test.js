@@ -27,6 +27,8 @@ function makePrisma() {
     trash: null,
     audit: [],
     deletedVersions: false,
+    lifecycle: { mediaId: "media-1", galleryId: "gallery-1", revision: 1, deleted: false },
+    events: [],
   };
 
   const tx = {
@@ -76,6 +78,14 @@ function makePrisma() {
       },
     },
     processingJob: { updateMany: async () => ({ count: 0 }) },
+    mediaLifecycle: {
+      findUnique: async () => state.lifecycle,
+      update: async ({ data }) => {
+        state.lifecycle = { ...state.lifecycle, revision: state.lifecycle.revision + data.revision.increment, deleted: data.deleted };
+        return state.lifecycle;
+      },
+    },
+    mediaLifecycleEvent: { create: async ({ data }) => { state.events.push(data); return data; } },
     mediaVersion: {
       deleteMany: async () => {
         state.deletedVersions = true;
@@ -133,6 +143,9 @@ test("deletion retries every versioned object after partial failure", async () =
   assert.equal(state.media.storageStatus, "DELETING");
   assert.equal(state.trash.status, "CLEANUP_FAILED");
   assert.equal(state.deletedVersions, false);
+  assert.equal(state.lifecycle.revision, 2);
+  assert.equal(state.lifecycle.deleted, true);
+  assert.equal(state.events.length, 1);
 
   const retried = [];
   const completed = await deleteGalleryMedia({
@@ -154,6 +167,7 @@ test("deletion retries every versioned object after partial failure", async () =
   assert.equal(state.media, null);
   assert.equal(state.trash, null);
   assert.equal(state.deletedVersions, true);
+  assert.equal(state.events.length, 1);
 
   const idempotent = await deleteGalleryMedia({
     prisma,
@@ -205,4 +219,5 @@ test("concurrent deletion requests are serialized by the cleanup lease", async (
   releaseFirstDelete();
   assert.equal((await firstRequest).status, "complete");
   assert.equal(state.media, null);
+  assert.equal(state.events.length, 1);
 });

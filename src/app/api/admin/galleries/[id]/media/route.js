@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { getCurrentAdmin } from "@/features/admin/server/auth";
+import { recordMediaCreated } from "@/features/admin/server/media-lifecycle";
 import { prisma } from "@/features/admin/server/prisma";
 import { getMetadata, uploadFile } from "@/lib/storage";
 import { isSameSiteOrigin } from "@/lib/url/is-same-origin";
@@ -217,6 +218,9 @@ export async function POST(request, { params }) {
         where: { id: mediaId },
         data: { storageStatus: "READY" },
       });
+      if (!await tx.mediaLifecycle.findUnique({ where: { mediaId } })) {
+        await recordMediaCreated(tx, galleryId, mediaId);
+      }
       await tx.adminAuditEvent.create({
         data: {
           adminId: admin.id,

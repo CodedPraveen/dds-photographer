@@ -9,6 +9,7 @@
     "admin:provision": "node scripts/provision-admin.mjs",
     "admin:cleanup-sessions": "node scripts/cleanup-admin-sessions.mjs",
     "uploads:cleanup-multipart": "node --conditions=react-server scripts/cleanup-expired-multipart.mjs",
+    "media:process-outbox": "node --conditions=react-server scripts/process-media-lifecycle.mjs",
     "start": "next start",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
