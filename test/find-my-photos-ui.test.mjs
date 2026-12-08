@@ -87,7 +87,7 @@ test("UI maps authorization, consent, validation, and service failures safely", 
   assert.match(getFaceSearchUiError(422), /valid selfie/);
   assert.match(
     getFaceSearchUiError(422, { code: "selfie_dimensions_exceeded" }),
-    /4 megapixels/,
+    /too large to process/,
   );
   assert.match(
     getFaceSearchUiError(422, { code: "no_face" }),
