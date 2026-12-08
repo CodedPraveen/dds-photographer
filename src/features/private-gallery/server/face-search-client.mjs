@@ -1,0 +1,68 @@
+import "server-only";
+
+const timeoutMs = 10_000;
+
+function serviceConfig() {
+  return {
+    url: process.env.FACE_SEARCH_SERVICE_URL,
+    secret: process.env.FACE_SEARCH_SERVICE_SECRET,
+  };
+}
+
+async function request(path, options = {}) {
+  const { url, secret } = serviceConfig();
+  if (!url || !secret) throw new Error("Face search service is not configured.");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${url.replace(/\/$/, "")}${path}`, {
+      ...options,
+      headers: { "X-Dev-Face-Secret": secret, ...(options.headers || {}) },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body || typeof body !== "object") throw new Error(body?.detail || "Face search service unavailable.");
+    return body;
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("Face search service timed out.");
+    throw new Error(error.message || "Face search service unavailable.");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function indexDevelopmentMedia({ galleryId, mediaId, revision, participantId, authorizationRef, bytes }) {
+  const body = JSON.stringify({ media_revision: revision, image_base64: Buffer.from(bytes).toString("base64"), authorization_ref: authorizationRef, participant_id: participantId, model_id: "sface", model_version: "2021dec" });
+  return request(`/development/galleries/${encodeURIComponent(galleryId)}/media/${encodeURIComponent(mediaId)}/index`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+}
+
+export async function replaceDevelopmentMedia({ galleryId, mediaId, revision, participantId, authorizationRef, bytes }) {
+  const body = JSON.stringify({ media_revision: revision, image_base64: Buffer.from(bytes).toString("base64"), authorization_ref: authorizationRef, participant_id: participantId, model_id: "sface", model_version: "2021dec" });
+  return request(`/development/galleries/${encodeURIComponent(galleryId)}/media/${encodeURIComponent(mediaId)}/replace`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+}
+
+export async function deleteDevelopmentMedia({ galleryId, mediaId }) {
+  return request(`/development/galleries/${encodeURIComponent(galleryId)}/media/${encodeURIComponent(mediaId)}`, { method: "DELETE" });
+}
+
+export async function registerDevelopmentGallery(galleryId, authorizationRef) {
+  return request(`/development/galleries/${encodeURIComponent(galleryId)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ authorization_ref: authorizationRef }) });
+}
+
+export async function registerDevelopmentParticipant(participantId, authorizationRef) {
+  return request(`/development/participants/${encodeURIComponent(participantId)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ authorization_ref: authorizationRef, adult_fixture: true }) });
+}
+
+export async function grantDevelopmentConsent(galleryId, participantId, noticeVersion) {
+  return request(`/development/galleries/${encodeURIComponent(galleryId)}/consent`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ participant_id: participantId, notice_version: noticeVersion }) });
+}
+
+export async function withdrawDevelopmentConsent(consentId) {
+  return request(`/development/consent/${encodeURIComponent(consentId)}/withdraw`, { method: "POST" });
+}
+
+export async function searchDevelopmentGallery({ galleryId, participantId, consentId, bytes }) {
+  const body = JSON.stringify({ participant_id: participantId, consent_id: consentId, selfie_base64: Buffer.from(bytes).toString("base64"), model_id: "sface", model_version: "2021dec", threshold: 0.363 });
+  return request(`/development/galleries/${encodeURIComponent(galleryId)}/search`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+}

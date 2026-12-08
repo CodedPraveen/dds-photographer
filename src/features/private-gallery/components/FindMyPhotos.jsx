@@ -10,6 +10,7 @@ const MAX_SIZE = 10 * 1024 * 1024;
 export function FindMyPhotos({ token }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
   const [error, setError] = useState("");
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState("idle");
@@ -25,10 +26,12 @@ export function FindMyPhotos({ token }) {
       return;
     }
     setPreview(URL.createObjectURL(file));
+    setSelectedFile(file);
   }
 
   function remove() {
     setPreview(null);
+    setSelectedFile(null);
     if (input.current) input.current.value = "";
   }
 
@@ -36,7 +39,14 @@ export function FindMyPhotos({ token }) {
     setStatus("loading");
     setError("");
     try {
-      const response = await fetch(`/gallery/${encodeURIComponent(token)}/find-my-photos`, { method: "POST" });
+      const consentResponse = await fetch(`/gallery/${encodeURIComponent(token)}/find-my-photos/consent`, { method: "POST" });
+      if (!consentResponse.ok) {
+        const consentResult = await consentResponse.json().catch(() => ({}));
+        throw new Error(consentResult.error || "Face-search consent could not be recorded.");
+      }
+      const form = new FormData();
+      form.append("selfie", selectedFile);
+      const response = await fetch(`/gallery/${encodeURIComponent(token)}/find-my-photos`, { method: "POST", body: form });
       const result = await response.json();
       setStatus(response.ok ? "empty" : "disabled");
       if (!response.ok) setError(result.error || "Search unavailable.");

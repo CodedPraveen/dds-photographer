@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from evaluation.face_algorithms import decode_and_preprocess, detect_faces, generate_embedding
+from evaluation.images import ImageError
+from evaluation.yunet import YuNetError
+
+from .postgres import transaction
+
+
+class DevelopmentSearch:
+    def __init__(self, worker):
+        self.worker = worker
+
+    def search(self, gallery_id, participant_id, consent_id, image, *, model, threshold=0.363):
+        if not 0 <= threshold <= 1:
+            raise ValueError("invalid threshold")
+        with transaction() as db:
+            consent = db.execute("SELECT 1 FROM dev_face.consent WHERE consent_id=%s AND participant_id=%s AND gallery_id=%s AND active AND withdrawn_at IS NULL", (consent_id, participant_id, gallery_id)).fetchone()
+            if consent is None:
+                raise ValueError("active development face-search consent required")
+        try:
+            prepared = decode_and_preprocess(image)
+            rows, _ = detect_faces(self.worker.detector, prepared)
+        except (ImageError, YuNetError) as error:
+            raise ValueError("invalid_selfie") from error
+        if rows is None or len(rows) == 0:
+            raise ValueError("no_face")
+        query_faces = []
+        for row in rows:
+            embedding, _ = generate_embedding(self.worker.recognizer, prepared, row)
+            if embedding is not None:
+                query_faces.append(embedding)
+        if not query_faces:
+            raise ValueError("embedding_failed")
+        with transaction() as db:
+            matches = {}
+            for embedding in query_faces:
+                vector = "[" + ",".join(str(float(value)) for value in embedding) + "]"
+                rows = db.execute("""
+                    SELECT f.media_id, f.media_revision, 1 - (f.embedding <=> %s::vector) AS score
+                    FROM dev_face.faces f
+                    JOIN dev_face.media m USING (gallery_id, media_id)
+                    WHERE f.gallery_id=%s AND f.model_id=%s AND f.model_version=%s
+                      AND m.media_revision=f.media_revision AND m.authorized AND m.deleted_at IS NULL
+                      AND m.processing_status IN ('succeeded','partial')
+                      AND 1 - (f.embedding <=> %s::vector) >= %s
+                    ORDER BY score DESC, f.media_id
+                """, (vector, gallery_id, model[0], model[1], vector, threshold)).fetchall()
+                for media_id, revision, score in rows:
+                    key = (media_id, revision)
+                    matches[key] = max(matches.get(key, -math.inf), float(score))
+        return {"gallery_id": gallery_id, "model": {"id": model[0], "version": model[1]}, "matches": [{"media_id": media_id, "media_revision": revision, "score": score} for (media_id, revision), score in sorted(matches.items(), key=lambda item: (-item[1], item[0][0]))]}
