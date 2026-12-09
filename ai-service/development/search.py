@@ -31,11 +31,30 @@ class DevelopmentSearch:
             raise ValueError("invalid_selfie") from error
         with self.worker.inference_lock:
             try:
-                rows, _ = detect_faces(self.worker.detector, prepared)
+                detector = self.worker.detector
+                if hasattr(detector, "detect_faces_with_diagnostics"):
+                    rows, _, diagnostics = detector.detect_faces_with_diagnostics(prepared)
+                else:
+                    rows, elapsed_ms = detect_faces(detector, prepared)
+                    diagnostics = {
+                        "image_width": int(prepared.shape[1]),
+                        "image_height": int(prepared.shape[0]),
+                        "inference_ms": float(elapsed_ms),
+                        "raw_detection_count": 0 if rows is None else int(len(rows)),
+                        "valid_detection_count": 0 if rows is None else int(len(rows)),
+                        "confidence_scores": [] if rows is None else [float(row[14]) for row in rows],
+                        "max_confidence": None if rows is None or len(rows) == 0 else float(max(row[14] for row in rows)),
+                        "face_boxes": [],
+                    }
+                logger.info("development selfie detection diagnostics: %s", diagnostics)
             except YuNetError as error:
-                logger.warning("development selfie detector failed: %s", type(error).__name__)
+                logger.warning(
+                    "development selfie detector exception: image_width=%d image_height=%d error_type=%s",
+                    prepared.shape[1], prepared.shape[0], type(error).__name__,
+                )
                 raise
             if rows is None or len(rows) == 0:
+                logger.warning("development selfie detection completed with zero detections")
                 raise ValueError("no_face")
             if len(rows) > 1:
                 raise ValueError("single_face_required")

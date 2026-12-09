@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from pathlib import Path
 from threading import Lock
 
 from evaluation.artifacts import load_manifest
 from evaluation.sface import SFaceAdapter
 from evaluation.yunet import YuNetAdapter, YuNetError
-from evaluation.face_algorithms import decode_and_preprocess, detect_faces, generate_embedding
+from evaluation.face_algorithms import decode_and_preprocess, generate_embedding
 from evaluation.images import ImageError
 
 from .store import DevelopmentStore
+
+
+logger = logging.getLogger(__name__)
 
 
 class DevelopmentFaceWorker:
@@ -33,7 +37,8 @@ class DevelopmentFaceWorker:
         try:
             prepared = decode_and_preprocess(image)
             with self.inference_lock:
-                rows, _ = detect_faces(self.detector, prepared)
+                rows, _, diagnostics = self.detector.detect_faces_with_diagnostics(prepared)
+                logger.info("development media detection diagnostics: %s", diagnostics)
                 faces = []
                 for index, row in enumerate(rows if rows is not None else []):
                     embedding, _ = generate_embedding(self.recognizer, prepared, row)
@@ -41,6 +46,13 @@ class DevelopmentFaceWorker:
                         faces.append(type("DevelopmentFace", (), {"face_index": index, "detection": tuple(map(float, row)), "embedding": embedding})())
             self.store.store_faces(gallery_id, media_id, revision, faces, (self.model.id, self.model.version))
             return {"gallery_id": gallery_id, "media_id": media_id, "revision": revision, "face_count": len(faces), "model_id": self.model.id, "model_version": self.model.version, "status": "succeeded" if faces else "partial"}
-        except (ImageError, YuNetError, ValueError, RuntimeError):
+        except YuNetError as error:
+            logger.warning(
+                "development media detector exception: image_width=%d image_height=%d error_type=%s",
+                prepared.shape[1], prepared.shape[0], type(error).__name__,
+            )
+            self.store.mark_failed(gallery_id, media_id, revision, "processing_failed")
+            raise
+        except (ImageError, ValueError, RuntimeError):
             self.store.mark_failed(gallery_id, media_id, revision, "processing_failed")
             raise
