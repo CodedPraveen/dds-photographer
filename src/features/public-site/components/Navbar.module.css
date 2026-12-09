@@ -4,8 +4,10 @@
   z-index: var(--dds-z-sticky);
   color: var(--dds-color-inverse-foreground);
   pointer-events: none;
-  background: rgb(16 16 15 / 0.96);
-  border-bottom: 1px solid rgb(244 240 233 / 0.12);
+  /* background: rgb(16 16 15 / 0.96);
+  border-bottom: 1px solid rgb(244 240 233 / 0.12); */
+  background: none;
+  border-bottom: none;
 }
 
 .container {
