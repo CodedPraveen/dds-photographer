@@ -9,7 +9,7 @@ import styles from "./Contact.module.css";
 export function Contact({ content, headingLevel = "h1" }) {
   return (
     <Section className={styles.section} id="contact">
-      <Container className={styles.content}>
+      <Container className={styles.content} data-subtle-parallax>
         <Text
           as="p"
           className={styles.eyebrow}

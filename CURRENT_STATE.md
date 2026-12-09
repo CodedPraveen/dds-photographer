@@ -47,13 +47,11 @@
 - Placeholder photography and temporary contact/business content remain in use.
 - Responsive image delivery through `next/image` in the public site.
 
-### Camera and motion
+### Public motion
 
-- Persistent camera experience in `src/features/motion/components/`.
-- React Three Fiber / Three.js camera scene using `public/cameras/camera.glb`.
-- GSAP / ScrollTrigger orchestration.
-- Reduced-motion path and lazy camera loading.
-- Services interaction communicates state to the camera scene.
+- CSS 3D hero depth tunnel and viewfinder, with GSAP / ScrollTrigger orchestration.
+- Curved collection wall, photo viewer, and stacked service cards.
+- Reduced-motion and mobile layouts simplify the effects.
 
 ### Private-gallery foundation
 
@@ -238,6 +236,9 @@ Package scripts currently include `lint`, `test` (`node --test`), `format:check`
 and `build`. Run them locally or add a CI workflow to obtain explicit results.
 
 ## Public-camera refinement update — 2026-11-13
+
+**Superseded on 2026-12-09:** The camera/LCD implementation described below was
+replaced by the CSS depth tunnel described above. This section is historical.
 
 - **Partially implemented:** the public hero now receives a viewport coordinate
   from the named `Screen` node in `public/cameras/camera.glb`. The HTML featured

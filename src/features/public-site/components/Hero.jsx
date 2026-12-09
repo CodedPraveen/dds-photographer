@@ -1,37 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
 
 import styles from "./Hero.module.css";
 
 export function Hero({ items }) {
-  const photoStackRef = useRef(null);
-
-  useEffect(() => {
-    const updateLcdAnchor = (event) => {
-      const photoStack = photoStackRef.current;
-      const { x, y, visible } = event.detail ?? {};
-
-      if (!photoStack) return;
-
-      if (!visible || !Number.isFinite(x) || !Number.isFinite(y)) {
-        photoStack.dataset.lcdReady = "false";
-        return;
-      }
-
-      photoStack.style.setProperty("--lcd-anchor-x", `${x}px`);
-      photoStack.style.setProperty("--lcd-anchor-y", `${y}px`);
-      photoStack.dataset.lcdReady = "true";
-    };
-
-    window.addEventListener("dds:lcd-anchor", updateLcdAnchor);
-    if (window.__DDS_LCD_ANCHOR__) {
-      updateLcdAnchor({ detail: window.__DDS_LCD_ANCHOR__ });
-    }
-    return () => window.removeEventListener("dds:lcd-anchor", updateLcdAnchor);
-  }, []);
-
   return (
     <section className={styles.hero} data-motion-hero id="home">
       <div className={styles.stage}>
@@ -42,44 +15,41 @@ export function Hero({ items }) {
             The people. The feeling. The frame that keeps it.
           </p>
         </div>
-
         <div
-          aria-label="Featured photographs emerging from the camera"
-          className={styles.photoStack}
-          ref={photoStackRef}
+          aria-label="Featured photographs in a viewfinder"
+          className={styles.tunnel}
         >
-          {items.map((item, index) => (
-            <figure
-              className={styles.photoCard}
-              data-motion-photo
-              data-photo-index={index}
-              key={item.id}
-            >
-              <Image
-                alt={item.altText}
-                className={styles.photo}
-                fill
-                fetchPriority={index === 0 ? "high" : "auto"}
-                loading={index === 0 ? "eager" : "lazy"}
-                sizes="(max-width: 767px) 48vw, 24vw"
-                src={item.mediaUrl}
-              />
-            </figure>
-          ))}
+          <div className={styles.viewfinder} aria-hidden="true" />
+          <div className={styles.photoStack}>
+            {items.map((item, index) => (
+              <figure
+                className={styles.photoCard}
+                data-motion-photo
+                key={item.id}
+              >
+                <Image
+                  alt={item.altText}
+                  className={styles.photo}
+                  fill
+                  fetchPriority={index === 0 ? "high" : "auto"}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  sizes="(max-width: 767px) 72vw, 42vw"
+                  src={item.mediaUrl}
+                />
+              </figure>
+            ))}
+          </div>
         </div>
-
         <p className={styles.storyCue}>
           One camera <span aria-hidden="true">·</span> a thousand ways to
           remember
         </p>
-
         <a
           aria-label="Continue to About"
           className={styles.scrollCue}
           href="#about"
         >
-          Scroll to explore
-          <span aria-hidden="true">↓</span>
+          Scroll to explore <span aria-hidden="true">↓</span>
         </a>
       </div>
     </section>
