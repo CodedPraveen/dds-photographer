@@ -35,3 +35,30 @@ test("analytics counts only existing galleries, media and registrations", async 
   assert.match(source, /prisma\.galleryVisitor\.count\(\)/);
   assert.match(source, /Lifetime totals/);
 });
+
+test("gallery detail keeps the required section order and existing components", async () => {
+  const source = await readFile(
+    new URL("../src/app/admin/galleries/[id]/page.js", import.meta.url),
+    "utf8",
+  );
+  const settings = source.indexOf("<h2>Gallery settings</h2>");
+  const links = source.indexOf("<h2>Private Gallery Links</h2>");
+  const media = source.indexOf("<GalleryMediaManager galleryId={gallery.id} media={gallery.media} />");
+  const deletion = source.indexOf("<h2>Delete gallery</h2>");
+  assert.ok(settings >= 0 && settings < links);
+  assert.ok(links < media && media < deletion);
+  assert.match(source, /<GalleryQrCode galleryUrl=\{galleryUrl\} qrDataUrl=\{qrDataUrl\} \/>/);
+  assert.match(source, /action=\{deleteGallery\.bind\(null, id\)\}/);
+});
+
+test("gallery media manager keeps the upload and uploaded photos sections", async () => {
+  const source = await readFile(
+    new URL("../src/features/admin/components/GalleryMediaManager.jsx", import.meta.url),
+    "utf8",
+  );
+  const upload = source.indexOf("<h2>Upload Photos</h2>");
+  const uploaded = source.indexOf("Uploaded Photos");
+  assert.ok(upload >= 0 && upload < uploaded);
+  assert.match(source, /Replace photo/);
+  assert.match(source, /Gallery photos/);
+});

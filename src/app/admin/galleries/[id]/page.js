@@ -104,8 +104,6 @@ export default async function GalleryAdminPage({ params, searchParams }) {
         </div>
       </div>
 
-      <GalleryMediaManager galleryId={gallery.id} media={gallery.media} />
-
       <section className="admin-card gallery-detail-card">
         <div className="admin-section-heading">
           <div>
@@ -172,7 +170,7 @@ export default async function GalleryAdminPage({ params, searchParams }) {
       <section className="admin-card gallery-detail-card">
         <div className="admin-section-heading">
           <div>
-            <h2>Private gallery link</h2>
+            <h2>Private Gallery Links</h2>
             <p>
               Share this link with clients to give them access to the gallery.
             </p>
@@ -203,6 +201,8 @@ export default async function GalleryAdminPage({ params, searchParams }) {
           </button>
         </form>
       </section>
+
+      <GalleryMediaManager galleryId={gallery.id} media={gallery.media} />
 
       <section className="admin-card gallery-danger-card">
         <div>

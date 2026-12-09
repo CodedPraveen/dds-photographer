@@ -169,7 +169,7 @@ export default function GalleryMediaManager({ galleryId, media }) {
 
   return (
     <section className="admin-card">
-      <h2>Gallery Photos</h2>
+      <h2>Upload Photos</h2>
 
       <p>Select photos to upload. Maximum file size is 15 MB per photo.</p>
 
