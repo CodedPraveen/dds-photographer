@@ -769,7 +769,7 @@ export function FindMyPhotos({ token }) {
                 </p>
               ) : (
                 <Image
-                  src={getGalleryMediaUrl(token, matches[lightboxIndex].id, "original")}
+                  src={getGalleryMediaUrl(token, matches[lightboxIndex].id, "medium")}
                   alt={matches[lightboxIndex].altText || "Matched gallery photograph"}
                   fill
                   sizes="100vw"

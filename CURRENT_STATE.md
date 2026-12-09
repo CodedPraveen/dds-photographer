@@ -17,13 +17,15 @@
   of up to ten media records.
 - **Implemented in source:** The Replace photo button is removed only from
   Uploaded Photos cards. Replacement backend and version history remain intact.
-- **Migration pending:** `20261209100000_gallery_watermark_snapshot` adds
+- **Applied to local Docker development database:**
+  `20261209100000_gallery_watermark_snapshot` adds
   `WatermarkAsset`, `StudioSettings`, and a nullable Gallery watermark reference.
-  It preserves existing gallery rows with a null watermark and has not been
-  applied to any database by this source change. The feature requires applying
-  this migration before using the updated app against an existing database.
+  Prisma reported it applied to local `dds_photographer` on 2026-12-09. The
+  database retained 12 galleries and 94 media records, with all existing gallery
+  snapshots null. This does not establish migration status for Supabase or any
+  other database.
 
-> Verified against the current workspace source tree on 2026-12-08.
+> Verified against the current workspace source tree on 2026-12-09.
 > Update this file whenever implementation status changes.
 
 ## Status definitions
