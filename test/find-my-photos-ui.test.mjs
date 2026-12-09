@@ -124,6 +124,20 @@ test("browser UI source contains no Python service secret or secret header", asy
   assert.equal(source.includes("X-Dev-Face-Secret"), false);
 });
 
+test("camera UI distinguishes insecure contexts from unsupported browsers", async () => {
+  const source = await readFile(
+    new URL(
+      "../src/features/private-gallery/components/FindMyPhotos.jsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(source, /window\.isSecureContext/);
+  assert.match(source, /secure HTTPS connection/);
+  assert.match(source, /navigator\.mediaDevices\?\.getUserMedia/);
+  assert.match(source, /not supported in this browser/);
+});
+
 test("photo preview and download keep the authorized media flow", async () => {
   const source = await readFile(
     new URL(

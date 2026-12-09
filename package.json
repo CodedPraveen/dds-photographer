@@ -5,6 +5,7 @@
   "description": "Premium photographer business website with private client galleries",
   "scripts": {
     "dev": "next dev",
+    "dev:https": "next dev --hostname 0.0.0.0 --port 3000 --experimental-https --experimental-https-key .certs/dds-photo-ip-key.pem --experimental-https-cert .certs/dds-photo-ip.pem",
     "build": "next build",
     "admin:provision": "node scripts/provision-admin.mjs",
     "admin:enroll-mfa": "node scripts/enroll-admin-mfa.mjs",

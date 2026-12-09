@@ -22,6 +22,8 @@
 
 # private local development data
 /.data/
+/.certs/
+*.key.pem
 
 # generated Prisma client
 /src/generated/prisma/

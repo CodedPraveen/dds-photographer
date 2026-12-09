@@ -132,6 +132,12 @@ export function FindMyPhotos({ token }) {
     cameraStreamRef.current = null;
     setCameraStream(null);
     setCameraError("");
+    if (!window.isSecureContext) {
+      setCameraError(
+        "Camera access requires a secure HTTPS connection on this device. Open the HTTPS development URL or choose a photo instead.",
+      );
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError("Camera capture is not supported in this browser. Choose a photo instead.");
       return;
