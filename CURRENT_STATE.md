@@ -1,5 +1,28 @@
 # DDS Photographer — Current State
 
+## Gallery poster and watermark implementation — 2026-12-09
+
+- **Implemented in source:** The authenticated admin gallery page can download or
+  natively share a PNG poster containing a signed private gallery QR link, cover
+  photo, title, and configured studio branding. The QR link retains the existing
+  visitor-entry authorization flow. A cover photo and active gallery are required.
+- **Implemented in source:** Admin settings can save studio branding and upload,
+  preview, replace, or remove the current PNG/WebP watermark. Objects remain in
+  private storage and previews use admin-only routes.
+- **Implemented in source:** New galleries snapshot the current immutable
+  watermark asset. Existing galleries remain unassigned; changing the current
+  watermark never changes previously created galleries. Gallery and thumbnail
+  derivatives use the gallery snapshot at the top right. Original bytes are not
+  modified. An authenticated admin can retry derivative processing in batches
+  of up to ten media records.
+- **Implemented in source:** The Replace photo button is removed only from
+  Uploaded Photos cards. Replacement backend and version history remain intact.
+- **Migration pending:** `20261209100000_gallery_watermark_snapshot` adds
+  `WatermarkAsset`, `StudioSettings`, and a nullable Gallery watermark reference.
+  It preserves existing gallery rows with a null watermark and has not been
+  applied to any database by this source change. The feature requires applying
+  this migration before using the updated app against an existing database.
+
 > Verified against the current workspace source tree on 2026-12-08.
 > Update this file whenever implementation status changes.
 

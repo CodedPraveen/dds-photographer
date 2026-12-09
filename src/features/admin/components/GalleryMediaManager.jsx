@@ -17,6 +17,8 @@ export default function GalleryMediaManager({ galleryId, media }) {
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState(null);
   const [retryUploads, setRetryUploads] = useState([]);
+  const [isReprocessing, setIsReprocessing] = useState(false);
+  const [reprocessCursor, setReprocessCursor] = useState(null);
   const [replacingId, setReplacingId] = useState(null);
   const [removedMediaIds, setRemovedMediaIds] = useState(() => new Set());
   const [previewVersions, setPreviewVersions] = useState({});
@@ -220,6 +222,35 @@ export default function GalleryMediaManager({ galleryId, media }) {
     }
   }
 
+  async function reprocessPhotos() {
+    setIsReprocessing(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(
+        `/api/admin/galleries/${galleryId}/watermark/reprocess`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cursor: reprocessCursor }),
+        },
+      );
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Processing failed.");
+      setReprocessCursor(result.nextCursor);
+      setMessage(
+        `Processed ${result.processed} photo(s).${result.nextCursor ? " More photos can be processed in another batch." : ""}`,
+      );
+      if (result.failures.length)
+        setError(`${result.failures.length} photo(s) need another retry.`);
+      router.refresh();
+    } catch (failure) {
+      setError(failure.message || "Processing failed.");
+    } finally {
+      setIsReprocessing(false);
+    }
+  }
+
   return (
     <section className="admin-card">
       <h2>Upload Photos</h2>
@@ -342,6 +373,16 @@ export default function GalleryMediaManager({ galleryId, media }) {
 
       {visibleMedia.length > 0 && (
         <div className="mt-6">
+          <button
+            className="admin-secondary-button"
+            type="button"
+            onClick={reprocessPhotos}
+            disabled={isUploading || isReprocessing}
+          >
+            {isReprocessing
+              ? "Processing photos..."
+              : "Process photo previews (up to 10)"}
+          </button>
           {/* Gallery Header */}
           <div className="mb-4 flex items-center justify-between">
             <div>
@@ -487,14 +528,6 @@ export default function GalleryMediaManager({ galleryId, media }) {
                       </span>
                     </div>
 
-                    <button
-                      className="mb-2 flex w-full items-center justify-center rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-50"
-                      type="button"
-                      disabled={isUploading || deletingId !== null}
-                      onClick={() => setReplacingId(item.id)}
-                    >
-                      Replace photo
-                    </button>
                     {replacingId === item.id && (
                       <input
                         autoFocus

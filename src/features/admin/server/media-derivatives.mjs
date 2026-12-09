@@ -8,6 +8,7 @@ import {
   objectExists,
   uploadFile,
 } from "../../../lib/storage/index.js";
+import { applyWatermark } from "./watermark-image.mjs";
 
 const VARIANTS = Object.freeze({
   thumbnail: {
@@ -98,7 +99,7 @@ async function inspectImage(bytes) {
   };
 }
 
-async function createBuffers(bytes) {
+async function createBuffers(bytes, watermarkBytes = null) {
   const source = sharp(bytes, { failOn: "error" }).rotate();
   const results = {};
 
@@ -114,12 +115,15 @@ async function createBuffers(bytes) {
       .webp({ quality: config.quality })
       .toBuffer({ resolveWithObject: true });
 
+    const body = watermarkBytes
+      ? await applyWatermark(result.data, watermarkBytes)
+      : result.data;
     results[variant] = {
-      body: result.data,
+      body,
       width: result.info.width,
       height: result.info.height,
-      sizeBytes: result.data.length,
-      sha256: createHash("sha256").update(result.data).digest("hex"),
+      sizeBytes: body.length,
+      sha256: createHash("sha256").update(body).digest("hex"),
     };
   }
 
@@ -233,7 +237,12 @@ function canRetry(row, now) {
   );
 }
 
-async function finalizeVersion({ prisma, versionId, previousVersionId, results }) {
+async function finalizeVersion({
+  prisma,
+  versionId,
+  previousVersionId,
+  results,
+}) {
   return prisma.$transaction(async (tx) => {
     if (previousVersionId && previousVersionId !== versionId) {
       await tx.mediaVersion.update({
@@ -283,7 +292,9 @@ async function markFailed({ prisma, versionId, derivativeIds, error }) {
       },
       data: {
         processingStatus: "FAILED",
-        failureDetails: String(error?.message || "Derivative generation failed").slice(0, 500),
+        failureDetails: String(
+          error?.message || "Derivative generation failed",
+        ).slice(0, 500),
       },
     });
     await tx.mediaVersion.update({
@@ -308,6 +319,17 @@ export async function ensureMediaDerivatives({
     ? Buffer.from(originalBytes)
     : await readBody(await downloadFile(originalObjectKey, storageProvider));
   const original = await inspectImage(bytes);
+  const gallery = await prisma.gallery.findUnique({
+    where: { id: media.galleryId },
+    select: { watermarkAsset: true },
+  });
+  if (!gallery) throw new Error("Gallery not found for derivative processing.");
+  const watermark = gallery.watermarkAsset;
+  const watermarkBytes = watermark
+    ? await readBody(
+        await downloadFile(watermark.storageKey, watermark.storageProvider),
+      )
+    : null;
   const version = await prepareVersion({
     prisma,
     mediaId: media.id,
@@ -329,7 +351,7 @@ export async function ensureMediaDerivatives({
   ];
 
   try {
-    const buffers = await createBuffers(bytes);
+    const buffers = await createBuffers(bytes, watermarkBytes);
     for (const [variant, generated] of Object.entries(buffers)) {
       const config = VARIANTS[variant];
       const row = rowByType.get(config.derivativeType);
@@ -337,7 +359,9 @@ export async function ensureMediaDerivatives({
         throw new Error(`Derivative ${variant} is temporarily unavailable.`);
       }
 
-      const exists = row.processingStatus === "READY" && (await objectExists(row.objectKey, storageProvider));
+      const exists =
+        row.processingStatus === "READY" &&
+        (await objectExists(row.objectKey, storageProvider));
       if (!exists) {
         await uploadFile(
           {
@@ -398,11 +422,18 @@ export async function readMediaVariant({ prisma, media, variant }) {
       },
     },
   });
+  const gallery = await prisma.gallery.findUnique({
+    where: { id: media.galleryId },
+    select: { watermarkAssetId: true },
+  });
   return (
-    getMediaVariantRecord(refreshed, variant) || {
-      ...getMediaVariantRecord(refreshed || media, "original"),
-      fallback: true,
-    }
+    getMediaVariantRecord(refreshed, variant) ||
+    (gallery?.watermarkAssetId
+      ? null
+      : {
+          ...getMediaVariantRecord(refreshed || media, "original"),
+          fallback: true,
+        })
   );
 }
 
