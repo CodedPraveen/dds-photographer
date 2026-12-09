@@ -1,9 +1,21 @@
-node_modules
-.next
-out
-build
-coverage
+
 package-lock.json
 public
 prisma/schema.prisma
 prisma/migrations
+
+
+# Python virtual environment
+ai-service/.venv/
+
+# Dependencies and generated files
+node_modules/
+.next/
+out/
+coverage/
+dist/
+
+# Build output
+build/
+
+
