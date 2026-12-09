@@ -1,8 +1,9 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
 import { getCurrentAdmin } from "@/features/admin/server/auth";
+import { ensureMediaDerivatives } from "@/features/admin/server/media-derivatives.mjs";
 import {
   recordMediaCreated,
   recordMediaReplaced,
@@ -148,8 +149,9 @@ export async function POST(request, { params }) {
 
   const replacing = replacementRequested;
   const mediaId = replacing ? replacementMediaId : requestedMediaId;
+  const digest = createHash("sha256").update(buffer).digest("hex");
   const storageKey = replacing
-    ? `galleries/${galleryId}/${mediaId}/revisions/${randomUUID()}`
+    ? `galleries/${galleryId}/${mediaId}/revisions/${digest}`
     : `galleries/${galleryId}/${mediaId}`;
 
   try {
@@ -235,17 +237,28 @@ export async function POST(request, { params }) {
       "LOCAL_POSTGRES",
     );
     const stored = await getMetadata(uploaded.key, uploaded.provider);
-    const digest = createHash("sha256").update(buffer).digest("hex");
     if (stored.sizeBytes !== buffer.length || stored.sha256 !== digest) {
       throw new Error("Stored image verification failed.");
     }
+
+    await ensureMediaDerivatives({
+      prisma,
+      media,
+      originalBytes: buffer,
+      originalObjectKey: storageKey,
+      storageProvider: uploaded.provider,
+    });
 
     let indexingResult = null;
 
     media = await prisma.$transaction(async (tx) => {
       const ready = await tx.galleryMedia.update({
         where: { id: mediaId },
-        data: { storageStatus: "READY" },
+        data: {
+          storageStatus: "READY",
+          mimeType,
+          sizeBytes: buffer.length,
+        },
       });
       if (replacing) {
         await recordMediaReplaced(tx, galleryId, mediaId);

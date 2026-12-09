@@ -20,12 +20,18 @@ export default function GalleryMediaManager({ galleryId, media }) {
   const [replacingId, setReplacingId] = useState(null);
   const [removedMediaIds, setRemovedMediaIds] = useState(() => new Set());
   const [previewVersions, setPreviewVersions] = useState({});
+  const [failedPreviewIds, setFailedPreviewIds] = useState(() => new Set());
   const [pendingPreviewVersions, setPendingPreviewVersions] = useState({});
   const visibleMedia = mergeGalleryMedia(mediaItems, media).filter(
     (item) => !removedMediaIds.has(item.id),
   );
 
   function refreshPreview(mediaId) {
+    setFailedPreviewIds((current) => {
+      const next = new Set(current);
+      next.delete(mediaId);
+      return next;
+    });
     setPendingPreviewVersions((current) => ({
       ...current,
       [mediaId]: crypto.randomUUID(),
@@ -361,12 +367,12 @@ export default function GalleryMediaManager({ galleryId, media }) {
               const isReady = item.storageStatus === "READY" && !item.trash;
 
               const cleanupFailed = item.trash?.status === "CLEANUP_FAILED";
-              const previewUrl = `/api/admin/galleries/${galleryId}/media/${item.id}`;
+              const previewUrl = `/api/admin/galleries/${galleryId}/media/${item.id}?variant=thumbnail`;
               const pendingPreviewVersion = pendingPreviewVersions[item.id];
               const previewVersion =
                 pendingPreviewVersion || previewVersions[item.id];
               const refreshedPreviewUrl = previewVersion
-                ? `${previewUrl}?v=${encodeURIComponent(previewVersion)}`
+                ? `${previewUrl}&v=${encodeURIComponent(previewVersion)}`
                 : null;
 
               return (
@@ -383,9 +389,23 @@ export default function GalleryMediaManager({ galleryId, media }) {
                           src={previewUrl}
                           fill
                           unoptimized
+                          loading="lazy"
+                          decoding="async"
+                          onError={() =>
+                            setFailedPreviewIds((current) => {
+                              const next = new Set(current);
+                              next.add(item.id);
+                              return next;
+                            })
+                          }
                           className="object-cover transition duration-300 group-hover:scale-105"
                           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                         />
+                        {failedPreviewIds.has(item.id) && (
+                          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-gray-100 px-3 text-center text-xs font-medium text-gray-500">
+                            Preview unavailable
+                          </div>
+                        )}
                         {refreshedPreviewUrl && (
                           <Image
                             alt=""

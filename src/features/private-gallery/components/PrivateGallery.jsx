@@ -1,7 +1,6 @@
-import Image from "next/image";
-
 import { FindMyPhotos } from "./FindMyPhotos";
 import styles from "./PrivateGallery.module.css";
+import { ProtectedMediaImage } from "./ProtectedMediaImage";
 
 export function PrivateGallery({ gallery, token }) {
   const faceOnly = ["FACE_SEARCH", "VIP_FACE_SEARCH"].includes(
@@ -26,13 +25,14 @@ export function PrivateGallery({ gallery, token }) {
         >
           {gallery.media.map((item, index) => (
             <figure className={styles.galleryItem} key={item.id}>
-              <Image
+              <ProtectedMediaImage
                 alt={item.altText}
                 className={styles.galleryImage}
                 fill
                 loading={index < 3 ? "eager" : "lazy"}
+                decoding="async"
                 sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
-                src={`/gallery/${encodeURIComponent(token)}/media/${encodeURIComponent(item.id)}`}
+                src={`/gallery/${encodeURIComponent(token)}/media/${encodeURIComponent(item.id)}?variant=thumbnail`}
                 unoptimized
               />
             </figure>

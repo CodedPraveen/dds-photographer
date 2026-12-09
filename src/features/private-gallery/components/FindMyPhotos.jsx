@@ -28,6 +28,7 @@ import {
   getDownloadFilename,
 } from "./photo-results-ui.mjs";
 import styles from "./PrivateGallery.module.css";
+import { ProtectedMediaImage } from "./ProtectedMediaImage";
 
 function routeUrl(token, suffix = "") {
   return `/gallery/${encodeURIComponent(token)}/find-my-photos${suffix}`;
@@ -682,10 +683,11 @@ export function FindMyPhotos({ token }) {
                     onClick={() => openLightbox(index)}
                     aria-label={`Open photo ${index + 1} in preview`}
                   >
-                    <Image
-                      src={getGalleryMediaUrl(token, match.id)}
+                    <ProtectedMediaImage
+                      src={getGalleryMediaUrl(token, match.id, "thumbnail")}
                       alt={match.altText || "Matched gallery photograph"}
                       fill
+                      decoding="async"
                       sizes="(min-width: 768px) 33vw, 100vw"
                       unoptimized
                     />
@@ -767,7 +769,7 @@ export function FindMyPhotos({ token }) {
                 </p>
               ) : (
                 <Image
-                  src={getGalleryMediaUrl(token, matches[lightboxIndex].id)}
+                  src={getGalleryMediaUrl(token, matches[lightboxIndex].id, "original")}
                   alt={matches[lightboxIndex].altText || "Matched gallery photograph"}
                   fill
                   sizes="100vw"
