@@ -100,6 +100,7 @@
   background: var(--dds-color-surface);
   color: var(--dds-color-inverse-foreground);
   isolation: isolate;
+  perspective: 900px;
 }
 
 .visual::after {
@@ -111,17 +112,19 @@
 }
 
 .visualImage {
-  opacity: 0;
+  z-index: calc(4 - var(--deck-order));
+  opacity: .48;
   object-fit: cover;
-  transform: scale(1.03);
+  transform: translate3d(calc(var(--deck-order) * 1.2rem), calc(var(--deck-order) * -1.2rem), calc(var(--deck-order) * -35px)) rotate(calc(var(--deck-order) * 3deg)) scale(.88);
+  transform-origin: center bottom;
   transition:
-    opacity var(--dds-motion-slow) var(--dds-ease-in-out),
-    transform 900ms var(--dds-ease-out);
+    opacity 600ms var(--dds-ease-in-out),
+    transform 650ms var(--dds-ease-out);
 }
 
 .visualImageActive {
-  opacity: 0.72;
-  transform: scale(1);
+  opacity: .82;
+  transform: translate3d(0, 0, 0) rotate(0) scale(1);
 }
 
 .visualLabel {
@@ -185,4 +188,6 @@
   .visualImage {
     transition: none;
   }
+  .visualImage:not(.visualImageActive) { opacity: 0; }
+  .visualImageActive { transform: none; }
 }
