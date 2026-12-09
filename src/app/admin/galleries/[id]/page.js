@@ -178,7 +178,11 @@ export default async function GalleryAdminPage({ params, searchParams }) {
         </div>
 
         {galleryUrl ? (
-          <GalleryQrCode galleryUrl={galleryUrl} qrDataUrl={qrDataUrl} />
+          <GalleryQrCode
+            galleryUrl={galleryUrl}
+            qrDataUrl={qrDataUrl}
+            posterUrl={`/api/admin/galleries/${id}/poster`}
+          />
         ) : (
           <div className="gallery-warning-message">
             This gallery is inactive. Its private link is currently unavailable.

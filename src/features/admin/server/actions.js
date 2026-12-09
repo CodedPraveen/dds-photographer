@@ -16,6 +16,7 @@ import {
   verifyPassword,
 } from "./auth";
 import { deleteGalleryMedia } from "./delete-gallery-media";
+import { createGalleryWithWatermarkSnapshot } from "./gallery-watermark-snapshot.mjs";
 import {
   authenticateAdmin,
   establishAdminSession,
@@ -99,7 +100,6 @@ export async function changePassword(_previous, formData) {
   return { success: "Password changed. Sign in again." };
 }
 
-
 const allowedModes = [
   "FULL_ACCESS",
   "FACE_SEARCH",
@@ -122,8 +122,8 @@ export async function createGallery(formData) {
     return { error: "Invalid gallery access mode." };
   }
 
-  const gallery = await prisma.gallery.create({
-    data: { title, accessMode },
+  const gallery = await prisma.$transaction(async (tx) => {
+    return createGalleryWithWatermarkSnapshot(tx, { title, accessMode });
   });
 
   await audit(admin.id, "gallery.create", gallery.id, null);
@@ -159,7 +159,6 @@ export async function updateGallery(id, formData) {
 
   redirect(`/admin/galleries/${id}`);
 }
-
 
 export async function revokeGallery(id) {
   const admin = await getCurrentAdmin();

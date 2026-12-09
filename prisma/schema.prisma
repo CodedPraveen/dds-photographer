@@ -120,6 +120,34 @@ model Gallery {
   media        GalleryMedia[]
   visitors     GalleryVisitor[]
   uploadSessions UploadSession[]
+  watermarkAssetId String?
+  watermarkAsset WatermarkAsset? @relation(fields: [watermarkAssetId], references: [id], onDelete: Restrict)
+  @@index([watermarkAssetId])
+}
+
+model StudioSettings {
+  id Int @id @default(1)
+  displayName String @default("DDS Photographer")
+  contactText String?
+  logoObjectKey String?
+  logoStorageProvider StorageProvider?
+  logoMimeType String?
+  currentWatermarkId String?
+  currentWatermark WatermarkAsset? @relation(fields: [currentWatermarkId], references: [id], onDelete: Restrict)
+  updatedAt DateTime @updatedAt
+}
+
+model WatermarkAsset {
+  id String @id @default(cuid())
+  storageKey String @unique
+  storageProvider StorageProvider
+  mimeType String
+  sha256 String
+  width Int
+  height Int
+  createdAt DateTime @default(now())
+  galleries Gallery[]
+  currentFor StudioSettings[]
 }
 
 model GalleryMedia {

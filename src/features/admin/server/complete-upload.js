@@ -114,7 +114,14 @@ export async function completeUpload({
     if (existing) {
       const derivativeModelsAvailable = db.mediaVersion && db.mediaDerivative;
       if (dependencies.generateDerivatives || derivativeModelsAvailable) {
-        await generateDerivatives({ prisma: db, media: existing });
+        try {
+          await generateDerivatives({ prisma: db, media: existing });
+        } catch (error) {
+          console.error(
+            "Derivative processing failed.",
+            error?.code || error?.name || "unknown",
+          );
+        }
       }
       return { success: true, idempotent: true, media: existing };
     }
@@ -255,13 +262,20 @@ export async function completeUpload({
 
   const derivativeModelsAvailable = db.mediaVersion && db.mediaDerivative;
   if (dependencies.generateDerivatives || derivativeModelsAvailable) {
-    await generateDerivatives({
-      prisma: db,
-      media: result,
-      originalObjectKey: result.storageKey,
-      storageProvider: result.storageProvider,
-      originalBytes: bytes,
-    });
+    try {
+      await generateDerivatives({
+        prisma: db,
+        media: result,
+        originalObjectKey: result.storageKey,
+        storageProvider: result.storageProvider,
+        originalBytes: bytes,
+      });
+    } catch (error) {
+      console.error(
+        "Derivative processing failed.",
+        error?.code || error?.name || "unknown",
+      );
+    }
   }
 
   await writeAudit(admin.id, "upload.file.verify", file.id, {

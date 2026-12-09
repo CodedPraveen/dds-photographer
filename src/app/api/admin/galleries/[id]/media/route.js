@@ -241,13 +241,23 @@ export async function POST(request, { params }) {
       throw new Error("Stored image verification failed.");
     }
 
-    await ensureMediaDerivatives({
-      prisma,
-      media,
-      originalBytes: buffer,
-      originalObjectKey: storageKey,
-      storageProvider: uploaded.provider,
-    });
+    let derivativeWarning = null;
+    try {
+      await ensureMediaDerivatives({
+        prisma,
+        media,
+        originalBytes: buffer,
+        originalObjectKey: storageKey,
+        storageProvider: uploaded.provider,
+      });
+    } catch (error) {
+      derivativeWarning =
+        "Photo uploaded; preview processing is pending retry.";
+      console.error(
+        "Derivative processing failed.",
+        error?.code || error?.name || "unknown",
+      );
+    }
 
     let indexingResult = null;
 
@@ -357,7 +367,10 @@ export async function POST(request, { params }) {
                 lastError: error.message || "indexing failed",
               },
             });
-            indexingResult = { status: "failed", error: error.message || "indexing failed" };
+            indexingResult = {
+              status: "failed",
+              error: error.message || "indexing failed",
+            };
           }
         }
       }
@@ -365,6 +378,7 @@ export async function POST(request, { params }) {
 
     return NextResponse.json({
       success: true,
+      ...(derivativeWarning ? { warning: derivativeWarning } : {}),
       media: {
         id: media.id,
         altText: media.altText,

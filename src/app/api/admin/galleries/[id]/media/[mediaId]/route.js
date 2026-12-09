@@ -36,6 +36,12 @@ export async function GET(_request, { params }) {
   }
 
   const { id: galleryId, mediaId } = await params;
+  if (!galleryId?.trim() || !mediaId?.trim()) {
+    return new Response("Invalid media identifier", {
+      status: 400,
+      headers: PRIVATE_HEADERS,
+    });
+  }
   const variant = parseMediaVariant(
     new URL(_request.url).searchParams.get("variant"),
   );
@@ -48,6 +54,8 @@ export async function GET(_request, { params }) {
   const media = await prisma.galleryMedia.findFirst({
     where: { id: mediaId, galleryId },
     select: {
+      id: true,
+      galleryId: true,
       storageKey: true,
       storageProvider: true,
       storageStatus: true,
@@ -144,11 +152,18 @@ export async function DELETE(request, { params }) {
     }
     if (result.status === "failed") {
       return NextResponse.json(
-        { error: "Photo cleanup is pending. Retry deletion safely.", faceSearchSync: result.faceSearchSync || "unknown" },
+        {
+          error: "Photo cleanup is pending. Retry deletion safely.",
+          faceSearchSync: result.faceSearchSync || "unknown",
+        },
         { status: 503, headers: { "Retry-After": "2" } },
       );
     }
-    return NextResponse.json({ success: true, idempotent: result.idempotent, faceSearchSync: result.faceSearchSync || "disabled" });
+    return NextResponse.json({
+      success: true,
+      idempotent: result.idempotent,
+      faceSearchSync: result.faceSearchSync || "disabled",
+    });
   } catch (error) {
     console.error(
       "Gallery media deletion failed.",
