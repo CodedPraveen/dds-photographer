@@ -1,6 +1,6 @@
 .hero {
   position: relative;
-  min-height: 320svh;
+  min-height: 300svh;
   overflow: clip;
   background: #10100f;
   color: #f4f0e9;
@@ -81,43 +81,57 @@
 
 .photoStack {
   position: absolute;
-  z-index: 20;
-  top: var(--lcd-anchor-y, 56%);
-  left: var(--lcd-anchor-x, 50%);
-  width: clamp(10rem, 21vw, 20rem);
-  aspect-ratio: 16 / 10;
+  inset: 0;
+  transform-style: preserve-3d;
   pointer-events: none;
-  transform: translate(-50%, -50%);
-  transition: opacity 180ms var(--dds-ease-out);
 }
 
-.photoStack:not([data-lcd-ready="true"]) {
-  opacity: 1;
+.tunnel {
+  position: absolute;
+  inset: 25% 7% 12%;
+  z-index: 20;
+  perspective: 850px;
+  perspective-origin: 50% 50%;
+  pointer-events: none;
+}
+
+.viewfinder {
+  position: absolute;
+  inset: 9% 17%;
+  z-index: 10;
+  border: 1px solid rgb(197 180 154 / 0.25);
+  box-shadow: inset 0 0 0 6px rgb(16 16 15 / 0.12);
+  background: linear-gradient(#c5b49a, #c5b49a) top left / 2rem 2px no-repeat,
+    linear-gradient(#c5b49a, #c5b49a) top left / 2px 2rem no-repeat,
+    linear-gradient(#c5b49a, #c5b49a) top right / 2rem 2px no-repeat,
+    linear-gradient(#c5b49a, #c5b49a) top right / 2px 2rem no-repeat,
+    linear-gradient(#c5b49a, #c5b49a) bottom left / 2rem 2px no-repeat,
+    linear-gradient(#c5b49a, #c5b49a) bottom left / 2px 2rem no-repeat,
+    linear-gradient(#c5b49a, #c5b49a) bottom right / 2rem 2px no-repeat,
+    linear-gradient(#c5b49a, #c5b49a) bottom right / 2px 2rem no-repeat;
 }
 
 .photoCard {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
+  width: min(42vw, 34rem);
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   border: 0.38rem solid #e9e3d9;
   background: #292725;
   box-shadow: 0 1.8rem 5rem rgb(0 0 0 / 0.56);
-  transform-origin: center;
-  will-change: transform, opacity;
-}
-
-.photoCard:not(:first-child) {
-  opacity: 0;
+  transform: translate(-50%, -50%) translateZ(-900px);
+  backface-visibility: hidden;
 }
 
 .photo {
   object-fit: cover;
-  filter: grayscale(0.5) sepia(0.12);
 }
 
 @media (max-width: 47.99rem) {
   .hero {
-    min-height: 280svh;
+    min-height: 210svh;
   }
 
   .intro {
@@ -133,9 +147,13 @@
     max-width: 17rem;
   }
 
-  .photoStack {
-    top: var(--lcd-anchor-y, 61%);
-    width: min(47vw, 12rem);
+  .tunnel {
+    inset: 38% 0 12%;
+    perspective: 550px;
+  }
+
+  .photoCard {
+    width: 72vw;
   }
 
   .storyCue {
@@ -153,7 +171,7 @@
   }
 
   .photoCard:first-child {
-    transform: scale(1.15);
+    transform: translate(-50%, -50%);
   }
 
   .photoCard:not(:first-child) {
