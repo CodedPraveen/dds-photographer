@@ -1,4 +1,10 @@
 import {
+  getMediaVariantRecord,
+  parseMediaVariant,
+  readMediaVariant,
+} from "@/features/admin/server/media-derivatives.mjs";
+import { prisma } from "@/features/admin/server/prisma";
+import {
   getAuthorizedGalleryVisitor,
   getFaceSearchResultGrant,
   resolveGalleryToken,
@@ -69,8 +75,12 @@ function denied() {
   });
 }
 
-export async function GET(_request, { params }) {
+export async function GET(request, { params }) {
   const { mediaId, token } = await params;
+  const variant = parseMediaVariant(
+    new URL(request.url).searchParams.get("variant"),
+  );
+  if (!variant) return denied();
   const gallery = await resolveGalleryToken(token);
 
   if (!gallery) {
@@ -96,7 +106,6 @@ export async function GET(_request, { params }) {
         mediaId,
       );
       if (!grant) return denied();
-      const { prisma } = await import("@/features/admin/server/prisma");
       const consent = await prisma.galleryFaceSearchConsent.findFirst({
         where: {
           id: grant.consentId,
@@ -111,6 +120,24 @@ export async function GET(_request, { params }) {
     }
   }
 
+  // Preserve development placeholders without attempting derivative storage.
+  if (media.storageKey.startsWith("development/")) {
+    return new Response(renderDevelopmentMedia(gallery, media), {
+      headers: {
+        "Cache-Control": "private, no-store, max-age=0",
+        "Content-Type": "image/svg+xml; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, nofollow, noarchive",
+      },
+    });
+  }
+
+  const selected =
+    variant === "original"
+      ? getMediaVariantRecord(media, variant)
+      : await readMediaVariant({ prisma, media, variant });
+  if (!selected?.storageKey) return denied();
+
   const headers = {
     "Cache-Control": "private, no-store, max-age=0",
     "X-Content-Type-Options": "nosniff",
@@ -118,18 +145,8 @@ export async function GET(_request, { params }) {
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
   };
 
-  // Preserve existing development placeholders.
-  if (media.storageKey.startsWith("development/")) {
-    return new Response(renderDevelopmentMedia(gallery, media), {
-      headers: {
-        ...headers,
-        "Content-Type": "image/svg+xml; charset=utf-8",
-      },
-    });
-  }
-
   try {
-    if (media.sizeBytes > MAX_RESPONSE_SIZE) {
+    if (variant === "original" && media.sizeBytes > MAX_RESPONSE_SIZE) {
       return new Response("Media unavailable", {
         status: 503,
         headers: {
@@ -138,7 +155,10 @@ export async function GET(_request, { params }) {
         },
       });
     }
-    const body = await downloadFile(media.storageKey, media.storageProvider);
+    const body =
+      variant === "original"
+        ? await downloadFile(media.storageKey, media.storageProvider)
+        : await downloadFile(selected.storageKey, selected.storageProvider);
     if (Buffer.isBuffer(body) && body.length > MAX_RESPONSE_SIZE) {
       return new Response("Media unavailable", {
         status: 503,
@@ -166,7 +186,13 @@ export async function GET(_request, { params }) {
     return new Response(body, {
       headers: {
         ...headers,
-        "Content-Type": contentType,
+        "Content-Type": selected.mimeType?.toLowerCase() || contentType,
+        ...(Number.isInteger(selected.sizeBytes)
+          ? { "Content-Length": String(selected.sizeBytes) }
+          : {}),
+        ...(selected.fallback
+          ? { "X-Media-Derivative-Fallback": "original" }
+          : {}),
       },
     });
   } catch {

@@ -12,6 +12,12 @@ export async function findGalleryById(galleryId) {
           trash: null,
         },
         orderBy: { sortOrder: "asc" },
+        include: {
+          versions: {
+            where: { isActive: true },
+            include: { derivatives: true },
+          },
+        },
       },
     },
   });

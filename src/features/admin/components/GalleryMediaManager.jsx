@@ -4,10 +4,13 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { mergeGalleryMedia, upsertGalleryMediaItem } from "./media-state.mjs";
+
 export default function GalleryMediaManager({ galleryId, media }) {
   const router = useRouter();
   const fileInputRef = useRef(null);
 
+  const [mediaItems, setMediaItems] = useState(() => media);
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [message, setMessage] = useState("");
@@ -15,6 +18,35 @@ export default function GalleryMediaManager({ galleryId, media }) {
   const [deletingId, setDeletingId] = useState(null);
   const [retryUploads, setRetryUploads] = useState([]);
   const [replacingId, setReplacingId] = useState(null);
+  const [removedMediaIds, setRemovedMediaIds] = useState(() => new Set());
+  const [previewVersions, setPreviewVersions] = useState({});
+  const [failedPreviewIds, setFailedPreviewIds] = useState(() => new Set());
+  const [pendingPreviewVersions, setPendingPreviewVersions] = useState({});
+  const visibleMedia = mergeGalleryMedia(mediaItems, media).filter(
+    (item) => !removedMediaIds.has(item.id),
+  );
+
+  function refreshPreview(mediaId) {
+    setFailedPreviewIds((current) => {
+      const next = new Set(current);
+      next.delete(mediaId);
+      return next;
+    });
+    setPendingPreviewVersions((current) => ({
+      ...current,
+      [mediaId]: crypto.randomUUID(),
+    }));
+  }
+
+  function handlePreviewLoaded(mediaId, version) {
+    setPreviewVersions((current) => ({ ...current, [mediaId]: version }));
+    setPendingPreviewVersions((current) => {
+      if (current[mediaId] !== version) return current;
+      const next = { ...current };
+      delete next[mediaId];
+      return next;
+    });
+  }
 
   async function uploadOne(file, mediaId, replaceMediaId = null) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -27,7 +59,7 @@ export default function GalleryMediaManager({ galleryId, media }) {
         body: formData,
       });
       const result = await response.json();
-      if (response.ok) return;
+      if (response.ok) return result.media;
       if (response.status !== 503 || attempt === 2) {
         throw new Error(result.error || "Upload failed.");
       }
@@ -45,7 +77,11 @@ export default function GalleryMediaManager({ galleryId, media }) {
     setIsUploading(true);
     setReplacingId(mediaId);
     try {
-      await uploadOne(file, crypto.randomUUID(), mediaId);
+      const uploadedMedia = await uploadOne(file, crypto.randomUUID(), mediaId);
+      setMediaItems((current) =>
+        upsertGalleryMediaItem(current, uploadedMedia),
+      );
+      refreshPreview(mediaId);
       setMessage("Photo replaced. A new media revision is now active.");
       router.refresh();
     } catch (replacementError) {
@@ -73,6 +109,14 @@ export default function GalleryMediaManager({ galleryId, media }) {
           router.refresh();
         throw new Error(result.error || "Delete failed.");
       }
+      setMediaItems((current) =>
+        current.filter((candidate) => candidate.id !== item.id),
+      );
+      setRemovedMediaIds((current) => {
+        const next = new Set(current);
+        next.add(item.id);
+        return next;
+      });
       setMessage("Photo deleted from storage and gallery.");
       router.refresh();
     } catch (deleteError) {
@@ -103,7 +147,10 @@ export default function GalleryMediaManager({ galleryId, media }) {
         setProgress({ current: i + 1, total: files.length });
 
         try {
-          await uploadOne(files[i], mediaId);
+          const uploadedMedia = await uploadOne(files[i], mediaId);
+          setMediaItems((current) =>
+            upsertGalleryMediaItem(current, uploadedMedia),
+          );
           uploadedCount++;
         } catch (uploadError) {
           failedFiles.push(
@@ -149,7 +196,13 @@ export default function GalleryMediaManager({ galleryId, media }) {
       for (let index = 0; index < pending.length; index++) {
         setProgress({ current: index + 1, total: pending.length });
         try {
-          await uploadOne(pending[index].file, pending[index].mediaId);
+          const uploadedMedia = await uploadOne(
+            pending[index].file,
+            pending[index].mediaId,
+          );
+          setMediaItems((current) =>
+            upsertGalleryMediaItem(current, uploadedMedia),
+          );
           completed++;
         } catch (uploadError) {
           failed.push(pending[index]);
@@ -169,7 +222,7 @@ export default function GalleryMediaManager({ galleryId, media }) {
 
   return (
     <section className="admin-card">
-      <h2>Gallery Photos</h2>
+      <h2>Upload Photos</h2>
 
       <p>Select photos to upload. Maximum file size is 15 MB per photo.</p>
 
@@ -187,8 +240,9 @@ export default function GalleryMediaManager({ galleryId, media }) {
 
         <label
           htmlFor="gallery-photo-upload"
-          className={`group flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center transition hover:border-violet-500 hover:bg-violet-50 ${isUploading ? "pointer-events-none opacity-50" : ""
-            }`}
+          className={`group flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center transition hover:border-violet-500 hover:bg-violet-50 ${
+            isUploading ? "pointer-events-none opacity-50" : ""
+          }`}
         >
           <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-violet-100 text-violet-600 transition group-hover:scale-105">
             <svg
@@ -241,7 +295,8 @@ export default function GalleryMediaManager({ galleryId, media }) {
             <span className="text-sm font-bold text-violet-700">
               {progress.total > 0
                 ? Math.round((progress.current / progress.total) * 100)
-                : 0}%
+                : 0}
+              %
             </span>
           </div>
 
@@ -249,10 +304,11 @@ export default function GalleryMediaManager({ galleryId, media }) {
             <div
               className="h-full rounded-full bg-violet-600 transition-all duration-300"
               style={{
-                width: `${progress.total > 0
+                width: `${
+                  progress.total > 0
                     ? (progress.current / progress.total) * 100
                     : 0
-                  }%`,
+                }%`,
               }}
             />
           </div>
@@ -284,7 +340,7 @@ export default function GalleryMediaManager({ galleryId, media }) {
         </button>
       )}
 
-      {media.length > 0 && (
+      {visibleMedia.length > 0 && (
         <div className="mt-6">
           {/* Gallery Header */}
           <div className="mb-4 flex items-center justify-between">
@@ -298,7 +354,7 @@ export default function GalleryMediaManager({ galleryId, media }) {
             </div>
 
             <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700">
-              {media.length} Photos
+              {visibleMedia.length} Photos
             </span>
           </div>
 
@@ -307,12 +363,17 @@ export default function GalleryMediaManager({ galleryId, media }) {
             className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
             aria-label="Gallery photos"
           >
-            {media.map((item) => {
-              const isReady =
-                item.storageStatus === "READY" && !item.trash;
+            {visibleMedia.map((item) => {
+              const isReady = item.storageStatus === "READY" && !item.trash;
 
-              const cleanupFailed =
-                item.trash?.status === "CLEANUP_FAILED";
+              const cleanupFailed = item.trash?.status === "CLEANUP_FAILED";
+              const previewUrl = `/api/admin/galleries/${galleryId}/media/${item.id}?variant=thumbnail`;
+              const pendingPreviewVersion = pendingPreviewVersions[item.id];
+              const previewVersion =
+                pendingPreviewVersion || previewVersions[item.id];
+              const refreshedPreviewUrl = previewVersion
+                ? `${previewUrl}&v=${encodeURIComponent(previewVersion)}`
+                : null;
 
               return (
                 <li
@@ -322,14 +383,44 @@ export default function GalleryMediaManager({ galleryId, media }) {
                   {/* Image Preview */}
                   <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
                     {isReady ? (
-                      <Image
-                        alt={item.altText || "Gallery photo"}
-                        src={`/api/admin/galleries/${galleryId}/media/${item.id}`}
-                        fill
-                        unoptimized
-                        className="object-cover transition duration-300 group-hover:scale-105"
-                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                      />
+                      <>
+                        <Image
+                          alt={item.altText || "Gallery photo"}
+                          src={previewUrl}
+                          fill
+                          unoptimized
+                          loading="lazy"
+                          decoding="async"
+                          onError={() =>
+                            setFailedPreviewIds((current) => {
+                              const next = new Set(current);
+                              next.add(item.id);
+                              return next;
+                            })
+                          }
+                          className="object-cover transition duration-300 group-hover:scale-105"
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                        />
+                        {failedPreviewIds.has(item.id) && (
+                          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-gray-100 px-3 text-center text-xs font-medium text-gray-500">
+                            Preview unavailable
+                          </div>
+                        )}
+                        {refreshedPreviewUrl && (
+                          <Image
+                            alt=""
+                            aria-hidden="true"
+                            src={refreshedPreviewUrl}
+                            fill
+                            unoptimized
+                            onLoad={() =>
+                              handlePreviewLoaded(item.id, previewVersion)
+                            }
+                            className={`object-cover transition-opacity duration-300 group-hover:scale-105 ${pendingPreviewVersion ? "opacity-0" : "opacity-100"}`}
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                          />
+                        )}
+                      </>
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
                         <span className="text-2xl">
@@ -353,14 +444,15 @@ export default function GalleryMediaManager({ galleryId, media }) {
                     {/* Photo Status */}
                     <div className="absolute left-2 top-2">
                       <span
-                        className={`rounded-md px-2 py-1 text-[10px] font-semibold shadow-sm ${isReady
+                        className={`rounded-md px-2 py-1 text-[10px] font-semibold shadow-sm ${
+                          isReady
                             ? item.isCover
                               ? "bg-violet-600 text-white"
                               : "bg-white/95 text-gray-700"
                             : cleanupFailed
                               ? "bg-red-100 text-red-700"
                               : "bg-amber-100 text-amber-700"
-                          }`}
+                        }`}
                       >
                         {isReady
                           ? item.isCover
@@ -443,7 +535,6 @@ export default function GalleryMediaManager({ galleryId, media }) {
                             <path d="M10 11v6" />
                             <path d="M14 11v6" />
                           </svg>
-
                           Delete photo
                         </>
                       )}

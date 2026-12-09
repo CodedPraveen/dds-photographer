@@ -5,6 +5,7 @@ import {
   getMetadata,
   objectExists,
 } from "../../../lib/storage/index.js";
+import { ensureMediaDerivatives } from "./media-derivatives.mjs";
 import { recordMediaCreated } from "./media-lifecycle.js";
 import { verifyUploadedObject } from "./upload-verification.js";
 
@@ -52,6 +53,8 @@ export async function completeUpload({
     dependencies.lock ||
     (async (tx, id) =>
       tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${id}))`);
+  const generateDerivatives =
+    dependencies.generateDerivatives || ensureMediaDerivatives;
 
   const admin = await getAdmin();
   if (!admin || admin.isActive === false)
@@ -99,13 +102,22 @@ export async function completeUpload({
       where: { galleryId: session.galleryId, storageKey: file.r2ObjectKey },
       select: {
         id: true,
+        galleryId: true,
         storageKey: true,
+        storageProvider: true,
+        mimeType: true,
         sizeBytes: true,
         width: true,
         height: true,
       },
     });
-    if (existing) return { success: true, idempotent: true, media: existing };
+    if (existing) {
+      const derivativeModelsAvailable = db.mediaVersion && db.mediaDerivative;
+      if (dependencies.generateDerivatives || derivativeModelsAvailable) {
+        await generateDerivatives({ prisma: db, media: existing });
+      }
+      return { success: true, idempotent: true, media: existing };
+    }
   }
 
   if (!(await exists(file.r2ObjectKey)))
@@ -165,7 +177,10 @@ export async function completeUpload({
         where: { galleryId: session.galleryId, storageKey: file.r2ObjectKey },
         select: {
           id: true,
+          galleryId: true,
+          storageProvider: true,
           storageKey: true,
+          mimeType: true,
           sizeBytes: true,
           width: true,
           height: true,
@@ -177,7 +192,10 @@ export async function completeUpload({
       where: { galleryId: session.galleryId, storageKey: file.r2ObjectKey },
       select: {
         id: true,
+        galleryId: true,
+        storageProvider: true,
         storageKey: true,
+        mimeType: true,
         sizeBytes: true,
         width: true,
         height: true,
@@ -212,7 +230,10 @@ export async function completeUpload({
       },
       select: {
         id: true,
+        galleryId: true,
+        storageProvider: true,
         storageKey: true,
+        mimeType: true,
         sizeBytes: true,
         width: true,
         height: true,
@@ -231,6 +252,18 @@ export async function completeUpload({
   });
   if (!result)
     return { error: "Upload session is expired or inactive.", status: 409 };
+
+  const derivativeModelsAvailable = db.mediaVersion && db.mediaDerivative;
+  if (dependencies.generateDerivatives || derivativeModelsAvailable) {
+    await generateDerivatives({
+      prisma: db,
+      media: result,
+      originalObjectKey: result.storageKey,
+      storageProvider: result.storageProvider,
+      originalBytes: bytes,
+    });
+  }
+
   await writeAudit(admin.id, "upload.file.verify", file.id, {
     sessionId,
     galleryId: session.galleryId,

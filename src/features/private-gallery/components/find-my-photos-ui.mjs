@@ -47,8 +47,9 @@ export function validateSelfieFile(file) {
   return "";
 }
 
-export function getGalleryMediaUrl(token, mediaId) {
-  return `/gallery/${encodeURIComponent(token)}/media/${encodeURIComponent(mediaId)}`;
+export function getGalleryMediaUrl(token, mediaId, variant = "original") {
+  const path = `/gallery/${encodeURIComponent(token)}/media/${encodeURIComponent(mediaId)}`;
+  return variant === "original" ? path : `${path}?variant=${variant}`;
 }
 
 export function canSubmitSearch({ consentState, selectedFile, searchStatus }) {

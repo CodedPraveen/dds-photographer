@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { getCurrentAdmin } from "@/features/admin/server/auth";
+import {
+  getMediaVariantRecord,
+  parseMediaVariant,
+  readMediaVariant,
+} from "@/features/admin/server/media-derivatives.mjs";
 import { prisma } from "@/features/admin/server/prisma";
 import { isGalleryMediaDeliverable } from "@/features/private-gallery/server/media-availability";
 import { deleteFile, downloadFile } from "@/lib/storage";
@@ -31,6 +36,15 @@ export async function GET(_request, { params }) {
   }
 
   const { id: galleryId, mediaId } = await params;
+  const variant = parseMediaVariant(
+    new URL(_request.url).searchParams.get("variant"),
+  );
+  if (!variant) {
+    return new Response("Invalid media variant", {
+      status: 400,
+      headers: PRIVATE_HEADERS,
+    });
+  }
   const media = await prisma.galleryMedia.findFirst({
     where: { id: mediaId, galleryId },
     select: {
@@ -40,20 +54,35 @@ export async function GET(_request, { params }) {
       mimeType: true,
       sizeBytes: true,
       trash: { select: { id: true } },
+      versions: {
+        where: { isActive: true },
+        include: { derivatives: true },
+      },
     },
   });
 
   if (
     !media ||
     !isGalleryMediaDeliverable(media) ||
-    media.sizeBytes > MAX_RESPONSE_SIZE ||
+    (variant === "original" && media.sizeBytes > MAX_RESPONSE_SIZE) ||
     !ALLOWED_IMAGE_TYPES.has(media.mimeType?.toLowerCase())
   ) {
     return new Response("Not found", { status: 404, headers: PRIVATE_HEADERS });
   }
 
+  const selected =
+    variant === "original"
+      ? getMediaVariantRecord(media, variant)
+      : await readMediaVariant({ prisma, media, variant });
+  if (!selected?.storageKey) {
+    return new Response("Not found", { status: 404, headers: PRIVATE_HEADERS });
+  }
+
   try {
-    const body = await downloadFile(media.storageKey, media.storageProvider);
+    const body = await downloadFile(
+      selected.storageKey,
+      selected.storageProvider,
+    );
     if (Buffer.isBuffer(body) && body.length > MAX_RESPONSE_SIZE) {
       return new Response("Media unavailable", {
         status: 503,
@@ -63,7 +92,13 @@ export async function GET(_request, { params }) {
     return new Response(body, {
       headers: {
         ...PRIVATE_HEADERS,
-        "Content-Type": media.mimeType.toLowerCase(),
+        "Content-Type": selected.mimeType?.toLowerCase() || "image/jpeg",
+        ...(Number.isInteger(selected.sizeBytes)
+          ? { "Content-Length": String(selected.sizeBytes) }
+          : {}),
+        ...(selected.fallback
+          ? { "X-Media-Derivative-Fallback": "original" }
+          : {}),
       },
     });
   } catch {
