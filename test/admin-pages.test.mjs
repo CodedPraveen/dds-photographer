@@ -61,4 +61,7 @@ test("gallery media manager keeps the upload and uploaded photos sections", asyn
   assert.ok(upload >= 0 && upload < uploaded);
   assert.match(source, /Replace photo/);
   assert.match(source, /Gallery photos/);
+  assert.match(source, /mergeGalleryMedia/);
+  assert.match(source, /const \[mediaItems, setMediaItems\]/);
+  assert.match(source, /key=\{item\.id\}/);
 });
