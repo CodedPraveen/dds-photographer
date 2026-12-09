@@ -94,7 +94,10 @@ export function Services({ items }) {
                 loading="lazy"
                 sizes="(max-width: 767px) 100vw, 50vw"
                 src={service.mediaUrl}
-                style={{ "--deck-order": (index - activeIndex + items.length) % items.length }}
+                style={{
+                  "--deck-order":
+                    (index - activeIndex + items.length) % items.length,
+                }}
               />
             ))}
             <span aria-live="polite" className={styles.visualLabel}>
