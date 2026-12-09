@@ -354,6 +354,9 @@
   color: var(--dds-color-foreground);
   font-weight: var(--dds-font-weight-regular);
 }
+.nativeCameraInput {
+  display: none;
+}
 .previewCard {
   display: grid;
   justify-items: start;
@@ -459,6 +462,112 @@
   border-radius: var(--dds-radius-sm);
   background: var(--dds-color-border);
 }
+.resultPreviewButton {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.resultPreviewButton img {
+  object-fit: cover;
+}
+.resultPreviewIcon {
+  position: absolute;
+  top: var(--dds-space-2);
+  left: var(--dds-space-2);
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 36%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 42%);
+  color: var(--dds-color-foreground);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.resultDownloadButton {
+  position: absolute;
+  right: var(--dds-space-2);
+  bottom: var(--dds-space-2);
+  z-index: 1;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--dds-color-background) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dds-color-background) 84%, transparent);
+  color: var(--dds-color-foreground);
+  cursor: pointer;
+}
+.resultDownloadButton:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+.lightboxBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: var(--dds-space-4);
+  background: rgb(0 0 0 / 82%);
+}
+.lightboxPanel {
+  display: grid;
+  width: min(100%, 72rem);
+  max-height: 100%;
+  gap: var(--dds-space-3);
+  color: var(--dds-color-foreground);
+}
+.lightboxToolbar,
+.lightboxNavigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dds-space-3);
+}
+.lightboxToolbar {
+  justify-content: flex-end;
+}
+.lightboxImageFrame {
+  position: relative;
+  min-height: min(70svh, 42rem);
+  max-height: 78svh;
+}
+.lightboxImage {
+  object-fit: contain;
+}
+.lightboxButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dds-space-2);
+  min-height: 2.75rem;
+  padding: var(--dds-space-2) var(--dds-space-3);
+  border: 1px solid rgb(255 255 255 / 36%);
+  border-radius: var(--dds-radius-md);
+  background: rgb(0 0 0 / 42%);
+  color: var(--dds-color-foreground);
+  cursor: pointer;
+}
+.lightboxButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.lightboxMessage {
+  display: grid;
+  height: 100%;
+  min-height: 12rem;
+  place-items: center;
+  color: var(--dds-color-foreground);
+}
 .resultItem img {
   object-fit: cover;
 }
@@ -520,5 +629,64 @@
   .findHeader {
     flex-wrap: wrap;
     gap: var(--dds-space-2);
+  }
+}
+.selfieActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.selfieActions .filePicker {
+  flex: 1;
+  min-width: 150px;
+  text-align: center;
+}
+.cameraPanel {
+  margin-top: var(--dds-space-4);
+  width: min(100%, 30rem);
+  padding: var(--dds-space-3);
+  border: 1px solid var(--dds-color-border);
+  border-radius: var(--dds-radius-md);
+  background: var(--dds-color-surface);
+}
+.cameraStage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--dds-radius-md);
+  background: #101010;
+}
+.cameraPreview {
+  display: block;
+  width: 100%;
+  max-height: min(65svh, 36rem);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #101010;
+}
+.cameraStageMessage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--dds-space-4);
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  text-align: center;
+}
+.cameraControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dds-space-3);
+  margin-top: var(--dds-space-3);
+}
+.cameraCaptureAction {
+  min-height: 3.25rem;
+}
+@media (max-width: 35rem) {
+  .cameraControls button {
+    flex: 1 1 8rem;
   }
 }

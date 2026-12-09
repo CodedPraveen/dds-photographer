@@ -6,6 +6,8 @@ import { SUPPORTED_SELFIE_TYPES } from "./find-my-photos-contract.mjs";
 
 const timeoutMs = 10_000;
 const maxImageEdge = 4096;
+const maxImagePixels = 4_000_000;
+const maxInputPixels = 40_000_000;
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 export class SelfieDimensionsError extends Error {}
@@ -82,31 +84,69 @@ async function request(path, options = {}) {
   }
 }
 
+
 export async function normalizeDevelopmentImage(bytes) {
   const image = sharp(bytes, {
     failOn: "error",
-    limitInputPixels: 4_000_000,
+    limitInputPixels: maxInputPixels,
   });
+
   try {
-    const { format, width, height } = await image.metadata();
+    const metadata = await image.metadata();
+    const { format, width, height, orientation } = metadata;
+
     if (!SUPPORTED_SELFIE_TYPES.includes(`image/${format}`))
       throw new Error("Unsupported selfie image format.");
-    if (Math.max(width, height) > maxImageEdge)
-      throw new SelfieDimensionsError("Selfie exceeds the image edge limit.");
+
+    if (!width || !height)
+      throw new Error("Invalid selfie image dimensions.");
+
+    // EXIF orientations 5–8 rotate the image and swap its dimensions.
+    const swapsDimensions = [5, 6, 7, 8].includes(orientation);
+    const orientedWidth = swapsDimensions ? height : width;
+    const orientedHeight = swapsDimensions ? width : height;
+
+    // Calculate a scale that respects both output limits.
+    const scale = Math.min(
+      1,
+      maxImageEdge / Math.max(orientedWidth, orientedHeight),
+      Math.sqrt(maxImagePixels / (orientedWidth * orientedHeight)),
+    );
+
+    const targetWidth = Math.max(
+      1,
+      Math.floor(orientedWidth * scale),
+    );
+    const targetHeight = Math.max(
+      1,
+      Math.floor(orientedHeight * scale),
+    );
+
     const normalized = await image
       .rotate()
+      .resize({
+        width: targetWidth,
+        height: targetHeight,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
       .removeAlpha()
       .png({ compressionLevel: 9 })
       .toBuffer();
+
     return stripPngAncillaryChunks(normalized);
   } catch (error) {
-    if (error.message === "Input image exceeds pixel limit")
-      throw new SelfieDimensionsError("Selfie exceeds the image pixel limit.", {
-        cause: error,
-      });
+    if (error.message?.includes("pixel limit")) {
+      throw new SelfieDimensionsError(
+        "Selfie exceeds the maximum input pixel limit.",
+        { cause: error },
+      );
+    }
+
     throw error;
   }
 }
+
 
 export async function indexDevelopmentMedia({
   galleryId,

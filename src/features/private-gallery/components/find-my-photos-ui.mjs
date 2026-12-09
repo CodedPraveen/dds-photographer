@@ -16,7 +16,7 @@ const searchErrorMessages = new Map([
   ],
   [
     "selfie_dimensions_exceeded",
-    "Choose an image up to 4 megapixels and 4,096 pixels on either side.",
+    "This image is too large to process. Please choose a smaller image.",
   ],
   ["no_face", "No face was detected. Try a clear, front-facing selfie."],
   ["single_face_required", "Choose a selfie that shows only one face."],

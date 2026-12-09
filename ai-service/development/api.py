@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import logging
 import os
 from uuid import UUID
 from contextlib import asynccontextmanager
@@ -17,6 +18,16 @@ from .postgres import connection
 from .search import DevelopmentSearch
 from .store import DevelopmentStore
 from .worker import DevelopmentFaceWorker
+
+
+def _configure_development_logging():
+    """Expose development diagnostics without changing the service contract."""
+    logger = logging.getLogger("development")
+    logger.setLevel(logging.INFO)
+    if not logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setLevel(logging.INFO)
+        logger.addHandler(handler)
 
 
 class IndexRequest(BaseModel):
@@ -63,6 +74,7 @@ def _auth(secret: str, supplied: str | None):
 def create_app(worker=None):
     @asynccontextmanager
     async def lifespan(app):
+        _configure_development_logging()
         app.state.worker = worker or DevelopmentFaceWorker(Path(os.environ["DEV_FACE_MODEL_MANIFEST"]), Path(os.environ["DEV_FACE_MODEL_DIR"]))
         app.state.search = DevelopmentSearch(app.state.worker)
         yield

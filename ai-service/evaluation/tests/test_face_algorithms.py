@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from evaluation.face_algorithms import cosine_similarity, decode_and_preprocess, generate_embedding
+from evaluation.yunet import YuNetAdapter
 
 
 def test_cosine_similarity_matches_reference_calculation():
@@ -32,3 +33,34 @@ def test_embedding_helper_preserves_recognizer_output_and_timing():
 def test_preprocess_helper_uses_existing_image_contract():
     with pytest.raises(Exception):
         decode_and_preprocess(b"not-an-image")
+
+
+def test_yunet_diagnostics_report_counts_confidence_and_relative_box_size():
+    class Detector:
+        def setInputSize(self, size):
+            assert size == (200, 100)
+
+        def detect(self, image):
+            assert image.shape == (100, 200, 3)
+            return None, np.array([[10, 20, 50, 40, 20, 25, 45, 25, 32, 40, 22, 55, 48, 55, 0.95]], dtype=np.float32)
+
+    adapter = object.__new__(YuNetAdapter)
+    adapter.detector = Detector()
+    rows, elapsed, diagnostics = adapter.detect_faces_with_diagnostics(np.zeros((100, 200, 3), dtype=np.uint8))
+
+    assert rows.shape == (1, 15)
+    assert elapsed >= 0
+    assert diagnostics["image_width"] == 200
+    assert diagnostics["image_height"] == 100
+    assert diagnostics["raw_detection_count"] == 1
+    assert diagnostics["valid_detection_count"] == 1
+    assert diagnostics["confidence_scores"] == [pytest.approx(0.95)]
+    assert diagnostics["max_confidence"] == pytest.approx(0.95)
+    assert diagnostics["face_boxes"] == [{
+        "width": 50.0,
+        "height": 40.0,
+        "width_fraction": pytest.approx(0.25),
+        "height_fraction": pytest.approx(0.4),
+        "area_fraction": pytest.approx(0.1),
+        "confidence": pytest.approx(0.95),
+    }]

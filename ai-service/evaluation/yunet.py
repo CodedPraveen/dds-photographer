@@ -63,6 +63,10 @@ class YuNetAdapter:
         return count, confidence, latency
 
     def detect_faces(self, image: np.ndarray) -> tuple[np.ndarray | None, float]:
+        faces, latency, _ = self.detect_faces_with_diagnostics(image)
+        return faces, latency
+
+    def detect_faces_with_diagnostics(self, image: np.ndarray):
         try:
             image = validate_bgr(image)
         except ImageError:
@@ -75,5 +79,36 @@ class YuNetAdapter:
         except Exception:
             raise YuNetError("YuNet inference failed") from None
         latency = (time.perf_counter() - started) * 1000
-        return validate_face_rows(faces), latency
+        raw_count = 0
+        if faces is not None:
+            try:
+                candidate = np.asarray(faces)
+                raw_count = int(candidate.shape[0]) if candidate.ndim == 2 else len(candidate)
+            except (TypeError, ValueError, OverflowError):
+                raw_count = 0
+        valid_faces = validate_face_rows(faces)
+        height, width = image.shape[:2]
+        confidence_scores = [] if valid_faces is None else [float(value) for value in valid_faces[:, 14]]
+        face_boxes = [] if valid_faces is None else [
+            {
+                "width": float(row[2]),
+                "height": float(row[3]),
+                "width_fraction": float(row[2] / width),
+                "height_fraction": float(row[3] / height),
+                "area_fraction": float((row[2] * row[3]) / (width * height)),
+                "confidence": float(row[14]),
+            }
+            for row in valid_faces
+        ]
+        diagnostics = {
+            "image_width": int(width),
+            "image_height": int(height),
+            "inference_ms": float(latency),
+            "raw_detection_count": raw_count,
+            "valid_detection_count": 0 if valid_faces is None else int(len(valid_faces)),
+            "confidence_scores": confidence_scores,
+            "max_confidence": max(confidence_scores, default=None),
+            "face_boxes": face_boxes,
+        }
+        return valid_faces, latency, diagnostics
 
