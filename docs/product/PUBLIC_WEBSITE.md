@@ -48,7 +48,7 @@ The supplied Design Finalization Workflow describes the intended visual concept:
 
 The workflow names `https://camera-webgi.vercel.app/` as a visual reference. It also notes that Google Stitch should be used to design screens/layouts, while camera motion, photo reveals, and transitions are implemented later with the project's motion stack. A storyboard image was referenced in that prompt but was not present in the supplied text attachment; do not infer storyboard-specific frames from its absence.
 
-Current repository implementation has a persistent camera experience using React Three Fiber/Three.js and GSAP/ScrollTrigger, with lazy loading and reduced-motion/static fallback. Do not claim every described storyboard beat is implemented without verifying the actual running experience.
+**Superseded:** The DSLR camera/LCD storyboard above and its React Three Fiber implementation were the earlier approved direction. The owner approved replacing them with a CSS 3D, scroll-driven depth tunnel. Four existing featured photo frames sit at different Z depths and pass the viewer during scroll, guided by GSAP/ScrollTrigger. A CSS viewfinder frame with corner brackets and a subtle LCD-like border retains camera identity. The headline, subtitle, and scroll cue remain readable above the frames. Mobile uses reduced depth; reduced-motion users see a static layout. The previous camera storyboard is retained here only as historical context.
 
 ## 5. Portfolio
 
