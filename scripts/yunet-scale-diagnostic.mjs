@@ -73,7 +73,12 @@ async function main() {
     const candidates = [
       ["original", normalized],
       ["resized-864x1152", await normalizeDevelopmentImage(await sharp(normalized).resize({ width: 864, height: 1152, fit: "fill" }).png().toBuffer())],
+      ["resized-768x1024", await normalizeDevelopmentImage(await sharp(normalized).resize({ width: 768, height: 1024, fit: "fill" }).png().toBuffer())],
+      ["resized-720x960", await normalizeDevelopmentImage(await sharp(normalized).resize({ width: 720, height: 960, fit: "fill" }).png().toBuffer())],
+      ["resized-640x853", await normalizeDevelopmentImage(await sharp(normalized).resize({ width: 640, height: 853, fit: "fill" }).png().toBuffer())],
       ["resized-576x768", await normalizeDevelopmentImage(await sharp(normalized).resize({ width: 576, height: 768, fit: "fill" }).png().toBuffer())],
+      ["resized-512x683", await normalizeDevelopmentImage(await sharp(normalized).resize({ width: 512, height: 683, fit: "fill" }).png().toBuffer())],
+      ["resized-480x640", await normalizeDevelopmentImage(await sharp(normalized).resize({ width: 480, height: 640, fit: "fill" }).png().toBuffer())],
     ];
     if (crop) {
       if (crop.left + crop.width > metadata.width || crop.top + crop.height > metadata.height)

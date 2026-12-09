@@ -12,3 +12,5 @@ coverage
 *.md
 Dockerfile
 docker-compose.yml
+
+public/test*

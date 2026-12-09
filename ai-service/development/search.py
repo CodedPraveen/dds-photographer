@@ -3,14 +3,45 @@ from __future__ import annotations
 import logging
 import math
 
+import cv2
+
 from evaluation.face_algorithms import decode_and_preprocess, detect_faces, generate_embedding
-from evaluation.images import ImageError
+from evaluation.images import ImageError, validate_bgr
 from evaluation.yunet import YuNetError
 
 from .postgres import transaction
 
 
 logger = logging.getLogger(__name__)
+MAX_FALLBACK_EDGE = 640
+
+
+def _resize_for_fallback(image):
+    height, width = image.shape[:2]
+    scale = min(1.0, MAX_FALLBACK_EDGE / max(height, width))
+    target_width = max(1, round(width * scale))
+    target_height = max(1, round(height * scale))
+    resized = image if (target_width, target_height) == (width, height) else cv2.resize(
+        image, (target_width, target_height), interpolation=cv2.INTER_AREA
+    )
+    return validate_bgr(resized)
+
+
+def _detect_with_diagnostics(detector, image):
+    if hasattr(detector, "detect_faces_with_diagnostics"):
+        rows, _, diagnostics = detector.detect_faces_with_diagnostics(image)
+        return rows, diagnostics
+    rows, elapsed_ms = detect_faces(detector, image)
+    return rows, {
+        "image_width": int(image.shape[1]),
+        "image_height": int(image.shape[0]),
+        "inference_ms": float(elapsed_ms),
+        "raw_detection_count": 0 if rows is None else int(len(rows)),
+        "valid_detection_count": 0 if rows is None else int(len(rows)),
+        "confidence_scores": [] if rows is None else [float(row[14]) for row in rows],
+        "max_confidence": None if rows is None or len(rows) == 0 else float(max(row[14] for row in rows)),
+        "face_boxes": [],
+    }
 
 
 class DevelopmentSearch:
@@ -32,21 +63,14 @@ class DevelopmentSearch:
         with self.worker.inference_lock:
             try:
                 detector = self.worker.detector
-                if hasattr(detector, "detect_faces_with_diagnostics"):
-                    rows, _, diagnostics = detector.detect_faces_with_diagnostics(prepared)
-                else:
-                    rows, elapsed_ms = detect_faces(detector, prepared)
-                    diagnostics = {
-                        "image_width": int(prepared.shape[1]),
-                        "image_height": int(prepared.shape[0]),
-                        "inference_ms": float(elapsed_ms),
-                        "raw_detection_count": 0 if rows is None else int(len(rows)),
-                        "valid_detection_count": 0 if rows is None else int(len(rows)),
-                        "confidence_scores": [] if rows is None else [float(row[14]) for row in rows],
-                        "max_confidence": None if rows is None or len(rows) == 0 else float(max(row[14] for row in rows)),
-                        "face_boxes": [],
-                    }
+                rows, diagnostics = _detect_with_diagnostics(detector, prepared)
                 logger.info("development selfie detection diagnostics: %s", diagnostics)
+                if rows is None or len(rows) == 0:
+                    logger.warning("development selfie detection completed with zero detections")
+                    fallback = _resize_for_fallback(prepared)
+                    rows, diagnostics = _detect_with_diagnostics(detector, fallback)
+                    logger.info("development selfie fallback detection diagnostics: %s", diagnostics)
+                    prepared = fallback
             except YuNetError as error:
                 logger.warning(
                     "development selfie detector exception: image_width=%d image_height=%d error_type=%s",
