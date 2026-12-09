@@ -311,6 +311,9 @@ export async function ensureMediaDerivatives({
   originalObjectKey = media.storageKey,
   storageProvider = media.storageProvider,
 }) {
+  if (!media?.id || !media?.galleryId) {
+    throw new TypeError("Media ID and gallery ID are required.");
+  }
   if (!prisma?.mediaVersion || !prisma?.mediaDerivative) {
     throw new Error("Media derivative schema is unavailable.");
   }
@@ -401,6 +404,9 @@ export async function ensureMediaDerivatives({
 }
 
 export async function readMediaVariant({ prisma, media, variant }) {
+  if (!media?.id || !media?.galleryId) {
+    throw new TypeError("Media ID and gallery ID are required.");
+  }
   const selected = getMediaVariantRecord(media, variant);
   if (selected || variant === "original") return selected;
 
@@ -413,8 +419,8 @@ export async function readMediaVariant({ prisma, media, variant }) {
     );
   }
 
-  const refreshed = await prisma.galleryMedia.findUnique({
-    where: { id: media.id },
+  const refreshed = await prisma.galleryMedia.findFirst({
+    where: { id: media.id, galleryId: media.galleryId },
     include: {
       versions: {
         where: { isActive: true },
@@ -422,6 +428,7 @@ export async function readMediaVariant({ prisma, media, variant }) {
       },
     },
   });
+  if (!refreshed) return null;
   const gallery = await prisma.gallery.findUnique({
     where: { id: media.galleryId },
     select: { watermarkAssetId: true },

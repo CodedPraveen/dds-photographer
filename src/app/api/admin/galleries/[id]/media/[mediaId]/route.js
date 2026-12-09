@@ -36,6 +36,12 @@ export async function GET(_request, { params }) {
   }
 
   const { id: galleryId, mediaId } = await params;
+  if (!galleryId?.trim() || !mediaId?.trim()) {
+    return new Response("Invalid media identifier", {
+      status: 400,
+      headers: PRIVATE_HEADERS,
+    });
+  }
   const variant = parseMediaVariant(
     new URL(_request.url).searchParams.get("variant"),
   );
@@ -48,6 +54,7 @@ export async function GET(_request, { params }) {
   const media = await prisma.galleryMedia.findFirst({
     where: { id: mediaId, galleryId },
     select: {
+      id: true,
       galleryId: true,
       storageKey: true,
       storageProvider: true,
