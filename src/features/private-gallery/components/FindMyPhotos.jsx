@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { SUPPORTED_SELFIE_TYPES } from "../server/find-my-photos-contract.mjs";
 import {
+  canUseInlineCamera,
   captureVideoFrame,
   getCameraConstraints,
   stopMediaStream,
@@ -64,6 +65,7 @@ export function FindMyPhotos({ token }) {
   const videoRef = useRef(null);
   const cameraStreamRef = useRef(null);
   const cameraRequestRef = useRef(0);
+  const nativeCameraInput = useRef(null);
   const galleryInput = useRef(null);
 
   useEffect(
@@ -132,8 +134,18 @@ export function FindMyPhotos({ token }) {
     cameraStreamRef.current = null;
     setCameraStream(null);
     setCameraError("");
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError("Camera capture is not supported in this browser. Choose a photo instead.");
+    if (
+      !canUseInlineCamera({
+        isSecureContext: window.isSecureContext,
+        mediaDevices: navigator.mediaDevices,
+      })
+    ) {
+      if (!nativeCameraInput.current) {
+        setCameraError("Camera capture is unavailable. Choose a photo instead.");
+        return;
+      }
+      nativeCameraInput.current.value = "";
+      nativeCameraInput.current.click();
       return;
     }
     try {
@@ -182,6 +194,16 @@ export function FindMyPhotos({ token }) {
     } catch (captureError) {
       setCameraError(captureError.message || "The camera capture failed. Try again.");
     }
+  }
+
+  function handleNativeCameraChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) {
+      setCameraError("Camera capture was cancelled. Try again or choose a photo instead.");
+      return;
+    }
+    choose(file);
   }
 
   function useCapturedPhoto() {
@@ -467,6 +489,22 @@ export function FindMyPhotos({ token }) {
               >
                 Take Selfie
               </button>
+
+              <input
+                ref={nativeCameraInput}
+                className={styles.nativeCameraInput}
+                type="file"
+                accept="image/*"
+                capture="user"
+                disabled={controlsBusy}
+                onChange={handleNativeCameraChange}
+                onCancel={() =>
+                  setCameraError(
+                    "Camera capture was cancelled. Try again or choose a photo instead.",
+                  )
+                }
+                aria-label="Take a selfie with the device camera"
+              />
 
               <label className={styles.filePicker}>
                 Choose a photo

@@ -9,6 +9,12 @@ export function getCameraConstraints(facingMode) {
   };
 }
 
+export function canUseInlineCamera({ isSecureContext, mediaDevices } = {}) {
+  return Boolean(
+    isSecureContext && typeof mediaDevices?.getUserMedia === "function",
+  );
+}
+
 export function stopMediaStream(stream) {
   if (!stream || typeof stream.getTracks !== "function") return;
   for (const track of stream.getTracks()) track.stop();

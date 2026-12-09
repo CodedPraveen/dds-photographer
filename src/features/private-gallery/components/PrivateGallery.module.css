@@ -354,6 +354,9 @@
   color: var(--dds-color-foreground);
   font-weight: var(--dds-font-weight-regular);
 }
+.nativeCameraInput {
+  display: none;
+}
 .previewCard {
   display: grid;
   justify-items: start;

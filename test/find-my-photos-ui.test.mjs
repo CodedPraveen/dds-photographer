@@ -124,6 +124,23 @@ test("browser UI source contains no Python service secret or secret header", asy
   assert.equal(source.includes("X-Dev-Face-Secret"), false);
 });
 
+test("Take Selfie falls back to native capture without changing the upload flow", async () => {
+  const source = await readFile(
+    new URL(
+      "../src/features/private-gallery/components/FindMyPhotos.jsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(source, /canUseInlineCamera/);
+  assert.match(source, /nativeCameraInput\.current\.click\(\)/);
+  assert.match(source, /type="file"/);
+  assert.match(source, /accept="image\/\*"/);
+  assert.match(source, /capture="user"/);
+  assert.match(source, /choose\(file\)/);
+  assert.match(source, /Camera capture was cancelled/);
+});
+
 test("photo preview and download keep the authorized media flow", async () => {
   const source = await readFile(
     new URL(

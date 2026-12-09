@@ -2,10 +2,24 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  canUseInlineCamera,
   captureVideoFrame,
   getCameraConstraints,
   stopMediaStream,
 } from "../src/features/private-gallery/components/camera-utils.mjs";
+
+test("inline camera requires a secure context and getUserMedia", () => {
+  const getUserMedia = () => undefined;
+  assert.equal(
+    canUseInlineCamera({ isSecureContext: true, mediaDevices: { getUserMedia } }),
+    true,
+  );
+  assert.equal(
+    canUseInlineCamera({ isSecureContext: false, mediaDevices: { getUserMedia } }),
+    false,
+  );
+  assert.equal(canUseInlineCamera({ isSecureContext: true, mediaDevices: {} }), false);
+});
 
 test("camera constraints default to the requested facing mode without audio", () => {
   assert.deepEqual(getCameraConstraints("user"), {
