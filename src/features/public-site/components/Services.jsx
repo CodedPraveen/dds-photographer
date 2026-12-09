@@ -91,7 +91,8 @@ export function Services({ items }) {
                 )}
                 fill
                 key={service.title}
-                loading="lazy"
+                loading={service.mediaUrl.endsWith(".svg") ? "eager" : "lazy"}
+                unoptimized={service.mediaUrl.endsWith(".svg")}
                 sizes="(max-width: 767px) 100vw, 50vw"
                 src={service.mediaUrl}
                 style={{

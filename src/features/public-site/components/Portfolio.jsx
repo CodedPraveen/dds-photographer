@@ -142,7 +142,8 @@ export function Portfolio({ items }) {
                   alt={item.altText}
                   className={styles.image}
                   fill
-                  loading="lazy"
+                  loading={item.mediaUrl.endsWith(".svg") ? "eager" : "lazy"}
+                  unoptimized={item.mediaUrl.endsWith(".svg")}
                   sizes="(max-width: 639px) 80vw, (max-width: 1023px) 42vw, 18vw"
                   src={item.mediaUrl}
                 />
