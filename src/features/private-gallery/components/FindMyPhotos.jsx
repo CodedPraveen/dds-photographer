@@ -54,9 +54,12 @@ export function FindMyPhotos({ token }) {
   const [searchStatus, setSearchStatus] = useState("idle");
   const [error, setError] = useState("");
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraStatus, setCameraStatus] = useState("idle");
+  const [cameraReady, setCameraReady] = useState(false);
   const [cameraStream, setCameraStream] = useState(null);
   const [cameraFacingMode, setCameraFacingMode] = useState("user");
   const [cameraError, setCameraError] = useState("");
+  const [nativeCaptureNotice, setNativeCaptureNotice] = useState(false);
   const [capturedFile, setCapturedFile] = useState(null);
   const [capturedPreview, setCapturedPreview] = useState(null);
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -114,7 +117,10 @@ export function FindMyPhotos({ token }) {
     const video = videoRef.current;
     if (!video || !cameraStream) return undefined;
     video.srcObject = cameraStream;
-    video.play().catch(() => setCameraError("The camera preview could not start."));
+    video.play().catch(() => {
+      setCameraReady(false);
+      setCameraError("The camera preview could not start. Close the camera and try again.");
+    });
     return () => {
       if (video.srcObject === cameraStream) video.srcObject = null;
     };
@@ -126,6 +132,8 @@ export function FindMyPhotos({ token }) {
     cameraStreamRef.current = null;
     setCameraStream(null);
     setCameraOpen(false);
+    setCameraReady(false);
+    setCameraStatus("idle");
   }
 
   async function openCamera(mode = cameraFacingMode) {
@@ -133,7 +141,9 @@ export function FindMyPhotos({ token }) {
     stopMediaStream(cameraStreamRef.current);
     cameraStreamRef.current = null;
     setCameraStream(null);
+    setCameraReady(false);
     setCameraError("");
+    setNativeCaptureNotice(false);
     if (
       !canUseInlineCamera({
         isSecureContext: window.isSecureContext,
@@ -144,10 +154,14 @@ export function FindMyPhotos({ token }) {
         setCameraError("Camera capture is unavailable. Choose a photo instead.");
         return;
       }
+      setCameraStatus("idle");
+      setNativeCaptureNotice(true);
       nativeCameraInput.current.value = "";
       nativeCameraInput.current.click();
       return;
     }
+    setCameraOpen(true);
+    setCameraStatus("requesting");
     try {
       const stream = await navigator.mediaDevices.getUserMedia(
         getCameraConstraints(mode),
@@ -159,11 +173,12 @@ export function FindMyPhotos({ token }) {
       cameraStreamRef.current = stream;
       setCameraFacingMode(mode);
       setCameraStream(stream);
-      setCameraOpen(true);
+      setCameraStatus("starting");
     } catch (cameraStartError) {
       if (requestId !== cameraRequestRef.current) return;
       setCameraError(getCameraErrorMessage(cameraStartError));
       setCameraOpen(false);
+      setCameraStatus("idle");
     }
   }
 
@@ -179,6 +194,7 @@ export function FindMyPhotos({ token }) {
   }
 
   async function capturePhoto() {
+    if (!cameraReady) return;
     try {
       const canvas = document.createElement("canvas");
       const blob = await captureVideoFrame(videoRef.current, canvas);
@@ -514,37 +530,69 @@ export function FindMyPhotos({ token }) {
                   type="file"
                   accept={SUPPORTED_SELFIE_TYPES.join(",")}
                   disabled={controlsBusy}
-                  onChange={(event) => choose(event.target.files?.[0])}
+                  onChange={(event) => {
+                    setNativeCaptureNotice(false);
+                    choose(event.target.files?.[0]);
+                  }}
                 />
               </label>
             </div>
 
-            {cameraOpen && (
-              <div className={styles.cameraPanel} aria-live="polite">
-                <video
-                  ref={videoRef}
-                  className={styles.cameraPreview}
-                  autoPlay
-                  playsInline
-                  muted
-                  aria-label="Live selfie camera preview"
-                />
-                <div className={styles.selfieActions}>
+            {nativeCaptureNotice && (
+              <p className={styles.findStatusMessage} role="status">
+                This connection uses your device camera or photo picker. Capture a selfie there, then confirm it here before searching.
+              </p>
+            )}
+
+            {(cameraOpen || capturedPreview) && (
+              <div className={styles.cameraPanel} aria-label="Selfie camera">
+                <div className={styles.cameraStage}>
+                  {cameraOpen && (
+                    <video
+                      ref={videoRef}
+                      className={styles.cameraPreview}
+                      autoPlay
+                      playsInline
+                      muted
+                      onLoadedMetadata={() => {
+                        setCameraReady(true);
+                        setCameraStatus("ready");
+                      }}
+                      aria-label="Live selfie camera preview"
+                    />
+                  )}
+                  {capturedPreview && (
+                    <Image
+                      src={capturedPreview}
+                      alt="Captured selfie preview"
+                      className={styles.cameraPreview}
+                      width={480}
+                      height={640}
+                      unoptimized
+                    />
+                  )}
+                  {cameraOpen && cameraStatus !== "ready" && (
+                    <p className={styles.cameraStageMessage} role="status">
+                      {cameraStatus === "requesting" ? "Waiting for camera permission…" : "Starting camera…"}
+                    </p>
+                  )}
+                </div>
+                {cameraOpen ? <div className={styles.cameraControls}>
                   <button
                     type="button"
                     className={styles.secondaryAction}
                     onClick={switchCamera}
-                    disabled={controlsBusy}
+                    disabled={controlsBusy || cameraStatus !== "ready"}
                   >
                     Switch Camera
                   </button>
                   <button
                     type="button"
-                    className={styles.primaryAction}
+                    className={`${styles.primaryAction} ${styles.cameraCaptureAction}`}
                     onClick={capturePhoto}
-                    disabled={controlsBusy}
+                    disabled={controlsBusy || !cameraReady}
                   >
-                    Capture Photo
+                    Capture Selfie
                   </button>
                   <button
                     type="button"
@@ -554,7 +602,10 @@ export function FindMyPhotos({ token }) {
                   >
                     Close Camera
                   </button>
-                </div>
+                </div> : <div className={styles.cameraControls}>
+                  <button type="button" className={styles.secondaryAction} onClick={retakePhoto} disabled={controlsBusy}>Retake</button>
+                  <button type="button" className={styles.primaryAction} onClick={useCapturedPhoto} disabled={controlsBusy}>Use Photo</button>
+                </div>}
               </div>
             )}
 
@@ -562,37 +613,6 @@ export function FindMyPhotos({ token }) {
               <p className={styles.findError} role="alert">
                 {cameraError}
               </p>
-            )}
-
-            {capturedPreview && (
-              <div className={styles.previewCard}>
-                <Image
-                  src={capturedPreview}
-                  alt="Captured selfie preview"
-                  className={styles.selfiePreview}
-                  width={320}
-                  height={240}
-                  unoptimized
-                />
-                <div className={styles.selfieActions}>
-                  <button
-                    type="button"
-                    className={styles.secondaryAction}
-                    onClick={retakePhoto}
-                    disabled={controlsBusy}
-                  >
-                    Retake
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.primaryAction}
-                    onClick={useCapturedPhoto}
-                    disabled={controlsBusy}
-                  >
-                    Use Photo
-                  </button>
-                </div>
-              </div>
             )}
 
             {preview && (

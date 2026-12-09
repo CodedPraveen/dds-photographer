@@ -644,13 +644,49 @@
 }
 .cameraPanel {
   margin-top: var(--dds-space-4);
+  width: min(100%, 30rem);
+  padding: var(--dds-space-3);
+  border: 1px solid var(--dds-color-border);
+  border-radius: var(--dds-radius-md);
+  background: var(--dds-color-surface);
+}
+.cameraStage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--dds-radius-md);
+  background: #101010;
 }
 .cameraPreview {
   display: block;
-  width: min(100%, 28rem);
-  max-height: 28rem;
+  width: 100%;
+  max-height: min(65svh, 36rem);
   aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: var(--dds-radius-sm);
-  background: var(--dds-color-border);
+  background: #101010;
+}
+.cameraStageMessage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--dds-space-4);
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  text-align: center;
+}
+.cameraControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dds-space-3);
+  margin-top: var(--dds-space-3);
+}
+.cameraCaptureAction {
+  min-height: 3.25rem;
+}
+@media (max-width: 35rem) {
+  .cameraControls button {
+    flex: 1 1 8rem;
+  }
 }

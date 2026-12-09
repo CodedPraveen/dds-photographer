@@ -141,6 +141,20 @@ test("Take Selfie falls back to native capture without changing the upload flow"
   assert.match(source, /Camera capture was cancelled/);
 });
 
+test("inline camera waits for video readiness and requires photo confirmation", async () => {
+  const source = await readFile(
+    new URL("../src/features/private-gallery/components/FindMyPhotos.jsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /onLoadedMetadata=\{\(\) => \{/);
+  assert.match(source, /disabled=\{controlsBusy \|\| !cameraReady\}/);
+  assert.match(source, /Waiting for camera permission/);
+  assert.match(source, /Capture Selfie/);
+  assert.match(source, /onClick=\{retakePhoto\}/);
+  assert.match(source, /onClick=\{useCapturedPhoto\}/);
+  assert.match(source, /function useCapturedPhoto\(\) \{[\s\S]*?choose\(capturedFile\)/);
+});
+
 test("photo preview and download keep the authorized media flow", async () => {
   const source = await readFile(
     new URL(
