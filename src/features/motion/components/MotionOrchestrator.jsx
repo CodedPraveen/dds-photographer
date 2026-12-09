@@ -32,7 +32,7 @@ export function MotionOrchestrator() {
               scrollTrigger: { trigger: item, start: "top 88%", once: true },
             });
           });
-          ["#about .figure", "#contact .content"].forEach((selector) => {
+          ["#about [data-subtle-parallax]", "#contact [data-subtle-parallax]"].forEach((selector) => {
             const element = document.querySelector(selector);
             if (element) gsap.to(element, {
               y: -18, ease: "none", scrollTrigger: {

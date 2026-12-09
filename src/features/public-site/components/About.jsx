@@ -32,7 +32,7 @@ export function About({ content }) {
             </Link>
           </div>
 
-          <figure className={styles.figure} data-motion-reveal>
+          <figure className={styles.figure} data-motion-reveal data-subtle-parallax>
             <Image
               alt="Photographer portrait placeholder"
               className={styles.image}
