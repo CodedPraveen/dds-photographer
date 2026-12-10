@@ -38,7 +38,7 @@ export function About({ content }) {
             data-subtle-parallax
           >
             <Image
-              alt="Photographer portrait placeholder"
+              alt={content.imageAlt || "Photographer portrait placeholder"}
               className={styles.image}
               fill
               sizes="(max-width: 767px) 100vw, 46vw"
