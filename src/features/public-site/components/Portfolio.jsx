@@ -195,7 +195,7 @@ export function Portfolio({ items }) {
               className={styles.largeImage}
               fill
               sizes="90vw"
-              src={activeItems[selected].mediaUrl}
+              src={activeItems[selected].largeMediaUrl || activeItems[selected].mediaUrl}
             />
             <figcaption>
               {String(selected + 1).padStart(2, "0")} / {activeItems.length} ·{" "}
