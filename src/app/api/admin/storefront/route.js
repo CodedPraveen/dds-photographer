@@ -15,7 +15,9 @@ export const runtime = "nodejs";
 async function authorize(request, mutation = true) {
   const admin = await getCurrentAdmin();
   if (!admin) return { response: Response.json({ error: "Unauthorized." }, { status: 401 }) };
-  if (mutation && !isSameSiteOrigin(request.headers.get("origin")))
+  const origin = request.headers.get("origin");
+  const sameOriginBrowserRequest = !origin && request.headers.get("sec-fetch-site") === "same-origin";
+  if (mutation && !isSameSiteOrigin(origin) && !sameOriginBrowserRequest)
     return { response: Response.json({ error: "Invalid request origin." }, { status: 403 }) };
   return { admin };
 }
