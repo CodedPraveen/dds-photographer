@@ -1,3 +1,15 @@
+:root {
+  --background-dark: #111111;
+  --background-light: #F5F2EC;
+
+  --text-primary: #FFFFFF;
+  --text-dark: #111111;
+  --text-muted: #777777;
+
+  --accent: #B69A70;
+}
+
+
 .section {
   position: relative;
   background: #10100f;
