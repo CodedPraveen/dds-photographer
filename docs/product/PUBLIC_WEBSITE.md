@@ -1,7 +1,15 @@
 # Public Website — Product Specification
 
 **Status:** Implemented foundation; content finalization remains  
-**Last reconciled:** 2026-10-27
+**Last reconciled:** 2026-12-10
+
+**Implemented storefront image management:** The authenticated
+`/admin/storefront` page lets the owner manage four hero photos, one About
+portrait, up to 20 collection photos, and four service visuals. Uploads create
+metadata-stripped WebP derivatives; the public route serves only storefront
+records. Empty and inactive slots retain their existing placeholders, and a
+database failure does not prevent the homepage from rendering. Text editing,
+choosing from private galleries, and a draft/publish workflow are not included.
 
 ## 1. Purpose
 
