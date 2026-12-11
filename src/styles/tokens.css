@@ -75,10 +75,10 @@
 }
 
 :root {
-  --dds-color-background: #090909;
+  --dds-color-background: #ffffff;
   --dds-color-foreground: #f5f5f5;
   --dds-color-muted: #b8b8b8;
-  --dds-color-surface: #171717;
+  --dds-color-surface: #ffc900;
   --dds-color-border: #303030;
   --dds-color-inverse-background: #090909;
   --dds-color-inverse-foreground: #f5f5f5;

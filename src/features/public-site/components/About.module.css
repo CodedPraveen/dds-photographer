@@ -6,6 +6,7 @@
   --dds-color-gold-hover: #4f4131;
   background: #e9e4db;
   color: #201e1b;
+  padding: 5rem 0;
 }
 
 .content {
@@ -52,14 +53,18 @@
 
 .figure {
   position: relative;
-  min-height: 28rem;
+  min-height: 10rem;
   overflow: hidden;
   aspect-ratio: 4 / 5;
   background: #b6aa98;
+  /* width: 100%; */
+  max-width: 40rem;
+  /* min-height: 0; */
 }
 
 .image {
   object-fit: cover;
+
 }
 
 .caption {
@@ -79,6 +84,7 @@
   }
 
   .figure {
-    min-height: 48rem;
+    min-height: 10rem;
+    margin-left: 10rem;
   }
 }
