@@ -4,7 +4,7 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
 
-  allowedDevOrigins: ["10.18.225.155", "192.168.156.155"],
+  allowedDevOrigins: ["10.18.225.155", "192.168.156.155", "172.21.0.1"],
 
   images: {
     remotePatterns: [

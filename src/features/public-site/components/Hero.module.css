@@ -68,6 +68,7 @@
   z-index: 30;
   inset-block-end: 2.25rem;
   color: rgb(244 240 233 / 0.64);
+  /* color: #fcc900; */
   padding: 0.35rem 0.5rem;
   background: rgb(16 16 15 / 0.84);
 }
@@ -81,12 +82,21 @@
   display: inline-flex;
   align-items: center;
   gap: 0.85rem;
-  color: #f4f0e9;
+  color: #181818;
+  background-color: #fbb904;
   text-decoration: none;
+  font-size: 0.675rem;
+}
+
+.stage:hover a,
+.scrollCue:hover span
+{
+  color: #626161;
 }
 
 .scrollCue span {
-  color: #c5b49a;
+  /* color: #c5b49a; */
+  color: #000000;
   font-size: 1rem;
 }
 
