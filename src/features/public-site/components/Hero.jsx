@@ -46,7 +46,7 @@ export function Hero({ items }) {
         </p>
         <a
           aria-label="Continue to About"
-          className={styles.scrollCue}
+          className={`${styles.scrollCue} hover:text-red hover:bg-yellow-400`}
           href="#about"
         >
           Scroll to explore <span aria-hidden="true">↓</span>

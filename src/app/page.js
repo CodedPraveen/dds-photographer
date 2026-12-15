@@ -1,3 +1,5 @@
+import { siteConfig } from "@/config/site";
+import { prisma } from "@/features/admin/server/prisma";
 import { MotionExperience } from "@/features/motion/components/MotionExperience";
 import { About } from "@/features/public-site/components/About";
 import { Contact } from "@/features/public-site/components/Contact";
@@ -7,8 +9,17 @@ import { Navbar } from "@/features/public-site/components/Navbar";
 import { Portfolio } from "@/features/public-site/components/Portfolio";
 import { Services } from "@/features/public-site/components/Services";
 import { publicSiteContent } from "@/features/public-site/content/site-content";
+import { resolveStorefrontContent } from "@/features/storefront/server/resolve-content.mjs";
 
 import styles from "./page.module.css";
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": `${siteConfig.url.origin}/#organization`,
+  name: siteConfig.name,
+  url: siteConfig.url.origin,
+};
 
 export const metadata = {
   title: "DDS Photographer",
@@ -16,19 +27,35 @@ export const metadata = {
     "DDS Photographer public website preview featuring portfolio, services, and contact information.",
 };
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  let images = [];
+  try {
+    images = await prisma.storefrontImage.findMany();
+  } catch (error) {
+    console.error("Storefront images unavailable; using placeholders.", error?.code || error?.name || "unknown");
+  }
+  const storefront = resolveStorefrontContent(publicSiteContent, images);
   return (
     <div className={styles.site}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      
       <a className={styles.skipLink} href="#main-content">
         Skip to main content
       </a>
       <Navbar items={publicSiteContent.navigation} />
       <MotionExperience />
       <main id="main-content">
-        <Hero items={publicSiteContent.portfolio.slice(0, 4)} />
-        <About content={publicSiteContent.about} />
-        <Portfolio items={publicSiteContent.portfolio} />
-        <Services items={publicSiteContent.services} />
+        <Hero items={storefront.hero} />
+        <About content={storefront.about} />
+        <Portfolio items={storefront.portfolio} />
+        <Services items={storefront.services} />
         <Contact content={publicSiteContent.contact} headingLevel="h2" />
       </main>
       <Footer

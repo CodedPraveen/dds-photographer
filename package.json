@@ -4,8 +4,9 @@
   "private": true,
   "description": "Premium photographer business website with private client galleries",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 0.0.0.0",
     "build": "next build",
+    "start": "next start --hostname 0.0.0.0",
     "admin:provision": "node scripts/provision-admin.mjs",
     "admin:enroll-mfa": "node scripts/enroll-admin-mfa.mjs",
     "admin:list-local": "node scripts/list-local-admin.mjs",
@@ -13,7 +14,6 @@
     "admin:cleanup-sessions": "node scripts/cleanup-admin-sessions.mjs",
     "uploads:cleanup-multipart": "node --conditions=react-server scripts/cleanup-expired-multipart.mjs",
     "media:process-outbox": "node --conditions=react-server scripts/process-media-lifecycle.mjs",
-    "start": "next start",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "node --conditions=react-server --test",
