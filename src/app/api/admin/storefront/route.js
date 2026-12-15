@@ -10,14 +10,15 @@ import { deleteFile, uploadFile } from "@/lib/storage";
 import { getStorageProvider } from "@/lib/storage/storage-config";
 import { isSameSiteOrigin } from "@/lib/url/is-same-origin";
 
+import { acceptsMutationOrigin } from "./request-origin.mjs";
+
 export const runtime = "nodejs";
 
 async function authorize(request, mutation = true) {
   const admin = await getCurrentAdmin();
   if (!admin) return { response: Response.json({ error: "Unauthorized." }, { status: 401 }) };
   const origin = request.headers.get("origin");
-  const sameOriginBrowserRequest = !origin && request.headers.get("sec-fetch-site") === "same-origin";
-  if (mutation && !isSameSiteOrigin(origin) && !sameOriginBrowserRequest)
+  if (mutation && !acceptsMutationOrigin(origin, request.headers.get("sec-fetch-site"), isSameSiteOrigin))
     return { response: Response.json({ error: "Invalid request origin." }, { status: 403 }) };
   return { admin };
 }
