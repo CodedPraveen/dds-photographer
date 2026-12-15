@@ -10,6 +10,7 @@ metadata-stripped WebP derivatives; the public route serves only storefront
 records. Empty and inactive slots retain their existing placeholders, and a
 database failure does not prevent the homepage from rendering. Text editing,
 choosing from private galleries, and a draft/publish workflow are not included.
+Admin mutations also enforce same-origin request provenance.
 
 ## 1. Purpose
 

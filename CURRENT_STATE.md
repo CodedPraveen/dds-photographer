@@ -12,6 +12,9 @@
   `/storefront-media/[id]` route resolves only `StorefrontImage` rows. The
   homepage loads those rows on the server and falls back per slot when an image
   is missing, inactive, or the database is unavailable.
+- **Implemented in source:** Admin mutations require either a matching Origin
+  header or the browser's `Sec-Fetch-Site: same-origin` signal; requests with
+  neither are rejected.
 - **Applied locally:** `20261210090000_storefront_images` was applied to the
   Docker Postgres database `dds_photographer` at `127.0.0.1:15432`. Shared
   database migration status is unverified. Placeholder copy remains unchanged.
