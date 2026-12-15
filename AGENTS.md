@@ -49,7 +49,7 @@ conflict, and stop. Do not silently choose a design or modify approved architect
 - Private gallery route: `/gallery/[token]`, using a signed 30-day token containing gallery ID, nonce, and token version.
 - Visitor cookie: HTTP-only, SameSite=Lax, Secure in production, scoped to `/gallery`, lifetime 12 hours.
 - Current database models: `Gallery`, `GalleryMedia`, `GalleryVisitor`.
-- `GalleryVisitor.consent` means gallery-entry consent only, not face-search consent.
+- `GalleryVisitor.consent` records the single terms-style consent for gallery entry and optional face-search processing.
 - Cloudflare R2 is selected for private photo storage but is not integrated yet.
 - Redis + BullMQ are selected for background photo processing but are not integrated yet.
 - One shared six-digit guest PIN per gallery is owner-selected but not implemented; remaining storage and abuse-control details need approval.
@@ -106,7 +106,7 @@ Prepare implementation-ready specifications for:
 - Separate current behavior from target design.
 - Include assumptions, dependencies, failure paths, security/privacy implications, acceptance criteria, and unresolved decisions.
 - Never invent requirements, routes, models, environment variables, deployment topology, or completion status.
-- Face-search consent must be separate, optional, affirmative opt-in, unchecked by default. Gallery access must not depend on it. Do not process face data until the flow and lifecycle are explicitly approved.
+- The combined terms-style consent is unchecked by default. Face-search remains optional in use: do not process face data unless the guest actively submits a selfie, and preserve withdrawal handling.
 - Preserve single-photographer scope. Do not add multi-studio SaaS, payments, booking, or video unless explicitly approved.
 - Update architecture documentation only when explicitly requested. If a request conflicts with approved architecture, explain the conflict before making changes.
 

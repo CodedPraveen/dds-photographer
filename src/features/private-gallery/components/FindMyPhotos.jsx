@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Eye,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Eye, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
@@ -45,9 +39,10 @@ function getCameraErrorMessage(error) {
   return "The camera could not be opened. Choose a photo instead.";
 }
 
-export function FindMyPhotos({ token }) {
-  const [consentState, setConsentState] = useState("not-granted");
-  const [consentAcknowledged, setConsentAcknowledged] = useState(false);
+export function FindMyPhotos({ token, faceSearchConsented = false }) {
+  const [consentState, setConsentState] = useState(
+    faceSearchConsented ? "consented" : "not-granted",
+  );
   const [consentStatus, setConsentStatus] = useState("idle");
   const [preview, setPreview] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
@@ -80,10 +75,7 @@ export function FindMyPhotos({ token }) {
     [preview, capturedPreview],
   );
 
-  useEffect(
-    () => () => stopMediaStream(cameraStreamRef.current),
-    [],
-  );
+  useEffect(() => () => stopMediaStream(cameraStreamRef.current), []);
 
   useEffect(() => {
     if (lightboxIndex === null) return undefined;
@@ -120,7 +112,9 @@ export function FindMyPhotos({ token }) {
     video.srcObject = cameraStream;
     video.play().catch(() => {
       setCameraReady(false);
-      setCameraError("The camera preview could not start. Close the camera and try again.");
+      setCameraError(
+        "The camera preview could not start. Close the camera and try again.",
+      );
     });
     return () => {
       if (video.srcObject === cameraStream) video.srcObject = null;
@@ -152,7 +146,9 @@ export function FindMyPhotos({ token }) {
       })
     ) {
       if (!nativeCameraInput.current) {
-        setCameraError("Camera capture is unavailable. Choose a photo instead.");
+        setCameraError(
+          "Camera capture is unavailable. Choose a photo instead.",
+        );
         return;
       }
       setCameraStatus("idle");
@@ -209,7 +205,9 @@ export function FindMyPhotos({ token }) {
       stopCamera();
       setCameraError("");
     } catch (captureError) {
-      setCameraError(captureError.message || "The camera capture failed. Try again.");
+      setCameraError(
+        captureError.message || "The camera capture failed. Try again.",
+      );
     }
   }
 
@@ -217,7 +215,9 @@ export function FindMyPhotos({ token }) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) {
-      setCameraError("Camera capture was cancelled. Try again or choose a photo instead.");
+      setCameraError(
+        "Camera capture was cancelled. Try again or choose a photo instead.",
+      );
       return;
     }
     choose(file);
@@ -259,7 +259,11 @@ export function FindMyPhotos({ token }) {
   }
 
   function navigateLightbox(direction) {
-    const next = getAdjacentMatchIndex(lightboxIndex, matches.length, direction);
+    const next = getAdjacentMatchIndex(
+      lightboxIndex,
+      matches.length,
+      direction,
+    );
     if (next === null) return;
     setLightboxImageState("loading");
     setLightboxIndex(next);
@@ -279,12 +283,18 @@ export function FindMyPhotos({ token }) {
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = objectUrl;
-      link.download = getDownloadFilename(index, response.headers.get("content-type") || "image/jpeg");
+      link.download = getDownloadFilename(
+        index,
+        response.headers.get("content-type") || "image/jpeg",
+      );
       link.click();
       URL.revokeObjectURL(objectUrl);
       setDownloadState({ key: null, error: "" });
     } catch {
-      setDownloadState({ key: null, error: "This photo could not be downloaded. Please try again." });
+      setDownloadState({
+        key: null,
+        error: "This photo could not be downloaded. Please try again.",
+      });
     }
   }
 
@@ -305,28 +315,6 @@ export function FindMyPhotos({ token }) {
     setSelectedFile(file);
   }
 
-  async function grantConsent() {
-    if (!consentAcknowledged || consentStatus === "loading") return;
-    setConsentStatus("loading");
-    setError("");
-    try {
-      const response = await fetch(routeUrl(token, "/consent"), {
-        method: "POST",
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok)
-        throw new Error(getFaceSearchUiError(response.status, body));
-      setConsentState("consented");
-      setConsentAcknowledged(false);
-      setConsentStatus("idle");
-    } catch (grantError) {
-      setConsentStatus("error");
-      setError(
-        grantError.message || "Face-search consent could not be recorded.",
-      );
-    }
-  }
-
   async function withdrawConsent() {
     if (consentStatus === "loading" || searchStatus === "loading") return;
     setConsentStatus("loading");
@@ -339,7 +327,6 @@ export function FindMyPhotos({ token }) {
       if (!response.ok)
         throw new Error(getFaceSearchUiError(response.status, body));
       setConsentState("withdrawn");
-      setConsentAcknowledged(false);
       setConsentStatus("idle");
       clearSelectedFile();
     } catch (withdrawError) {
@@ -433,7 +420,7 @@ export function FindMyPhotos({ token }) {
       </div>
 
       <div className={styles.findDetails}>
-        {consentState === "consented" ? (
+        {consentState === "consented" && (
           <div className={styles.consentState}>
             <p>
               <strong>Face-search consent is active.</strong> You can search
@@ -443,60 +430,15 @@ export function FindMyPhotos({ token }) {
               type="button"
               className={styles.withdrawAction}
               onClick={withdrawConsent}
-              aria-busy={isUpdatingConsent}
               disabled={controlsBusy}
             >
-              {isUpdatingConsent
-                ? "Withdrawing consent…"
-                : "Withdraw face-search consent"}
-            </button>
-          </div>
-        ) : (
-          <div className={styles.consentPanel}>
-            <p>
-              <strong>
-                {consentState === "withdrawn"
-                  ? "Face-search consent is withdrawn."
-                  : "Grant separate face-search consent to continue."}
-              </strong>
-            </p>
-            <p className={styles.consentCopy}>
-              This permits the service to compare your submitted selfie with
-              indexed photographs in this gallery. It does not grant access to
-              another gallery, and it does not change your gallery-entry
-              consent.
-            </p>
-            <label className={styles.consentRow}>
-              <input
-                type="checkbox"
-                checked={consentAcknowledged}
-                onChange={(event) =>
-                  setConsentAcknowledged(event.target.checked)
-                }
-                disabled={isUpdatingConsent}
-              />
-              <span>
-                I agree to this separate face-search processing for this
-                gallery.
-              </span>
-            </label>
-            <button
-              type="button"
-              className={styles.primaryAction}
-              onClick={grantConsent}
-              aria-busy={isUpdatingConsent}
-              disabled={!consentAcknowledged || controlsBusy}
-            >
-              {isUpdatingConsent
-                ? "Recording consent…"
-                : "Grant face-search consent"}
+              Withdraw face-search consent
             </button>
           </div>
         )}
 
         {consentState === "consented" && (
           <div className={styles.searchPanel}>
-
             <div className={styles.selfieActions}>
               <button
                 type="button"
@@ -541,7 +483,8 @@ export function FindMyPhotos({ token }) {
 
             {nativeCaptureNotice && (
               <p className={styles.findStatusMessage} role="status">
-                This connection uses your device camera or photo picker. Capture a selfie there, then confirm it here before searching.
+                This connection uses your device camera or photo picker. Capture
+                a selfie there, then confirm it here before searching.
               </p>
             )}
 
@@ -574,39 +517,59 @@ export function FindMyPhotos({ token }) {
                   )}
                   {cameraOpen && cameraStatus !== "ready" && (
                     <p className={styles.cameraStageMessage} role="status">
-                      {cameraStatus === "requesting" ? "Waiting for camera permission…" : "Starting camera…"}
+                      {cameraStatus === "requesting"
+                        ? "Waiting for camera permission…"
+                        : "Starting camera…"}
                     </p>
                   )}
                 </div>
-                {cameraOpen ? <div className={styles.cameraControls}>
-                  <button
-                    type="button"
-                    className={styles.secondaryAction}
-                    onClick={switchCamera}
-                    disabled={controlsBusy || cameraStatus !== "ready"}
-                  >
-                    Switch Camera
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.primaryAction} ${styles.cameraCaptureAction}`}
-                    onClick={capturePhoto}
-                    disabled={controlsBusy || !cameraReady}
-                  >
-                    Capture Selfie
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.secondaryAction}
-                    onClick={stopCamera}
-                    disabled={controlsBusy}
-                  >
-                    Close Camera
-                  </button>
-                </div> : <div className={styles.cameraControls}>
-                  <button type="button" className={styles.secondaryAction} onClick={retakePhoto} disabled={controlsBusy}>Retake</button>
-                  <button type="button" className={styles.primaryAction} onClick={useCapturedPhoto} disabled={controlsBusy}>Use Photo</button>
-                </div>}
+                {cameraOpen ? (
+                  <div className={styles.cameraControls}>
+                    <button
+                      type="button"
+                      className={styles.secondaryAction}
+                      onClick={switchCamera}
+                      disabled={controlsBusy || cameraStatus !== "ready"}
+                    >
+                      Switch Camera
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.primaryAction} ${styles.cameraCaptureAction}`}
+                      onClick={capturePhoto}
+                      disabled={controlsBusy || !cameraReady}
+                    >
+                      Capture Selfie
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.secondaryAction}
+                      onClick={stopCamera}
+                      disabled={controlsBusy}
+                    >
+                      Close Camera
+                    </button>
+                  </div>
+                ) : (
+                  <div className={styles.cameraControls}>
+                    <button
+                      type="button"
+                      className={styles.secondaryAction}
+                      onClick={retakePhoto}
+                      disabled={controlsBusy}
+                    >
+                      Retake
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.primaryAction}
+                      onClick={useCapturedPhoto}
+                      disabled={controlsBusy}
+                    >
+                      Use Photo
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -691,7 +654,10 @@ export function FindMyPhotos({ token }) {
                       sizes="(min-width: 768px) 33vw, 100vw"
                       unoptimized
                     />
-                    <span className={styles.resultPreviewIcon} aria-hidden="true">
+                    <span
+                      className={styles.resultPreviewIcon}
+                      aria-hidden="true"
+                    >
                       <Eye size={18} strokeWidth={2} />
                     </span>
                   </button>
@@ -747,7 +713,9 @@ export function FindMyPhotos({ token }) {
               <button
                 type="button"
                 className={styles.lightboxButton}
-                onClick={() => downloadMatch(matches[lightboxIndex], lightboxIndex)}
+                onClick={() =>
+                  downloadMatch(matches[lightboxIndex], lightboxIndex)
+                }
                 disabled={downloadState.key === matches[lightboxIndex].id}
                 aria-label="Download selected photo"
               >
@@ -761,7 +729,9 @@ export function FindMyPhotos({ token }) {
             )}
             <div className={styles.lightboxImageFrame}>
               {lightboxImageState === "loading" && (
-                <p className={styles.lightboxMessage} role="status">Loading photo…</p>
+                <p className={styles.lightboxMessage} role="status">
+                  Loading photo…
+                </p>
               )}
               {lightboxImageState === "error" ? (
                 <p className={styles.lightboxMessage} role="alert">
@@ -769,8 +739,15 @@ export function FindMyPhotos({ token }) {
                 </p>
               ) : (
                 <Image
-                  src={getGalleryMediaUrl(token, matches[lightboxIndex].id, "medium")}
-                  alt={matches[lightboxIndex].altText || "Matched gallery photograph"}
+                  src={getGalleryMediaUrl(
+                    token,
+                    matches[lightboxIndex].id,
+                    "medium",
+                  )}
+                  alt={
+                    matches[lightboxIndex].altText ||
+                    "Matched gallery photograph"
+                  }
                   fill
                   sizes="100vw"
                   className={styles.lightboxImage}
@@ -791,7 +768,9 @@ export function FindMyPhotos({ token }) {
                 <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
                 Previous
               </button>
-              <span>{lightboxIndex + 1} / {matches.length}</span>
+              <span>
+                {lightboxIndex + 1} / {matches.length}
+              </span>
               <button
                 type="button"
                 className={styles.lightboxButton}

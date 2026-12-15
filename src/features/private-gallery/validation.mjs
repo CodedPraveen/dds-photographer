@@ -17,6 +17,7 @@ export function validateGalleryEntry(formData) {
     name: readText(formData, "name"),
     mobile: readText(formData, "mobile"),
     email: readText(formData, "email").toLowerCase(),
+    faceSearchConsent: formData.get("consent") === "on",
   };
   const fieldErrors = {};
 
@@ -57,6 +58,7 @@ export function validateGalleryEntry(formData) {
     data: {
       ...values,
       consent: true,
+      faceSearchConsent: values.faceSearchConsent,
     },
     fieldErrors,
     success: Object.keys(fieldErrors).length === 0,

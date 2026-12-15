@@ -2,7 +2,11 @@ import "server-only";
 
 import sharp from "sharp";
 
-import { SUPPORTED_SELFIE_TYPES } from "./find-my-photos-contract.mjs";
+import { isDevelopmentFaceSearchGallery } from "./development-face-eligibility.mjs";
+import {
+  FACE_SEARCH_NOTICE_VERSION,
+  SUPPORTED_SELFIE_TYPES,
+} from "./find-my-photos-contract.mjs";
 
 const timeoutMs = 10_000;
 const maxImageEdge = 4096;
@@ -84,7 +88,6 @@ async function request(path, options = {}) {
   }
 }
 
-
 export async function normalizeDevelopmentImage(bytes) {
   const image = sharp(bytes, {
     failOn: "error",
@@ -98,8 +101,7 @@ export async function normalizeDevelopmentImage(bytes) {
     if (!SUPPORTED_SELFIE_TYPES.includes(`image/${format}`))
       throw new Error("Unsupported selfie image format.");
 
-    if (!width || !height)
-      throw new Error("Invalid selfie image dimensions.");
+    if (!width || !height) throw new Error("Invalid selfie image dimensions.");
 
     // EXIF orientations 5–8 rotate the image and swap its dimensions.
     const swapsDimensions = [5, 6, 7, 8].includes(orientation);
@@ -113,14 +115,8 @@ export async function normalizeDevelopmentImage(bytes) {
       Math.sqrt(maxImagePixels / (orientedWidth * orientedHeight)),
     );
 
-    const targetWidth = Math.max(
-      1,
-      Math.floor(orientedWidth * scale),
-    );
-    const targetHeight = Math.max(
-      1,
-      Math.floor(orientedHeight * scale),
-    );
+    const targetWidth = Math.max(1, Math.floor(orientedWidth * scale));
+    const targetHeight = Math.max(1, Math.floor(orientedHeight * scale));
 
     const normalized = await image
       .rotate()
@@ -146,7 +142,6 @@ export async function normalizeDevelopmentImage(bytes) {
     throw error;
   }
 }
-
 
 export async function indexDevelopmentMedia({
   galleryId,
@@ -240,6 +235,41 @@ export async function grantDevelopmentConsent(
       }),
     },
   );
+}
+
+export async function recordDevelopmentFaceSearchConsent({
+  gallery,
+  visitor,
+  prisma,
+}) {
+  if (!gallery || !visitor || !isDevelopmentFaceSearchGallery(gallery)) return;
+  if (process.env.FACE_SEARCH_LOCAL_ENABLED !== "true") return;
+  const authorizationRef = process.env.FACE_SEARCH_LOCAL_AUTHORIZATION_REF;
+  const galleryAuthorizationRef =
+    process.env.FACE_SEARCH_LOCAL_GALLERY_AUTHORIZATION_REF;
+  if (!authorizationRef || !galleryAuthorizationRef) return;
+  const participantId = `dev-participant-${visitor.id}`;
+  await registerDevelopmentGallery(gallery.id, galleryAuthorizationRef);
+  await registerDevelopmentParticipant(participantId, authorizationRef);
+  const granted = await grantDevelopmentConsent(
+    gallery.id,
+    participantId,
+    FACE_SEARCH_NOTICE_VERSION,
+  );
+  await prisma.galleryFaceSearchConsent.updateMany({
+    where: { galleryId: gallery.id, visitorId: visitor.id, active: true },
+    data: { active: false, withdrawnAt: new Date() },
+  });
+  await prisma.galleryFaceSearchConsent.create({
+    data: {
+      galleryId: gallery.id,
+      visitorId: visitor.id,
+      participantId,
+      developmentConsentId: granted.consent_id,
+      authorizationRef,
+      noticeVersion: FACE_SEARCH_NOTICE_VERSION,
+    },
+  });
 }
 
 export async function withdrawDevelopmentConsent(consentId) {

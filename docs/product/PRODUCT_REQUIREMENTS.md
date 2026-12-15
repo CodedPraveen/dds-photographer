@@ -18,7 +18,7 @@ This is not an approved multi-studio, multi-tenant SaaS product.
 3. Provide a private, gallery-scoped experience for wedding/event guests.
 4. Give the photographer a future operational path to create and manage galleries and their media.
 5. Protect private photographs and guest information through clear access boundaries.
-6. Keep optional face-search separate from ordinary gallery access and do not launch it without a complete privacy lifecycle.
+6. Keep face-search optional in use and do not process a selfie unless the guest actively chooses to search.
 
 ## 3. Users and actors
 
@@ -42,7 +42,7 @@ There is one photographer/business owner in the current product model. A guest i
 - Guest entry details and gallery-entry consent.
 - Gallery-scoped visitor authorization and protected media route.
 - Future admin management, shared gallery PIN/QR flow, extendable expiry, photo uploads, and private photo storage as selected/planned work.
-- A separate optional face-search consent and deletion design before any face-search processing.
+- A documented combined terms-style consent and deletion design before any face-search processing.
 
 ### Explicitly not in current scope
 
@@ -55,18 +55,18 @@ There is one photographer/business owner in the current product model. A guest i
 
 ## 5. Product status model
 
-| Capability                | Status                    | Meaning                                                              |
-| ------------------------- | ------------------------- | -------------------------------------------------------------------- |
-| Public website            | Implemented               | Homepage, contact, public sections and content components exist      |
-| Camera-led motion         | Implemented               | R3F/Three.js camera and GSAP/ScrollTrigger choreography exist        |
-| Private gallery           | Foundation implemented    | Signed link, entry form, visitor cookie and scoped media route exist |
-| Admin platform            | Planned                   | Not implemented                                                      |
-| R2 photo storage          | Selected, not integrated  | Future private photo storage direction                               |
-| Redis + BullMQ            | Selected, not integrated  | Future background processing direction                               |
-| Shared gallery PIN       | Owner-selected, not implemented | One shared six-digit PIN per gallery; no OTP/password/account required |
-| Extendable gallery expiry | Selected, policy pending  | Exact policy is an open decision                                     |
-| Face pipeline             | Selected; not implemented | YuNet + SFace ONNX + OpenCV + FastAPI + PostgreSQL/pgvector          |
-| Video                     | On hold                   | Do not implement                                                     |
+| Capability                | Status                          | Meaning                                                                |
+| ------------------------- | ------------------------------- | ---------------------------------------------------------------------- |
+| Public website            | Implemented                     | Homepage, contact, public sections and content components exist        |
+| Camera-led motion         | Implemented                     | R3F/Three.js camera and GSAP/ScrollTrigger choreography exist          |
+| Private gallery           | Foundation implemented          | Signed link, entry form, visitor cookie and scoped media route exist   |
+| Admin platform            | Planned                         | Not implemented                                                        |
+| R2 photo storage          | Selected, not integrated        | Future private photo storage direction                                 |
+| Redis + BullMQ            | Selected, not integrated        | Future background processing direction                                 |
+| Shared gallery PIN        | Owner-selected, not implemented | One shared six-digit PIN per gallery; no OTP/password/account required |
+| Extendable gallery expiry | Selected, policy pending        | Exact policy is an open decision                                       |
+| Face pipeline             | Selected; not implemented       | YuNet + SFace ONNX + OpenCV + FastAPI + PostgreSQL/pgvector            |
+| Video                     | On hold                         | Do not implement                                                       |
 
 Installed packages, conceptual diagrams, or selected vendors do not establish implementation.
 
@@ -108,8 +108,7 @@ The admin journey is planned and must not be represented as currently usable.
 
 - Private gallery access must be scoped to the intended gallery.
 - Invalid, expired, inactive, or revoked links must not expose private gallery content.
-- Guest consent for gallery entry must be distinct from any future face-search consent.
-- Declining optional face search must never block ordinary gallery access.
+- One unchecked-by-default consent checkbox covers gallery entry and optional face-search processing; selfie processing still requires an active search choice.
 - Private media must not be exposed through public, guessable, or unrestricted storage URLs.
 - User-facing errors should be clear and recoverable without exposing secrets or internals.
 - Public and private experiences must remain usable on mobile and with reduced-motion preferences.

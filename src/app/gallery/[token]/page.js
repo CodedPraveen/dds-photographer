@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { prisma } from "@/features/admin/server/prisma";
 import { GalleryEntry } from "@/features/private-gallery/components/GalleryEntry";
 import { PrivateGallery } from "@/features/private-gallery/components/PrivateGallery";
 import {
@@ -33,5 +34,21 @@ export default async function GalleryPage({ params }) {
     return <GalleryEntry gallery={gallery} token={token} />;
   }
 
-  return <PrivateGallery gallery={gallery} token={token} />;
+  let faceSearchConsented = false;
+  if (process.env.DATABASE_URL) {
+    faceSearchConsented = Boolean(
+      await prisma.galleryFaceSearchConsent.findFirst({
+        where: { galleryId: gallery.id, visitorId: visitor.id, active: true },
+        select: { id: true },
+      }),
+    );
+  }
+
+  return (
+    <PrivateGallery
+      gallery={gallery}
+      token={token}
+      faceSearchConsented={faceSearchConsented}
+    />
+  );
 }

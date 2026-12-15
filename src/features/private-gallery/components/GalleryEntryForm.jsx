@@ -127,12 +127,14 @@ export function GalleryEntryForm({ token }) {
             type="checkbox"
           />
           <span>
-            I consent to DDS Photographer storing these details to provide
-            access to this private gallery.
+            I agree to DDS Photographer storing these details to provide access
+            to this private gallery and, if I choose to search with a selfie,
+            processing that selfie for face search in this gallery.
           </span>
         </label>
         <p className={styles.consentHelp} id="gallery-consent-help">
-          Your details are attached only to this gallery.
+          Your details are attached only to this gallery. Face search remains
+          limited to this gallery and can be withdrawn later.
         </p>
         <FieldError id="gallery-consent-error">{errors.consent}</FieldError>
       </div>

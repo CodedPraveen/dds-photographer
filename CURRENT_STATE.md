@@ -226,11 +226,12 @@ compatibility is unverified, and the separate worker is still pending.
 
 ## Important privacy distinction
 
-`GalleryVisitor.consent` and `consentedAt` are current gallery-entry consent fields.
-They are not reused as face-search consent. The development UI and route record
-a separate purpose-specific optional affirmative choice, notice/version
-evidence, timestamp, withdrawal, and gallery/visitor scope. Ordinary gallery
-access remains available to guests who decline or withdraw face search.
+`GalleryVisitor.consent` and `consentedAt` record the unchecked-by-default
+terms-style consent covering gallery entry and optional face-search processing.
+The development route records face-search notice/version evidence, timestamp,
+withdrawal, and gallery/visitor scope. No selfie is processed unless the guest
+actively chooses to search, and ordinary gallery entry does not itself trigger
+face processing.
 
 ## Known policy details still open
 
