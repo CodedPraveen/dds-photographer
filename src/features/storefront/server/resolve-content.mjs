@@ -15,8 +15,9 @@ export function resolveStorefrontContent(content, records = []) {
     const image = bySlot.get(`PORTFOLIO:portfolio-${index + 1}`);
     return image ? { ...item, mediaUrl: url(image, true), largeMediaUrl: url(image), altText: image.altText, sortOrder: image.sortOrder } : item;
   });
-  const hero = content.portfolio.slice(0, 4).map((item, index) => {
-    const image = bySlot.get(`HERO:hero-${index + 1}`);
+  const heroImages = records.filter((image) => image.section === "HERO" && image.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
+  const hero = (heroImages.length ? heroImages : content.portfolio.slice(0, 4)).map((item, index) => {
+    const image = heroImages.length ? item : bySlot.get(`PORTFOLIO:portfolio-${index + 1}`);
     return image ? { ...item, mediaUrl: url(image), altText: image.altText } : item;
   });
   const portrait = bySlot.get("ABOUT:about-portrait");

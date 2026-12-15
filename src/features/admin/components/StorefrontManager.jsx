@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import styles from "./StorefrontManager.module.css";
 
 const groups = [
-  { section: "HERO", heading: "Hero", hint: "Landscape, at least 2000 px", slots: Array.from({ length: 4 }, (_, index) => ({ key: `hero-${index + 1}`, label: `Hero photo ${index + 1}` })) },
+  { section: "HERO", heading: "Hero", hint: "5–15 landscape photos, at least 2000 px", slots: Array.from({ length: 15 }, (_, index) => ({ key: `hero-${index + 1}`, label: `Hero photo ${index + 1}` })) },
   { section: "ABOUT", heading: "About", hint: "Portrait, at least 2000 px", slots: [{ key: "about-portrait", label: "Photographer portrait" }] },
   { section: "PORTFOLIO", heading: "Collection", hint: "At least 2000 px on the long edge", slots: Array.from({ length: 20 }, (_, index) => ({ key: `portfolio-${index + 1}`, label: `Collection photo ${index + 1}` })) },
   { section: "SERVICE", heading: "Services", hint: "Landscape, at least 2000 px", slots: [
@@ -42,7 +42,7 @@ function SlotCard({ group, slot, image, onUpload, onPatch, onRemove, onMove, bus
           {hasImage && <button disabled={busy || altText.trim() === image.altText} onClick={() => onPatch(image.id, { altText: altText.trim() })} type="button">Save description</button>}
           {hasImage && <button disabled={busy} onClick={() => onRemove(image.id)} type="button">Remove</button>}
         </div>
-        {group.section === "PORTFOLIO" && hasImage && <div className={styles.actions}>
+        {(group.section === "PORTFOLIO" || group.section === "HERO") && hasImage && <div className={styles.actions}>
           <button disabled={busy} onClick={() => onMove(image, -1)} type="button">Move up</button>
           <button disabled={busy} onClick={() => onMove(image, 1)} type="button">Move down</button>
           <button disabled={busy} onClick={() => onPatch(image.id, { isActive: !image.isActive })} type="button">{image.isActive ? "Hide" : "Show"}</button>
@@ -102,7 +102,7 @@ export function StorefrontManager({ initialImages, unavailable }) {
   }
 
   async function move(image, direction) {
-    const ordered = images.filter((item) => item.section === "PORTFOLIO").sort((a, b) => a.sortOrder - b.sortOrder);
+    const ordered = images.filter((item) => item.section === image.section).sort((a, b) => a.sortOrder - b.sortOrder);
     const index = ordered.findIndex((item) => item.id === image.id);
     const other = ordered[index + direction];
     if (!other) return;

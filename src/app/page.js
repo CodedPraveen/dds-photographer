@@ -1,9 +1,9 @@
 import { prisma } from "@/features/admin/server/prisma";
+import { CardsHeroClient } from "@/features/motion/components/CardsHeroClient";
 import { MotionExperience } from "@/features/motion/components/MotionExperience";
 import { About } from "@/features/public-site/components/About";
 import { Contact } from "@/features/public-site/components/Contact";
 import { Footer } from "@/features/public-site/components/Footer";
-import { Hero } from "@/features/public-site/components/Hero";
 import { Navbar } from "@/features/public-site/components/Navbar";
 import { Portfolio } from "@/features/public-site/components/Portfolio";
 import { Services } from "@/features/public-site/components/Services";
@@ -36,7 +36,7 @@ export default async function Home() {
       <Navbar items={publicSiteContent.navigation} />
       <MotionExperience />
       <main id="main-content">
-        <Hero items={storefront.hero} />
+        <CardsHeroClient pictures={storefront.hero.map((item) => item.mediaUrl)} />
         <About content={storefront.about} />
         <Portfolio items={storefront.portfolio} />
         <Services items={storefront.services} />

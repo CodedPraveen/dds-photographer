@@ -18,7 +18,7 @@ export function validateUpload(bytes, metadata) {
 }
 
 export function validSlot(section, slotKey) {
-  if (section === "HERO") return /^hero-[1-4]$/.test(slotKey);
+  if (section === "HERO") return /^hero-(?:[1-9]|1[0-5])$/.test(slotKey);
   if (section === "ABOUT") return slotKey === "about-portrait";
   if (section === "PORTFOLIO") return /^portfolio-(?:[1-9]|1[0-9]|20)$/.test(slotKey);
   if (section === "SERVICE") return /^service-(?:wedding|portrait|event|commercial)$/.test(slotKey);

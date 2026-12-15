@@ -107,7 +107,7 @@ export async function PATCH(request) {
   try {
     const image = await prisma.$transaction(async (tx) => {
       const current = await tx.storefrontImage.findUnique({ where: { id } });
-      if (!current || (sortOrder !== undefined && current.section !== "PORTFOLIO")) return null;
+      if (!current || (sortOrder !== undefined && !["PORTFOLIO", "HERO"].includes(current.section))) return null;
       const updated = await tx.storefrontImage.update({ where: { id }, data: { ...(altText !== undefined ? { altText: altText.trim() } : {}), ...(isActive !== undefined ? { isActive } : {}), ...(sortOrder !== undefined ? { sortOrder } : {}) } });
       await tx.adminAuditEvent.create({ data: { adminId: auth.admin.id, action: sortOrder !== undefined ? "storefront.image.reorder" : isActive !== undefined ? "storefront.image.toggle" : "storefront.image.alt_text", targetId: id, metadata: { section: current.section, slotKey: current.slotKey } } });
       return updated;
