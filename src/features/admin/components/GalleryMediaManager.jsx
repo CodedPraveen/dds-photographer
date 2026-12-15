@@ -128,30 +128,6 @@ export default function GalleryMediaManager({ galleryId, media }) {
     }
   }
 
-  async function handleSetCover(item) {
-    setError("");
-    setMessage("");
-    try {
-      const response = await fetch(
-        `/api/admin/galleries/${galleryId}/media/${item.id}`,
-        { method: "PATCH" },
-      );
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error || "Banner update failed.");
-      setMediaItems((current) =>
-        current.map((candidate) => ({
-          ...candidate,
-          isCover: candidate.id === item.id,
-        })),
-      );
-      setMessage("Gallery banner updated.");
-      router.refresh();
-    } catch (coverError) {
-      setError(coverError.message || "Banner update failed.");
-    }
-  }
-
   async function handleUpload(event) {
     const files = Array.from(event.target.files || []);
 
@@ -562,16 +538,6 @@ export default function GalleryMediaManager({ galleryId, media }) {
                     )}
 
                     {/* Delete Button */}
-                    {!item.isCover && isReady && (
-                      <button
-                        className="mb-2 flex w-full items-center justify-center rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-700 transition hover:border-violet-300 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-50"
-                        type="button"
-                        disabled={isUploading || deletingId !== null}
-                        onClick={() => handleSetCover(item)}
-                      >
-                        Set as banner
-                      </button>
-                    )}
                     <button
                       className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                       type="button"
