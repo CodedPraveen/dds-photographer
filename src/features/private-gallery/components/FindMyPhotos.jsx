@@ -42,7 +42,6 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
   const [consentState, setConsentState] = useState(
     faceSearchConsented ? "consented" : "not-granted",
   );
-  const [consentStatus, setConsentStatus] = useState("idle");
   const [preview, setPreview] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [matches, setMatches] = useState([]);
@@ -306,28 +305,6 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
     setSelectedFile(file);
   }
 
-  async function withdrawConsent() {
-    if (consentStatus === "loading" || searchStatus === "loading") return;
-    setConsentStatus("loading");
-    setError("");
-    try {
-      const response = await fetch(routeUrl(token, "/consent/withdraw"), {
-        method: "POST",
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok)
-        throw new Error(getFaceSearchUiError(response.status, body));
-      setConsentState("withdrawn");
-      setConsentStatus("idle");
-      clearSelectedFile();
-    } catch (withdrawError) {
-      setConsentStatus("error");
-      setError(
-        withdrawError.message || "Face-search consent could not be withdrawn.",
-      );
-    }
-  }
-
   async function submitSearch() {
     const validationError = validateSelfieFile(selectedFile);
     if (consentState !== "consented") {
@@ -373,9 +350,8 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
     }
   }
 
-  const isUpdatingConsent = consentStatus === "loading";
   const isSearching = searchStatus === "loading";
-  const controlsBusy = isUpdatingConsent || isSearching;
+  const controlsBusy = isSearching;
   const consentLabel =
     consentState === "consented"
       ? "Consent active"
@@ -418,14 +394,6 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
               <strong>Face-search consent is active.</strong> You can search
               this gallery with a selfie.
             </p>
-            <button
-              type="button"
-              className={styles.withdrawAction}
-              onClick={withdrawConsent}
-              disabled={controlsBusy}
-            >
-              Withdraw face-search consent
-            </button>
           </div>
         )}
 
