@@ -47,6 +47,10 @@
   text-decoration: none;
 }
 
+.cta:hover {
+  color: var(--dds-color-accent-on-light);
+}
+
 .figure {
   position: relative;
   min-height: 10rem;
