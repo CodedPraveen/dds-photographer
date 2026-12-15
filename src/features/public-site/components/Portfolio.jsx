@@ -101,7 +101,7 @@ export function Portfolio({ items }) {
       block: "start",
     });
   };
-  const renderItem = (item, _index, globalIndex = _index) => (
+  const renderItem = (item, globalIndex) => (
     <button
       aria-label={`Open ${item.title}, frame ${globalIndex + 1} of ${activeItems.length}`}
       className={styles.item}
@@ -171,12 +171,14 @@ export function Portfolio({ items }) {
           </Text>
         </div>
         <div className={styles.desktopWall}>
-          <div className={styles.wall}>{activeItems.map(renderItem)}</div>
+          <div className={styles.wall}>
+            {activeItems.map((item, index) => renderItem(item, index))}
+          </div>
         </div>
         <div className={styles.mobileWall}>
           <div className={styles.wall}>
             {mobileItems.map((item, index) =>
-              renderItem(item, index, mobilePage * mobilePageSize + index),
+              renderItem(item, mobilePage * mobilePageSize + index),
             )}
           </div>
           <div className={styles.pagination} aria-label="Collection pages">
