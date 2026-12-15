@@ -352,51 +352,19 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
 
   const isSearching = searchStatus === "loading";
   const controlsBusy = isSearching;
-  const consentLabel =
-    consentState === "consented"
-      ? "Consent active"
-      : consentState === "withdrawn"
-        ? "Consent withdrawn"
-        : "Consent required";
-
   return (
     <section className={styles.findPhotos} aria-labelledby="find-photos-title">
       <div className={styles.findHeader}>
         <div>
-          <p className={styles.findEyebrow}>A personal shortcut</p>
-          <h2 id="find-photos-title">Find My Photos</h2>
+          <p className={styles.findEyebrow}>Selfie search</p>
+          <h2 id="find-photos-title">Find your photos</h2>
           <p className={styles.findIntro}>
-            Search this private gallery with a selfie. Your image is sent by the
-            gallery server to the authorized development face-search service
-            only after you opt in and submit a search.
+            Take a selfie to find your photographs in this private gallery.
           </p>
         </div>
-        <span className={styles.findStatus} data-state={consentState}>
-          {consentLabel}
-        </span>
-      </div>
-
-      <div className={styles.findNotice} role="status" aria-live="polite">
-        <strong>
-          Face search is optional in use and starts only when you submit a
-          selfie.
-        </strong>
-        <span>
-          Your gallery consent does not submit a selfie or start processing.
-          Production face search remains disabled.
-        </span>
       </div>
 
       <div className={styles.findDetails}>
-        {consentState === "consented" && (
-          <div className={styles.consentState}>
-            <p>
-              <strong>Face-search consent is active.</strong> You can search
-              this gallery with a selfie.
-            </p>
-          </div>
-        )}
-
         {consentState === "consented" && (
           <div className={styles.searchPanel}>
             <div className={styles.selfieActions}>
