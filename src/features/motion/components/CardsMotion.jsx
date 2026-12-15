@@ -49,7 +49,10 @@ export default function CardsMotion({ pictures }) {
       frameRef.current = requestAnimationFrame(render);
       if (!visible || hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      studio.renderTo(canvas, Math.round(canvas.clientWidth * dpr), Math.round(canvas.clientHeight * dpr), (now / 1000) % project.duration);
+      const width = Math.round(canvas.clientWidth * dpr);
+      const height = Math.round(canvas.clientHeight * dpr);
+      if (width <= 0 || height <= 0) return;
+      studio.renderTo(canvas, width, height, (now / 1000) % project.duration);
     };
 
     Promise.all(sources.map((src) => loadMedia(src, { kind: "image" }))).then((media) => {

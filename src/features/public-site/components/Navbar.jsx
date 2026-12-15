@@ -1,18 +1,21 @@
 "use client";
 
+import { Home, Images, Info, Mail } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Container } from "@/components/ui/container/Container";
 import { Link } from "@/components/ui/link/Link";
-import { VisuallyHidden } from "@/components/ui/visually-hidden/VisuallyHidden";
 import { cn } from "@/lib/ui/cn";
 
 import styles from "./Navbar.module.css";
 
 export function Navbar({ items }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState("home");
+  const [activeSection, setActiveSection] = useState(
+    pathname === "/contact" ? "contact" : "home",
+  );
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 48);
@@ -24,19 +27,10 @@ export function Navbar({ items }) {
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return undefined;
-
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setIsOpen(false);
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [isOpen]);
-
-  useEffect(() => {
     const sections = items
-      .map((item) => document.getElementById(item.href.split("#")[1]))
+      .map((item) => item.href.split("#")[1])
+      .filter(Boolean)
+      .map((id) => document.getElementById(id))
       .filter(Boolean);
     if (!sections.length) return undefined;
 
@@ -54,14 +48,23 @@ export function Navbar({ items }) {
     return () => observer.disconnect();
   }, [items]);
 
-  const closeMenu = () => setIsOpen(false);
+  const isActive = (item) => {
+    const hash = item.href.split("#")[1];
+    return hash
+      ? pathname === "/" && activeSection === hash
+      : pathname === item.href;
+  };
+  const selectNavigationItem = (item) => {
+    const hash = item.href.split("#")[1];
+    if (hash) setActiveSection(hash);
+  };
+  const mobileIcons = { About: Info, Contact: Mail, Home, Portfolio: Images };
 
   return (
     <header className={cn(styles.header, isScrolled && styles.scrolled)}>
       <Container className={styles.container}>
         <Link className={styles.brand} href="/#home" tone="inverse">
-          DDS
-          <VisuallyHidden> Photographer home</VisuallyHidden>
+          DDS Photography
         </Link>
 
         <nav aria-label="Primary navigation" className={styles.desktopNav}>
@@ -70,7 +73,8 @@ export function Navbar({ items }) {
               className={styles.navLink}
               href={item.href}
               key={item.href}
-              aria-current={activeSection === item.href.split("#")[1] ? "page" : undefined}
+              aria-current={isActive(item) ? "page" : undefined}
+              onClick={() => selectNavigationItem(item)}
               tone="inverse"
             >
               {item.label}
@@ -78,40 +82,28 @@ export function Navbar({ items }) {
           ))}
         </nav>
 
-        <button
-          aria-controls="mobile-navigation"
-          aria-expanded={isOpen}
-          aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
-          className={styles.menuButton}
-          onClick={() => setIsOpen((current) => !current)}
-          type="button"
-        >
-          <span aria-hidden="true">{isOpen ? "Close" : "Menu"}</span>
-        </button>
       </Container>
 
-      {isOpen ? (
-        <nav
-          aria-label="Mobile navigation"
-          className={styles.mobileNav}
-          id="mobile-navigation"
-        >
-          <Container className={styles.mobileNavInner}>
-            {items.map((item) => (
-              <Link
-                className={styles.mobileLink}
-                href={item.href}
-                key={item.href}
-                aria-current={activeSection === item.href.split("#")[1] ? "page" : undefined}
-                onClick={closeMenu}
-                tone="inverse"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </Container>
-        </nav>
-      ) : null}
+      <nav aria-label="Mobile bottom navigation" className={styles.bottomNav}>
+        {items.map((item) => {
+          const Icon = mobileIcons[item.label] || Info;
+          return (
+            <Link
+              aria-current={isActive(item) ? "page" : undefined}
+              aria-label={item.label}
+              className={cn(styles.bottomLink, isActive(item) && styles.bottomLinkActive)}
+              href={item.href}
+              key={item.href}
+              onClick={() => selectNavigationItem(item)}
+              tone="inverse"
+            >
+              <span aria-hidden="true" className={styles.bottomIndicator} />
+              <Icon aria-hidden="true" size={26} strokeWidth={1.7} />
+              <span className={styles.bottomLabel}>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </header>
   );
 }
