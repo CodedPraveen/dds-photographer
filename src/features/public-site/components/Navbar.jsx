@@ -12,6 +12,7 @@ import styles from "./Navbar.module.css";
 export function Navbar({ items }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 48);
@@ -33,6 +34,26 @@ export function Navbar({ items }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isOpen]);
 
+  useEffect(() => {
+    const sections = items
+      .map((item) => document.getElementById(item.href.split("#")[1]))
+      .filter(Boolean);
+    if (!sections.length) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActiveSection(visible.target.id);
+      },
+      { rootMargin: "-20% 0px -60%", threshold: [0.1, 0.35, 0.6] },
+    );
+
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, [items]);
+
   const closeMenu = () => setIsOpen(false);
 
   return (
@@ -49,6 +70,7 @@ export function Navbar({ items }) {
               className={styles.navLink}
               href={item.href}
               key={item.href}
+              aria-current={activeSection === item.href.split("#")[1] ? "page" : undefined}
               tone="inverse"
             >
               {item.label}
@@ -80,6 +102,7 @@ export function Navbar({ items }) {
                 className={styles.mobileLink}
                 href={item.href}
                 key={item.href}
+                aria-current={activeSection === item.href.split("#")[1] ? "page" : undefined}
                 onClick={closeMenu}
                 tone="inverse"
               >

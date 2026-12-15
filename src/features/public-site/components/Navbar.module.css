@@ -58,6 +58,11 @@
   font-size: var(--dds-font-size-small);
 }
 
+.navLink[aria-current="page"],
+.mobileLink[aria-current="page"] {
+  color: var(--dds-color-gold);
+}
+
 .navLink::after {
   position: absolute;
   inset: auto 50% -0.35rem;
