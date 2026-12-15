@@ -4,39 +4,24 @@ import { Text } from "@/components/ui/typography/Text";
 
 import styles from "./Footer.module.css";
 
-export function Footer({ contact, navigation, services, socialLinks }) {
+export function Footer({ contact, socialLinks }) {
   return (
     <footer className={styles.footer}>
       <Container>
         <div className={styles.main}>
           <div className={styles.brandBlock}>
-            <p className={styles.brand}>DDS Photographer</p>
+            <p className={styles.brand}>DDS</p>
+            <p className={styles.brandSubline}>PHOTOGRAPHY</p>
             <Text
               as="p"
               className={styles.brandCopy}
               size="small"
               tone="inverse"
             >
-              Temporary public-site content. Final studio details will replace
-              this preview.
+              Thoughtful photography for weddings, people, places, and the
+              stories worth remembering.
             </Text>
           </div>
-
-          <FooterColumn title="Navigation">
-            {navigation.map((item) => (
-              <Link href={item.href} key={item.href} tone="inverse">
-                {item.label}
-              </Link>
-            ))}
-          </FooterColumn>
-
-          <FooterColumn title="Services">
-            {services.map((service) => (
-              <Text as="span" key={service.title} size="small" tone="inverse">
-                {service.title}
-              </Text>
-            ))}
-          </FooterColumn>
 
           <FooterColumn title="Contact">
             <Link href={contact.email.href} tone="inverse">
@@ -50,7 +35,7 @@ export function Footer({ contact, navigation, services, socialLinks }) {
             </Text>
           </FooterColumn>
 
-          <FooterColumn title="Follow">
+          <FooterColumn title="Follow us">
             {socialLinks.map((link) => (
               <Link
                 href={link.href}
@@ -59,7 +44,6 @@ export function Footer({ contact, navigation, services, socialLinks }) {
                 tone="inverse"
               >
                 {link.label}
-                <span className={styles.temporaryLabel}> (placeholder)</span>
               </Link>
             ))}
           </FooterColumn>
@@ -67,7 +51,7 @@ export function Footer({ contact, navigation, services, socialLinks }) {
 
         <div className={styles.bottom}>
           <Text as="p" size="caption" tone="inverse">
-            © 2026 DDS Photographer. Temporary business details.
+            © 2026 DDS Photographer — Crafted with care.
           </Text>
           <Link href="/#home" tone="inverse">
             Back to top ↑
