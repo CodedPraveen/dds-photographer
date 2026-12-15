@@ -1,15 +1,7 @@
 .section {
-  --background-dark: #111111;
-  --background-light: #F5F2EC;
-
-  --text-primary: #FFFFFF;
-  --text-dark: #111111;
-  --text-muted: #777777;
-
-  --accent: #B69A70;
   position: relative;
-  background: #10100f;
-  color: #f4f0e9;
+  background: var(--dds-color-charcoal);
+  color: var(--dds-color-ivory);
 }
 .content {
   position: relative;
@@ -40,7 +32,7 @@
   min-width: 0;
   padding: 0;
   border: 0;
-  background: #292724;
+  background: var(--dds-color-surface-raised);
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -52,7 +44,7 @@
     opacity 360ms ease;
 }
 .item:focus-visible {
-  outline: 2px solid #c5b49a;
+  outline: 2px solid var(--dds-color-gold);
   outline-offset: 5px;
 }
 .imageWrap {
@@ -78,16 +70,16 @@
   display: grid;
   grid-template-columns: minmax(3rem, 1fr) minmax(0, 75vw) minmax(3rem, 1fr);
   align-items: center;
-  background: rgb(10 10 9 / 0.96);
-  color: #f4f0e9;
+  background: var(--dds-color-charcoal-strong);
+  color: var(--dds-color-ivory);
   animation: appear 300ms ease both;
 }
 .close,
 .previous,
 .next {
   z-index: 2;
-  border: 1px solid #c5b49a;
-  background: #10100f;
+  border: 1px solid var(--dds-color-gold);
+  background: var(--dds-color-charcoal);
   color: inherit;
   cursor: pointer;
   min-width: 2.75rem;
@@ -106,7 +98,7 @@
 .close:focus-visible,
 .previous:focus-visible,
 .next:focus-visible {
-  outline: 2px solid #f4f0e9;
+  outline: 2px solid var(--dds-color-ivory);
   outline-offset: 3px;
 }
 .largeFrame {

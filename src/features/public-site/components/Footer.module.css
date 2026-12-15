@@ -1,6 +1,6 @@
 .footer {
   padding-block: var(--dds-space-16) var(--dds-space-8);
-  border-top: 1px solid rgb(247 246 242 / 0.14);
+  border-top: 1px solid var(--dds-color-ivory-faint);
   background: var(--dds-color-background);
   color: var(--dds-color-inverse-foreground);
 }
@@ -9,7 +9,7 @@
   display: grid;
   gap: var(--dds-space-8);
   padding-bottom: var(--dds-space-12);
-  border-bottom: 1px solid rgb(247 246 242 / 0.14);
+  border-bottom: 1px solid var(--dds-color-ivory-faint);
 }
 
 .eyebrow,
@@ -40,9 +40,9 @@
   width: 100%;
   min-height: 3rem;
   padding: var(--dds-space-3) var(--dds-space-4);
-  border: 1px solid rgb(247 246 242 / 0.2);
+  border: 1px solid var(--dds-color-ivory-faint);
   border-radius: var(--dds-radius-md);
-  background: rgb(247 246 242 / 0.06);
+  background: var(--dds-color-ivory-faintest);
   color: inherit;
 }
 
@@ -52,7 +52,7 @@
 
 .note {
   margin-top: var(--dds-space-3);
-  color: rgb(247 246 242 / 0.56);
+  color: var(--dds-color-ivory-muted);
 }
 
 .main {
@@ -74,7 +74,7 @@
 .brandCopy {
   max-width: 22rem;
   margin-top: var(--dds-space-4);
-  color: rgb(247 246 242 / 0.6);
+  color: var(--dds-color-ivory-muted);
 }
 
 .columnLinks {
@@ -98,11 +98,11 @@
   flex-direction: column;
   gap: var(--dds-space-4);
   padding-top: var(--dds-space-8);
-  border-top: 1px solid rgb(247 246 242 / 0.14);
+  border-top: 1px solid var(--dds-color-ivory-faint);
 }
 
 .bottom p {
-  color: rgb(247 246 242 / 0.56);
+  color: var(--dds-color-ivory-muted);
 }
 
 .bottom a {

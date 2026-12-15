@@ -4,8 +4,6 @@
   z-index: var(--dds-z-sticky);
   color: var(--dds-color-inverse-foreground);
   pointer-events: none;
-  /* background: rgb(16 16 15 / 0.96);
-  border-bottom: 1px solid rgb(244 240 233 / 0.12); */
   background: none;
   border-bottom: none;
 }
@@ -33,7 +31,8 @@
 .scrolled .container {
   padding-block: var(--dds-space-4);
   border-bottom-color: transparent;
-  background: transparent;
+  background: var(--dds-color-charcoal-strong);
+  backdrop-filter: blur(12px);
 }
 
 .brand,
@@ -89,7 +88,7 @@
   display: grid;
   align-items: center;
   min-height: 100svh;
-  background: rgb(12 12 12 / 0.98);
+  background: var(--dds-color-charcoal-strong);
   pointer-events: auto;
 }
 

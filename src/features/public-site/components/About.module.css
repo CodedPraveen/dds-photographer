@@ -1,11 +1,7 @@
 .section {
   position: relative;
-  --dds-color-foreground: #201e1b;
-  --dds-color-muted: #68635b;
-  --dds-color-gold: #77644d;
-  --dds-color-gold-hover: #4f4131;
-  background: #e9e4db;
-  color: #201e1b;
+  background: var(--dds-color-ivory);
+  color: var(--dds-color-dark-text);
   padding: 5rem 0;
 }
 
@@ -45,7 +41,7 @@
   gap: var(--dds-space-3);
   align-items: center;
   margin-top: var(--dds-space-8);
-  color: var(--dds-color-gold);
+  color: var(--dds-color-accent-on-light);
   font-size: var(--dds-font-size-small);
   font-weight: var(--dds-font-weight-semibold);
   text-decoration: none;
@@ -56,7 +52,7 @@
   min-height: 10rem;
   overflow: hidden;
   aspect-ratio: 4 / 5;
-  background: #b6aa98;
+  background: var(--dds-color-gold);
   /* width: 100%; */
   max-width: 40rem;
   /* min-height: 0; */
@@ -71,7 +67,7 @@
   position: absolute;
   inset: auto var(--dds-space-4) var(--dds-space-4) auto;
   padding: var(--dds-space-2) 0;
-  color: #f4f0e9;
+  color: var(--dds-color-ivory);
   font-size: var(--dds-font-size-caption);
   letter-spacing: 0.1em;
   text-transform: uppercase;

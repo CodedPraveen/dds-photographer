@@ -1,8 +1,8 @@
 .section {
   position: relative;
   overflow: clip;
-  background: #181715;
-  color: var(--dds-color-inverse-foreground);
+  background: var(--dds-color-ivory);
+  color: var(--dds-color-dark-text);
 }
 
 .content {
@@ -17,7 +17,7 @@
 
 .eyebrow {
   margin-bottom: var(--dds-space-6);
-  color: rgb(247 246 242 / 0.58);
+  color: var(--dds-color-secondary-on-light);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -34,12 +34,12 @@
 .list {
   margin: 0;
   padding: 0;
-  border-top: 1px solid rgb(247 246 242 / 0.18);
+  border-top: 1px solid var(--dds-color-gold-border);
   list-style: none;
 }
 
 .item {
-  border-bottom: 1px solid rgb(247 246 242 / 0.18);
+  border-bottom: 1px solid var(--dds-color-gold-border);
 }
 
 .serviceButton {
@@ -60,7 +60,7 @@
 
 .number {
   padding-top: 0.35rem;
-  color: rgb(247 246 242 / 0.48);
+  color: var(--dds-color-secondary-on-light);
   font-size: var(--dds-font-size-caption);
   letter-spacing: 0.1em;
 }
@@ -79,12 +79,12 @@
 
 .description {
   max-width: 34rem;
-  color: rgb(247 246 242 / 0.54);
+  color: var(--dds-color-secondary-on-light);
   font-size: var(--dds-font-size-small);
 }
 
 .serviceButton:not(.active) {
-  color: rgb(247 246 242 / 0.48);
+  color: var(--dds-color-secondary-on-light);
 }
 
 .active {
@@ -95,7 +95,7 @@
   position: relative;
   min-height: 32rem;
   overflow: hidden;
-  border: 1px solid rgb(244 240 233 / 0.2);
+  border: 1px solid var(--dds-color-gold-border);
   border-radius: 0;
   background: var(--dds-color-surface);
   color: var(--dds-color-inverse-foreground);
@@ -107,7 +107,7 @@
   position: absolute;
   z-index: 2;
   inset: 0;
-  background: rgb(0 0 0 / 0.1);
+  background: var(--dds-color-dark-text-faint);
   content: "";
 }
 
@@ -137,7 +137,7 @@
   z-index: 3;
   inset: auto var(--dds-space-6) var(--dds-space-6);
   padding-top: var(--dds-space-8);
-  background: rgb(0 0 0 / 0.62);
+  background: var(--dds-color-dark-text-strong);
   display: flex;
   align-items: end;
   justify-content: space-between;
@@ -154,7 +154,7 @@
 
 .visualLabel span:last-child {
   flex: none;
-  color: rgb(247 246 242 / 0.58);
+  color: var(--dds-color-secondary-on-light);
   font-size: var(--dds-font-size-caption);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -162,7 +162,7 @@
 
 @media (hover: hover) {
   .serviceButton:hover:not(.active) {
-    color: rgb(247 246 242 / 0.78);
+    color: var(--dds-color-accent-on-light);
   }
 }
 
