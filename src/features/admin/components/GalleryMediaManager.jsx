@@ -419,6 +419,23 @@ export default function GalleryMediaManager({ galleryId, media }) {
               return (
                 <li
                   key={item.id}
+                  draggable={isReady}
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = "copy";
+                    event.dataTransfer.setData(
+                      "application/x-gallery-media",
+                      item.id,
+                    );
+                    event.dataTransfer.setData(
+                      "application/x-gallery-alt",
+                      item.altText || "Gallery photo",
+                    );
+                  }}
+                  title={
+                    isReady
+                      ? "Drag to Gallery settings to set as banner"
+                      : undefined
+                  }
                   className="group overflow-hidden rounded-xl border border-gray-200 bg-white transition duration-200 hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md"
                 >
                   {/* Image Preview */}

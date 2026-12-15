@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 
+import GalleryBannerDropZone from "@/features/admin/components/GalleryBannerDropZone";
 import GalleryMediaManager from "@/features/admin/components/GalleryMediaManager";
 import GalleryQrCode from "@/features/admin/components/GalleryQrCode";
 import {
@@ -134,35 +134,10 @@ export default async function GalleryAdminPage({ params, searchParams }) {
               Choose the image visitors see first on the shared gallery link and
               QR poster.
             </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {gallery.media
-                .filter((item) => item.storageStatus === "READY" && !item.trash)
-                .map((item) => (
-                  <label
-                    className="cursor-pointer rounded-lg border border-gray-200 p-2 has-[:checked]:border-violet-600 has-[:checked]:ring-2 has-[:checked]:ring-violet-200"
-                    key={item.id}
-                  >
-                    <input
-                      className="sr-only"
-                      type="radio"
-                      name="bannerMediaId"
-                      value={item.id}
-                      defaultChecked={item.isCover}
-                    />
-                    <Image
-                      alt={item.altText || "Gallery banner option"}
-                      className="aspect-[4/3] w-full rounded object-cover"
-                      src={`/api/admin/galleries/${id}/media/${item.id}?variant=thumbnail`}
-                      width={240}
-                      height={180}
-                      unoptimized
-                    />
-                    <span className="mt-2 block truncate text-xs font-semibold text-gray-700">
-                      {item.altText || "Gallery photo"}
-                    </span>
-                  </label>
-                ))}
-            </div>
+            <GalleryBannerDropZone
+              galleryId={id}
+              banner={gallery.media.find((item) => item.isCover) || null}
+            />
           </fieldset>
 
           <label className="gallery-field">
