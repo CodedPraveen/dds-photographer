@@ -4,7 +4,6 @@ import { ChevronLeft, ChevronRight, Download, Eye, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-import { SUPPORTED_SELFIE_TYPES } from "../server/find-my-photos-contract.mjs";
 import {
   canUseInlineCamera,
   captureVideoFrame,
@@ -55,7 +54,6 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
   const [cameraStream, setCameraStream] = useState(null);
   const [cameraFacingMode, setCameraFacingMode] = useState("user");
   const [cameraError, setCameraError] = useState("");
-  const [nativeCaptureNotice, setNativeCaptureNotice] = useState(false);
   const [capturedFile, setCapturedFile] = useState(null);
   const [capturedPreview, setCapturedPreview] = useState(null);
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -65,8 +63,6 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
   const cameraStreamRef = useRef(null);
   const cameraRequestRef = useRef(0);
   const autoCameraRequestedRef = useRef(false);
-  const nativeCameraInput = useRef(null);
-  const galleryInput = useRef(null);
 
   useEffect(
     () => () => {
@@ -89,8 +85,8 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
     }
     autoCameraRequestedRef.current = true;
     openCamera();
-  // openCamera is intentionally invoked once after gallery entry consent.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // openCamera is intentionally invoked once after gallery entry consent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [capturedPreview, cameraOpen, consentState]);
 
   useEffect(() => {
@@ -154,23 +150,15 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
     setCameraStream(null);
     setCameraReady(false);
     setCameraError("");
-    setNativeCaptureNotice(false);
     if (
       !canUseInlineCamera({
         isSecureContext: window.isSecureContext,
         mediaDevices: navigator.mediaDevices,
       })
     ) {
-      if (!nativeCameraInput.current) {
-        setCameraError(
-          "Camera capture is unavailable. Choose a photo instead.",
-        );
-        return;
-      }
-      setCameraStatus("idle");
-      setNativeCaptureNotice(true);
-      nativeCameraInput.current.value = "";
-      nativeCameraInput.current.click();
+      setCameraError(
+        "Camera capture is unavailable in this browser. Please use a secure browser with camera access.",
+      );
       return;
     }
     setCameraOpen(true);
@@ -227,18 +215,6 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
     }
   }
 
-  function handleNativeCameraChange(event) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) {
-      setCameraError(
-        "Camera capture was cancelled. Try again or choose a photo instead.",
-      );
-      return;
-    }
-    choose(file);
-  }
-
   function useCapturedPhoto() {
     if (!capturedFile) return;
     choose(capturedFile);
@@ -259,7 +235,6 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
     setSelectedFile(null);
     setMatches([]);
     setSearchStatus("idle");
-    if (galleryInput.current) galleryInput.current.value = "";
   }
 
   function openLightbox(index) {
@@ -427,11 +402,12 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
 
       <div className={styles.findNotice} role="status" aria-live="polite">
         <strong>
-            Face search is optional in use and starts only when you submit a selfie.
+          Face search is optional in use and starts only when you submit a
+          selfie.
         </strong>
         <span>
-            Your gallery consent does not submit a selfie or start processing.
-            Production face search remains disabled.
+          Your gallery consent does not submit a selfie or start processing.
+          Production face search remains disabled.
         </span>
       </div>
 
@@ -464,45 +440,7 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
               >
                 Take Selfie
               </button>
-
-              <input
-                ref={nativeCameraInput}
-                className={styles.nativeCameraInput}
-                type="file"
-                accept="image/*"
-                capture="user"
-                disabled={controlsBusy}
-                onChange={handleNativeCameraChange}
-                onCancel={() =>
-                  setCameraError(
-                    "Camera capture was cancelled. Try again or choose a photo instead.",
-                  )
-                }
-                aria-label="Take a selfie with the device camera"
-              />
-
-              <label className={styles.filePicker}>
-                Choose a photo
-                <input
-                  ref={galleryInput}
-                  className={styles.fileInput}
-                  type="file"
-                  accept={SUPPORTED_SELFIE_TYPES.join(",")}
-                  disabled={controlsBusy}
-                  onChange={(event) => {
-                    setNativeCaptureNotice(false);
-                    choose(event.target.files?.[0]);
-                  }}
-                />
-              </label>
             </div>
-
-            {nativeCaptureNotice && (
-              <p className={styles.findStatusMessage} role="status">
-                This connection uses your device camera or photo picker. Capture
-                a selfie there, then confirm it here before searching.
-              </p>
-            )}
 
             {(cameraOpen || capturedPreview) && (
               <div className={styles.cameraPanel} aria-label="Selfie camera">
