@@ -67,11 +67,11 @@ export default function StudioSettingsForm({ settings }) {
 
   return (
     <>
-      <section className="admin-card">
+      <section className="admin-card admin-settings-card">
         <h2>Studio branding</h2>
         <p>Used on gallery share posters.</p>
-        <form onSubmit={saveBranding} className="mt-4">
-          <label>
+        <form onSubmit={saveBranding} className="admin-settings-form mt-4">
+          <label className="admin-settings-field">
             Studio name{" "}
             <input
               className="admin-input"
@@ -81,7 +81,7 @@ export default function StudioSettingsForm({ settings }) {
               required
             />
           </label>
-          <label>
+          <label className="admin-settings-field">
             Contact information{" "}
             <input
               className="admin-input"
@@ -91,36 +91,41 @@ export default function StudioSettingsForm({ settings }) {
             />
           </label>
           {settings?.logoObjectKey && (
-            <Image
-              src="/api/admin/settings/branding/logo"
-              alt="Current studio logo"
-              width={160}
-              height={90}
-              unoptimized
-              style={{ objectFit: "contain" }}
-            />
+            <div className="admin-settings-preview">
+              <span>Current logo</span>
+              <Image
+                src="/api/admin/settings/branding/logo"
+                alt="Current studio logo"
+                width={160}
+                height={90}
+                unoptimized
+              />
+            </div>
           )}
-          <label>
+          <label className="admin-settings-field">
             Studio logo (PNG or WebP){" "}
             <input name="logo" type="file" accept="image/png,image/webp" />
           </label>
-          <button
-            className="admin-primary-button"
-            type="submit"
-            disabled={busy}
-          >
-            Save branding
-          </button>
+          <div className="admin-settings-actions">
+            <button
+              className="admin-primary-button"
+              type="submit"
+              disabled={busy}
+            >
+              Save branding
+            </button>
+          </div>
         </form>
       </section>
-      <section className="admin-card">
+      <section className="admin-card admin-settings-card">
         <h2>Photographer watermark</h2>
         <p>
           New galleries snapshot the current watermark. Existing galleries keep
           their assigned version.
         </p>
         {settings?.currentWatermarkId && (
-          <div className="mt-4">
+          <div className="admin-settings-preview mt-4">
+            <span>Current watermark</span>
             <Image
               src="/api/admin/settings/watermark/preview"
               alt="Current photographer watermark"
@@ -131,8 +136,8 @@ export default function StudioSettingsForm({ settings }) {
             />
           </div>
         )}
-        <form onSubmit={submit} className="mt-4">
-          <label>
+        <form onSubmit={submit} className="admin-settings-form mt-4">
+          <label className="admin-settings-field">
             Upload or replace watermark{" "}
             <input
               name="watermark"
@@ -142,23 +147,27 @@ export default function StudioSettingsForm({ settings }) {
               disabled={busy}
             />
           </label>
-          <button
-            className="admin-primary-button"
-            type="submit"
-            disabled={busy}
-          >
-            Save watermark
-          </button>
+          <div className="admin-settings-actions">
+            <button
+              className="admin-primary-button"
+              type="submit"
+              disabled={busy}
+            >
+              Save watermark
+            </button>
+          </div>
         </form>
         {settings?.currentWatermarkId && (
-          <button
-            className="admin-secondary-button"
-            type="button"
-            onClick={remove}
-            disabled={busy}
-          >
-            Remove current watermark
-          </button>
+          <div className="admin-settings-actions">
+            <button
+              className="admin-secondary-button"
+              type="button"
+              onClick={remove}
+              disabled={busy}
+            >
+              Remove current watermark
+            </button>
+          </div>
         )}
         {error && <p role="alert">{error}</p>}
       </section>
