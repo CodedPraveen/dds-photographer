@@ -6,6 +6,7 @@
   overflow: clip;
   background: var(--dds-color-inverse-background);
   color: var(--dds-color-inverse-foreground);
+  padding-block: var(--dds-space-24);
 }
 
 .section::before {
@@ -63,6 +64,7 @@
 .description {
   max-width: 35rem;
   color: var(--dds-color-ivory-strong);
+  line-height: var(--dds-line-height-body);
 }
 
 .address {

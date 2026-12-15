@@ -1,5 +1,6 @@
 .section {
   position: relative;
+  padding-block: var(--dds-space-24);
   overflow: clip;
   background: var(--dds-color-ivory);
   color: var(--dds-color-dark-text);
@@ -79,6 +80,7 @@
 
 .description {
   max-width: 34rem;
+  line-height: var(--dds-line-height-small);
   color: var(--dds-color-secondary-on-light);
   font-size: var(--dds-font-size-small);
 }

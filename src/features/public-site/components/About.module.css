@@ -2,7 +2,7 @@
   position: relative;
   background: var(--dds-color-ivory);
   color: var(--dds-color-dark-text);
-  padding: 5rem 0;
+  padding-block: var(--dds-space-24);
 }
 
 .content {
@@ -34,6 +34,8 @@
   gap: var(--dds-space-4);
   max-width: 37rem;
   margin-top: var(--dds-space-8);
+  font-size: var(--dds-font-size-body);
+  line-height: var(--dds-line-height-body);
 }
 
 .cta {

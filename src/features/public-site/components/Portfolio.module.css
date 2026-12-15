@@ -1,5 +1,6 @@
 .section {
   position: relative;
+  padding-block: var(--dds-space-24);
   background: var(--dds-color-charcoal);
   color: var(--dds-color-ivory);
 }
@@ -19,6 +20,7 @@
 }
 .intro {
   max-width: 36rem;
+  line-height: var(--dds-line-height-body);
 }
 .wall {
   display: grid;
