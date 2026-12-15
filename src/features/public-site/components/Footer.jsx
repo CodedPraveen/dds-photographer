@@ -1,76 +1,69 @@
+"use client";
+
+import {
+  faBehance,
+  faFacebookF,
+  faInstagram,
+  faPinterestP,
+} from "@fortawesome/free-brands-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { ArrowUp } from "lucide-react";
+
 import { Container } from "@/components/ui/container/Container";
 import { Link } from "@/components/ui/link/Link";
 import { Text } from "@/components/ui/typography/Text";
 
 import styles from "./Footer.module.css";
 
-export function Footer({ contact, navigation, services, socialLinks }) {
+export function Footer({ socialLinks }) {
   return (
     <footer className={styles.footer}>
       <Container>
         <div className={styles.main}>
           <div className={styles.brandBlock}>
-            <p className={styles.brand}>DDS Photographer</p>
-            <Text
-              as="p"
-              className={styles.brandCopy}
-              size="small"
-              tone="inverse"
-            >
-              Temporary public-site content. Final studio details will replace
-              this preview.
-            </Text>
+            <p className={styles.brand}>DDS</p>
+            <p className={styles.brandSubline}>PHOTOGRAPHY</p>
+            <span aria-hidden="true" className={styles.brandRule} />
           </div>
 
-          <FooterColumn title="Navigation">
-            {navigation.map((item) => (
-              <Link href={item.href} key={item.href} tone="inverse">
-                {item.label}
-              </Link>
-            ))}
-          </FooterColumn>
-
-          <FooterColumn title="Services">
-            {services.map((service) => (
-              <Text as="span" key={service.title} size="small" tone="inverse">
-                {service.title}
-              </Text>
-            ))}
-          </FooterColumn>
-
-          <FooterColumn title="Contact">
-            <Link href={contact.email.href} tone="inverse">
-              {contact.email.label}
-            </Link>
-            <Link href={contact.phone.href} tone="inverse">
-              {contact.phone.label}
-            </Link>
-            <Text as="span" size="small" tone="inverse">
-              {contact.location}
-            </Text>
-          </FooterColumn>
-
-          <FooterColumn title="Follow">
-            {socialLinks.map((link) => (
-              <Link
-                href={link.href}
-                key={link.label}
-                target="_blank"
-                tone="inverse"
-              >
-                {link.label}
-                <span className={styles.temporaryLabel}> (placeholder)</span>
-              </Link>
-            ))}
-          </FooterColumn>
+          <nav aria-label="Social media">
+            <FooterColumn className={styles.socialColumn} title="Follow us">
+              {socialLinks.map((link) => {
+                const icon = socialIcons[link.label] || faInstagram;
+                return (
+                  <Link
+                    aria-label={`Follow DDS Photographer on ${link.label}`}
+                    className={styles.iconLink}
+                    href={link.href}
+                    key={link.label}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                    tone="inverse"
+                  >
+                    <span className={styles.socialIcon}>
+                      <FontAwesomeIcon aria-hidden="true" icon={icon} />
+                    </span>
+                  </Link>
+                );
+              })}
+            </FooterColumn>
+          </nav>
         </div>
 
         <div className={styles.bottom}>
           <Text as="p" size="caption" tone="inverse">
-            © 2026 DDS Photographer. Temporary business details.
+            © 2026 DDS Photographer — Crafted with care.
           </Text>
-          <Link href="/#home" tone="inverse">
-            Back to top ↑
+          <Link
+            aria-label="Back to top"
+            className={styles.backToTop}
+            href="/#home"
+            tone="inverse"
+          >
+            <span>Back to top</span>
+            <span className={styles.arrowButton}>
+              <ArrowUp aria-hidden="true" size={20} strokeWidth={1.5} />
+            </span>
           </Link>
         </div>
       </Container>
@@ -78,9 +71,16 @@ export function Footer({ contact, navigation, services, socialLinks }) {
   );
 }
 
-function FooterColumn({ children, title }) {
+const socialIcons = {
+  Behance: faBehance,
+  Facebook: faFacebookF,
+  Instagram: faInstagram,
+  Pinterest: faPinterestP,
+};
+
+function FooterColumn({ children, className, title }) {
   return (
-    <div className={styles.column}>
+    <div className={`${styles.column} ${className || ""}`}>
       <Text as="p" className={styles.columnTitle} size="caption" tone="inverse">
         {title}
       </Text>

@@ -1,5 +1,21 @@
 # DDS Photographer — Current State
 
+## Storefront image management — 2026-12-10
+
+- **Implemented in source:** `/admin/storefront` manages four hero slots, the
+  About portrait, 20 collection slots, and four named service visuals. The admin
+  can upload, replace, remove, edit alt text, show or hide collection photos,
+  and move uploaded collection photos up or down. The page shows upload progress,
+  errors, and saved status.
+- **Implemented in source:** Uploads validate JPG/PNG/WebP bytes and dimensions,
+  strip metadata, and store WebP main and small derivatives. The public
+  `/storefront-media/[id]` route resolves only `StorefrontImage` rows. The
+  homepage loads those rows on the server and falls back per slot when an image
+  is missing, inactive, or the database is unavailable.
+- **Applied locally:** `20261210090000_storefront_images` was applied to the
+  Docker Postgres database `dds_photographer` at `127.0.0.1:15432`. Shared
+  database migration status is unverified. Placeholder copy remains unchanged.
+
 ## Gallery poster and watermark implementation — 2026-12-09
 
 - **Implemented in source:** The authenticated admin gallery page can download or

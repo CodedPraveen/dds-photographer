@@ -19,6 +19,34 @@ enum StorageProvider {
   LOCAL_POSTGRES
 }
 
+enum StorefrontSection {
+  HERO
+  ABOUT
+  PORTFOLIO
+  SERVICE
+}
+
+model StorefrontImage {
+  id String @id @default(cuid())
+  section StorefrontSection
+  slotKey String
+  title String
+  altText String
+  storageKey String
+  storageProvider StorageProvider
+  mimeType String
+  width Int
+  height Int
+  sizeBytes Int
+  sortOrder Int @default(0)
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([section, slotKey])
+  @@index([section, sortOrder])
+}
+
 enum GalleryMediaStorageStatus {
   PENDING
   READY

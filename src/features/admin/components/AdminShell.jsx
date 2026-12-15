@@ -46,6 +46,7 @@ const navigation = [
       { name: "Overview", href: "/admin", icon: LayoutDashboard },
       { name: "Galleries", href: "/admin/galleries", icon: Images },
       { name: "Photos & Media", href: "/admin/media", icon: ImageIcon },
+      { name: "Storefront", href: "/admin/storefront", icon: ImageIcon },
     ],
   },
   {

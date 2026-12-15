@@ -75,19 +75,37 @@
 }
 
 :root {
-  --dds-color-background: #090909;
-  --dds-color-foreground: #f5f5f5;
-  --dds-color-muted: #b8b8b8;
-  --dds-color-surface: #171717;
-  --dds-color-border: #303030;
-  --dds-color-inverse-background: #090909;
-  --dds-color-inverse-foreground: #f5f5f5;
-  --dds-color-focus: #e5a900;
-  --dds-color-surface-raised: #222222;
-  --dds-color-gold: #e5a900;
-  --dds-color-gold-hover: #f2bc24;
-  --dds-color-text-subtle: #858585;
-  --dds-color-white: #ffffff;
+  --dds-color-charcoal: #171613;
+  --dds-color-ivory: #e8e0d4;
+  --dds-color-gold: #b69a70;
+  --dds-color-gold-hover: #c7ae87;
+  --dds-color-warm-grey: #b8b0a3;
+  --dds-color-dark-text: #25221e;
+  --dds-color-accent-on-light: #6f5a34;
+  --dds-color-secondary-on-light: #5a544b;
+  --dds-color-ivory-strong: rgb(232 224 212 / 0.68);
+  --dds-color-ivory-muted: rgb(232 224 212 / 0.56);
+  --dds-color-ivory-faint: rgb(232 224 212 / 0.18);
+  --dds-color-gold-faint: rgb(182 154 112 / 0.25);
+  --dds-color-charcoal-strong: rgb(23 22 19 / 0.98);
+  --dds-color-charcoal-muted: rgb(23 22 19 / 0.84);
+  --dds-color-charcoal-faint: rgb(23 22 19 / 0.12);
+  --dds-color-ivory-faintest: rgb(232 224 212 / 0.06);
+  --dds-color-dark-text-faint: rgb(37 34 30 / 0.1);
+  --dds-color-dark-text-strong: rgb(37 34 30 / 0.72);
+  --dds-color-gold-border: rgb(111 90 52 / 0.24);
+  --dds-shadow-photo: 0 1.8rem 5rem rgb(0 0 0 / 0.56);
+  --dds-color-background: var(--dds-color-charcoal);
+  --dds-color-foreground: var(--dds-color-ivory);
+  --dds-color-muted: var(--dds-color-warm-grey);
+  --dds-color-surface: var(--dds-color-charcoal);
+  --dds-color-border: rgb(232 224 212 / 0.18);
+  --dds-color-inverse-background: var(--dds-color-charcoal);
+  --dds-color-inverse-foreground: var(--dds-color-ivory);
+  --dds-color-focus: var(--dds-color-gold);
+  --dds-color-surface-raised: #25221e;
+  --dds-color-text-subtle: var(--dds-color-warm-grey);
+  --dds-color-white: var(--dds-color-ivory);
   --dds-color-error: #d71932;
   --dds-color-success: #078c75;
   --dds-color-warning: #b54708;
@@ -141,8 +159,8 @@
   --dds-radius-full: 9999px;
 
   --dds-shadow-none: none;
-  --dds-shadow-subtle: 0 1px 2px rgb(0 0 0 / 0.06);
-  --dds-shadow-elevated: 0 8px 30px rgb(0 0 0 / 0.08);
+  --dds-shadow-subtle: 0 1px 2px rgb(0 0 0 / 0.12);
+  --dds-shadow-elevated: 0 8px 30px rgb(0 0 0 / 0.18);
 
   --dds-z-base: 0;
   --dds-z-content: 10;

@@ -1,0 +1,83 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+
+import { createStudio, defaultProject, loadMedia } from "@/lib/motion/studio";
+
+const SETTINGS = { motion: "columns", ratio: "16:9", mode: "cards", duration: 10 };
+
+const merge = (a, b) => {
+  const output = { ...a };
+  for (const key in b) {
+    output[key] = b[key] && typeof b[key] === "object" && !Array.isArray(b[key]) && a?.[key] && typeof a[key] === "object"
+      ? merge(a[key], b[key])
+      : b[key];
+  }
+  return output;
+};
+
+export default function CardsMotion({ pictures }) {
+  const ref = useRef(null);
+  const studioRef = useRef(null);
+  const frameRef = useRef(0);
+  const [ready, setReady] = useState(false);
+  const safePictures = pictures.filter(Boolean);
+  const pictureKey = safePictures.join("|");
+  const fallback = safePictures[0];
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const sources = pictureKey.split("|").filter(Boolean);
+    if (!canvas || !sources.length) return undefined;
+
+    let live = true;
+    let visible = true;
+    let hidden = document.hidden;
+    const project = merge(defaultProject(), SETTINGS);
+    const studio = studioRef.current || createStudio({
+      fonts: { sans: "system-ui, sans-serif", serif: "Georgia, serif", display: "system-ui, sans-serif", mono: "ui-monospace, monospace" },
+      loadFont3d: async () => ({}),
+    });
+    studioRef.current = studio;
+
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.01 });
+    observer.observe(canvas);
+
+    const render = (now) => {
+      if (!live) return;
+      frameRef.current = requestAnimationFrame(render);
+      if (!visible || hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.round(canvas.clientWidth * dpr);
+      const height = Math.round(canvas.clientHeight * dpr);
+      if (width <= 0 || height <= 0) return;
+      studio.renderTo(canvas, width, height, (now / 1000) % project.duration);
+    };
+
+    Promise.all(sources.map((src) => loadMedia(src, { kind: "image" }))).then((media) => {
+      if (!live) return;
+      studio.apply(project, media);
+      setReady(true);
+      frameRef.current = requestAnimationFrame(render);
+    }).catch(() => setReady(false));
+
+    const onVisibility = () => { hidden = document.hidden; };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      live = false;
+      cancelAnimationFrame(frameRef.current);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      studio.dispose();
+      studioRef.current = null;
+    };
+  }, [pictureKey]);
+
+  return (
+    <section aria-label="Featured photography" style={{ position: "relative", minHeight: "100svh", overflow: "hidden", background: "#161820" }}>
+      {!ready && fallback && <Image src={fallback} alt="Featured photography" fill priority sizes="100vw" unoptimized style={{ objectFit: "cover" }} />}
+      <canvas ref={ref} style={{ display: "block", width: "100%", height: "100svh" }} />
+    </section>
+  );
+}
