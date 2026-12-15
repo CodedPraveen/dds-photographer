@@ -110,6 +110,10 @@
   perspective: 900px;
 }
 
+.mobileVisual {
+  display: none;
+}
+
 .visual::after {
   position: absolute;
   z-index: 2;
@@ -186,8 +190,22 @@
 }
 
 @media (max-width: 47.99rem) {
+  .mobileVisual {
+    position: relative;
+    display: block;
+    min-height: min(82vw, 22rem);
+    margin: 0 0 var(--dds-space-6) 2.5rem;
+    overflow: hidden;
+    border: 1px solid var(--dds-color-gold-border);
+    background: var(--dds-color-surface);
+  }
+
+  .mobileVisualImage {
+    object-fit: cover;
+  }
+
   .visual {
-    min-height: min(120vw, 34rem);
+    display: none;
   }
 
   .visualLabel {

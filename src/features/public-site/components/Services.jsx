@@ -69,6 +69,22 @@ export function Services({ items }) {
                       </span>
                     </span>
                   </button>
+                  {isActive && (
+                    <div
+                      aria-label={`${service.title} image`}
+                      className={styles.mobileVisual}
+                    >
+                      <Image
+                        alt={service.altText}
+                        className={styles.mobileVisualImage}
+                        fill
+                        loading="lazy"
+                        sizes="100vw"
+                        src={service.mediaUrl}
+                        unoptimized={service.mediaUrl.endsWith(".svg")}
+                      />
+                    </div>
+                  )}
                 </li>
               );
             })}
