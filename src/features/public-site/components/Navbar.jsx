@@ -30,6 +30,7 @@ export function Navbar({ items }) {
     const sections = items
       .map((item) => item.href.split("#")[1])
       .filter(Boolean)
+      .filter((id, index, sectionIds) => sectionIds.indexOf(id) === index)
       .map((id) => document.getElementById(id))
       .filter(Boolean);
     if (!sections.length) return undefined;
