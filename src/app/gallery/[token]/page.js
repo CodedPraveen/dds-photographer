@@ -33,7 +33,8 @@ export default async function GalleryPage({ params }) {
     return <GalleryEntry gallery={gallery} token={token} />;
   }
 
-  const faceSearchConsented = Boolean(visitor.consent);
+  // Gallery access already requires the combined terms consent.
+  const faceSearchConsented = true;
 
   return (
     <PrivateGallery

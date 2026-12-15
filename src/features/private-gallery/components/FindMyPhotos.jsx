@@ -427,11 +427,11 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
 
       <div className={styles.findNotice} role="status" aria-live="polite">
         <strong>
-          Face search is optional and separate from gallery access.
+            Face search is optional in use and starts only when you submit a selfie.
         </strong>
         <span>
-          Declining or withdrawing consent does not affect your ability to
-          browse this gallery. Production face search remains disabled.
+            Your gallery consent does not submit a selfie or start processing.
+            Production face search remains disabled.
         </span>
       </div>
 
