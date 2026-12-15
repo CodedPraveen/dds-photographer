@@ -16,6 +16,7 @@ export function Portfolio({ items }) {
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const [selected, setSelected] = useState(null);
   const [hovered, setHovered] = useState(null);
+  const [mobilePage, setMobilePage] = useState(0);
   const closeRef = useRef(null);
   const largeRef = useRef(null);
   const returnFocus = useRef(null);
@@ -85,6 +86,75 @@ export function Portfolio({ items }) {
     setSelected(index);
   };
 
+  const mobilePageSize = 8;
+  const mobilePageCount = Math.max(1, Math.ceil(activeItems.length / mobilePageSize));
+  const mobileItems = activeItems.slice(
+    mobilePage * mobilePageSize,
+    (mobilePage + 1) * mobilePageSize,
+  );
+  const goToMobilePage = (nextPage) => {
+    setMobilePage(nextPage);
+    document.getElementById("portfolio")?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "start",
+    });
+  };
+  const renderItem = (item, _index, globalIndex = _index) => (
+    <button
+      aria-label={`Open ${item.title}, frame ${globalIndex + 1} of ${activeItems.length}`}
+      className={styles.item}
+      key={item.id}
+      onClick={(event) => open(globalIndex, event.currentTarget)}
+      onPointerEnter={() => setHovered(globalIndex)}
+      onPointerLeave={(event) => {
+        event.currentTarget.style.removeProperty("--tilt-x");
+        event.currentTarget.style.removeProperty("--tilt-y");
+        setHovered(null);
+      }}
+      onPointerMove={(event) => {
+        if (event.pointerType !== "mouse") return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        event.currentTarget.style.setProperty(
+          "--tilt-x",
+          `${((event.clientY - bounds.top) / bounds.height - 0.5) * -5}deg`,
+        );
+        event.currentTarget.style.setProperty(
+          "--tilt-y",
+          `${((event.clientX - bounds.left) / bounds.width - 0.5) * 5}deg`,
+        );
+      }}
+      style={{
+        "--arc-angle": `${((globalIndex % 5) - 2) * -3}deg`,
+        "--arc-depth": `${Math.abs((globalIndex % 5) - 2) * -16}px`,
+        "--hover-depth":
+          hovered === globalIndex
+            ? "35px"
+            : hovered !== null
+              ? "-14px"
+              : "0px",
+      }}
+      type="button"
+    >
+      <span className={styles.imageWrap}>
+        <Image
+          alt={item.altText}
+          className={styles.image}
+          fill
+          loading={item.mediaUrl.endsWith(".svg") ? "eager" : "lazy"}
+          unoptimized={item.mediaUrl.endsWith(".svg")}
+          sizes="(max-width: 639px) 45vw, (max-width: 1023px) 42vw, 18vw"
+          src={item.mediaUrl}
+        />
+      </span>
+      <span className={styles.caption}>
+        <span>{String(globalIndex + 1).padStart(2, "0")}</span>
+        <span>{item.title}</span>
+      </span>
+    </button>
+  );
+
   return (
     <Section className={styles.section} data-motion-portfolio id="portfolio">
       <Container className={styles.content}>
@@ -100,60 +170,38 @@ export function Portfolio({ items }) {
             with us.
           </Text>
         </div>
-        <div className={styles.wall}>
-          {activeItems.map((item, index) => (
+        <div className={styles.desktopWall}>
+          <div className={styles.wall}>{activeItems.map(renderItem)}</div>
+        </div>
+        <div className={styles.mobileWall}>
+          <div className={styles.wall}>
+            {mobileItems.map((item, index) =>
+              renderItem(item, index, mobilePage * mobilePageSize + index),
+            )}
+          </div>
+          <div className={styles.pagination} aria-label="Collection pages">
             <button
-              aria-label={`Open ${item.title}, frame ${index + 1} of ${activeItems.length}`}
-              className={styles.item}
-              key={item.id}
-              onClick={(event) => open(index, event.currentTarget)}
-              onPointerEnter={() => setHovered(index)}
-              onPointerLeave={(event) => {
-                event.currentTarget.style.removeProperty("--tilt-x");
-                event.currentTarget.style.removeProperty("--tilt-y");
-                setHovered(null);
-              }}
-              onPointerMove={(event) => {
-                if (event.pointerType !== "mouse") return;
-                const bounds = event.currentTarget.getBoundingClientRect();
-                event.currentTarget.style.setProperty(
-                  "--tilt-x",
-                  `${((event.clientY - bounds.top) / bounds.height - 0.5) * -5}deg`,
-                );
-                event.currentTarget.style.setProperty(
-                  "--tilt-y",
-                  `${((event.clientX - bounds.left) / bounds.width - 0.5) * 5}deg`,
-                );
-              }}
-              style={{
-                "--arc-angle": `${((index % 5) - 2) * -3}deg`,
-                "--arc-depth": `${Math.abs((index % 5) - 2) * -16}px`,
-                "--hover-depth":
-                  hovered === index
-                    ? "35px"
-                    : hovered !== null
-                      ? "-14px"
-                      : "0px",
-              }}
+              aria-label="Previous collection page"
+              disabled={mobilePage === 0}
+              onClick={() => goToMobilePage(Math.max(0, mobilePage - 1))}
               type="button"
             >
-              <span className={styles.imageWrap}>
-                <Image
-                  alt={item.altText}
-                  className={styles.image}
-                  fill
-                  loading={item.mediaUrl.endsWith(".svg") ? "eager" : "lazy"}
-                  unoptimized={item.mediaUrl.endsWith(".svg")}
-                  sizes="(max-width: 639px) 80vw, (max-width: 1023px) 42vw, 18vw"
-                  src={item.mediaUrl}
-                />
-              </span>
-              <span className={styles.caption}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <span>{item.title}</span>
-              </span>
+              Previous
             </button>
-          ))}
+            <span aria-live="polite">
+              {mobilePage + 1} / {mobilePageCount}
+            </span>
+            <button
+              aria-label="Next collection page"
+              disabled={mobilePage === mobilePageCount - 1}
+              onClick={() =>
+                goToMobilePage(Math.min(mobilePageCount - 1, mobilePage + 1))
+              }
+              type="button"
+            >
+              Next
+            </button>
+          </div>
         </div>
       </Container>
       {selected !== null && (
