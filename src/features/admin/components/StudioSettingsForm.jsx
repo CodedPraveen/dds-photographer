@@ -104,7 +104,12 @@ export default function StudioSettingsForm({ settings }) {
           )}
           <label className="admin-settings-field">
             Studio logo (PNG or WebP){" "}
-            <input name="logo" type="file" accept="image/png,image/webp" />
+            <input
+              className="admin-file-input"
+              name="logo"
+              type="file"
+              accept="image/png,image/webp"
+            />
           </label>
           <div className="admin-settings-actions">
             <button
@@ -140,6 +145,7 @@ export default function StudioSettingsForm({ settings }) {
           <label className="admin-settings-field">
             Upload or replace watermark{" "}
             <input
+              className="admin-file-input"
               name="watermark"
               type="file"
               accept="image/png,image/webp"
