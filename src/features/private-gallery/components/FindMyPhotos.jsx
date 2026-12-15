@@ -64,6 +64,7 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
   const videoRef = useRef(null);
   const cameraStreamRef = useRef(null);
   const cameraRequestRef = useRef(0);
+  const autoCameraRequestedRef = useRef(false);
   const nativeCameraInput = useRef(null);
   const galleryInput = useRef(null);
 
@@ -76,6 +77,21 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
   );
 
   useEffect(() => () => stopMediaStream(cameraStreamRef.current), []);
+
+  useEffect(() => {
+    if (
+      consentState !== "consented" ||
+      autoCameraRequestedRef.current ||
+      cameraOpen ||
+      capturedPreview
+    ) {
+      return;
+    }
+    autoCameraRequestedRef.current = true;
+    openCamera();
+  // openCamera is intentionally invoked once after gallery entry consent.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [capturedPreview, cameraOpen, consentState]);
 
   useEffect(() => {
     if (lightboxIndex === null) return undefined;
