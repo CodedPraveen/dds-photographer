@@ -59,6 +59,11 @@
     padding-inline var(--dds-motion-normal) var(--dds-ease-out);
 }
 
+.serviceButton:focus-visible {
+  outline: 2px solid var(--dds-color-accent-on-light);
+  outline-offset: 4px;
+}
+
 .number {
   padding-top: 0.35rem;
   color: var(--dds-color-secondary-on-light);

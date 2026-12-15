@@ -46,6 +46,13 @@
   color: inherit;
 }
 
+.input:focus-visible,
+.columnLinks a:focus-visible,
+.bottom a:focus-visible {
+  outline: 2px solid var(--dds-color-gold);
+  outline-offset: 3px;
+}
+
 .input:disabled {
   opacity: 0.65;
 }

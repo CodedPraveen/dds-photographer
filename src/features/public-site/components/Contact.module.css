@@ -80,6 +80,11 @@
   letter-spacing: var(--dds-letter-spacing-heading);
 }
 
+.address a:focus-visible {
+  outline: 2px solid var(--dds-color-gold);
+  outline-offset: 4px;
+}
+
 @media (min-width: 48rem) {
   .layout {
     grid-template-columns: minmax(0, 1.1fr) minmax(22rem, 0.9fr);

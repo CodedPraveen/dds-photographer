@@ -77,6 +77,20 @@
   background-color: var(--dds-color-gold);
   text-decoration: none;
   font-size: 0.675rem;
+  border: 1px solid var(--dds-color-gold);
+  border-radius: var(--dds-radius-sm);
+  transition:
+    background-color var(--dds-motion-fast) var(--dds-ease-out),
+    color var(--dds-motion-fast) var(--dds-ease-out);
+}
+
+.scrollCue:focus-visible {
+  outline: 2px solid var(--dds-color-gold);
+  outline-offset: 3px;
+}
+
+.scrollCue:hover {
+  background-color: var(--dds-color-gold-hover);
 }
 
 .stage:hover a,

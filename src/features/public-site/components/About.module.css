@@ -47,10 +47,22 @@
   font-size: var(--dds-font-size-small);
   font-weight: var(--dds-font-weight-semibold);
   text-decoration: none;
+  border: 1px solid currentColor;
+  border-radius: var(--dds-radius-sm);
+  padding: var(--dds-space-3) var(--dds-space-4);
+  transition:
+    background-color var(--dds-motion-fast) var(--dds-ease-out),
+    color var(--dds-motion-fast) var(--dds-ease-out);
 }
 
 .cta:hover {
   color: var(--dds-color-accent-on-light);
+  background: var(--dds-color-ivory);
+}
+
+.cta:focus-visible {
+  outline: 2px solid var(--dds-color-accent-on-light);
+  outline-offset: 3px;
 }
 
 .figure {
