@@ -24,9 +24,9 @@ synthetic service phase does not complete a product phase below.
 | Product phase | Current implementation status | Production status |
 | --- | --- | --- |
 | 1. Recognition Evaluation | Evaluation Only; framework present, authorized accuracy validation incomplete | Not Implemented |
-| 2. Background Face Indexing | Planned; isolated processing and persistence prototypes are Evaluation Only | Not Implemented |
-| 3. Gallery-wide Face Search | Development-only Next.js/Python integration implemented for authorized local galleries; production not implemented | Not Implemented |
-| 4. Visitor Selfie Search | Development-only consent, selfie, withdrawal, and results UI/routes implemented; production not implemented | Not Implemented |
+| 2. Background Face Indexing | Approved target architecture; isolated processing and persistence prototypes are Evaluation Only | Not Implemented |
+| 3. Gallery-wide Face Search | Approved target architecture; development-only Next.js/Python integration implemented for authorized local galleries | Not Implemented |
+| 4. Visitor Selfie Search | Approved target architecture; development-only consent, selfie, withdrawal, and results UI/routes implemented | Not Implemented |
 | 5. QR-code Delivery and Personalized Galleries | Partially Implemented through existing private-gallery authorization and development-only face-search results; QR/PIN and production personalized results Planned | Face-search delivery Not Implemented |
 
 ## Phase 1 — Recognition Evaluation
@@ -157,6 +157,7 @@ separately approved guardian process exists. Before activation, obtain explicit
 launch approval and verify operational monitoring, recovery and rollback. Keep
 the flag false until that separate approval and verification are complete.
 
+The commercial target topology is recorded in the [production face search architecture](../architecture/production-face-search-architecture.md).
 The [production-readiness master plan](../architecture/sface-production-readiness-master-plan.md)
 and [privacy specification](../product/FACE_SEARCH_PRIVACY.md) retain their
 decision and evidence gates. Video remains on hold. Multi-studio SaaS, payments

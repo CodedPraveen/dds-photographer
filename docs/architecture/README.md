@@ -53,9 +53,10 @@ future architecture. See the [Phase 6 product specification](../product/MEDIA_PI
 [application architecture](../diagrams/02-application-architecture.mmd).
 
 The face-search database and privacy design is
-`DESIGN DECISIONS APPROVED — IMPLEMENTATION NOT YET AUTHORIZED`; see the
-[Phase 4 design proposal](face-search-database-design-proposal.md). Its approval
-does not claim implementation or production readiness. See the
+`TARGET ARCHITECTURE APPROVED — IMPLEMENTATION NOT YET COMPLETE`; see the
+[Phase 4 design proposal](face-search-database-design-proposal.md) and the
+[commercial production target](production-face-search-architecture.md). Its
+approval does not claim implementation or production readiness. See the
 [Phase 4 integrated architecture](phase4-integration-architecture.md) for the
 end-to-end workflow, current architecture audit, API boundary, threat model,
 performance and verification gates. It is a proposed technical integration
@@ -70,18 +71,25 @@ owner choices before implementation. The
 [implementation roadmap](phase4-implementation-roadmap.md),
 [owner approval checklist](phase4-owner-approval-checklist.md), and
 [implementation readiness scorecard](phase4-implementation-readiness-scorecard.md)
-are review materials only; recommendations remain unapproved and implementation
-is not authorized. The
+are prior decision and review materials; implementation status remains controlled
+by source evidence and the commercial production target. The
 [independent Phase 4 architecture audit](phase4-independent-architecture-audit.md),
 [security findings](phase4-security-findings.md),
 [integration gap analysis](phase4-integration-gap-analysis.md), and
 [final blocker register](phase4-final-blocker-register.md) record source-level
 evidence and unresolved implementation gates; the [security foundation
 verification](phase4-security-foundation-verification.md) records local
-regression evidence and its limits. None authorizes production changes. The
+regression evidence and its limits. These documents do not claim production
+implementation. The
 [face-search Phase 5 readiness handoff](phase5-readiness-handoff.md) summarizes
 remaining implementation and production gates for review; it does not authorize
 Phase 5 work.
+
+The commercial production target is now defined in
+[Production Face Search Architecture](production-face-search-architecture.md).
+That document approves the target topology and implementation direction while
+keeping current implementation status separate. It does not enable production
+face search or authorize customer-photo processing by itself.
 
 ## Change control
 
