@@ -2,7 +2,10 @@
 
 import { redirect } from "next/navigation";
 
+import { prisma } from "@/features/admin/server/prisma";
+
 import { validateGalleryEntry } from "../validation.mjs";
+import { recordDevelopmentFaceSearchConsent } from "./face-search-client.mjs";
 import { grantGalleryAccess, resolveGalleryToken } from "./gallery-access";
 import { upsertGalleryVisitor } from "./gallery-repository";
 
@@ -38,6 +41,13 @@ export async function submitGalleryEntry(token, _previousState, formData) {
 
     visitor = await upsertGalleryVisitor(gallery.id, validation.data);
     await grantGalleryAccess(gallery.id, visitor.id);
+    if (validation.data.faceSearchConsent) {
+      try {
+        await recordDevelopmentFaceSearchConsent({ gallery, visitor, prisma });
+      } catch {
+        // Face-search opt-in is optional and must never block gallery access.
+      }
+    }
   } catch {
     return {
       status: "server-error",

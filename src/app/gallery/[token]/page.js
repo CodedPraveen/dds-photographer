@@ -33,5 +33,14 @@ export default async function GalleryPage({ params }) {
     return <GalleryEntry gallery={gallery} token={token} />;
   }
 
-  return <PrivateGallery gallery={gallery} token={token} />;
+  // Gallery access already requires the combined terms consent.
+  const faceSearchConsented = true;
+
+  return (
+    <PrivateGallery
+      gallery={gallery}
+      token={token}
+      faceSearchConsented={faceSearchConsented}
+    />
+  );
 }

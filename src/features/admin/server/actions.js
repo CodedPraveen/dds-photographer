@@ -112,7 +112,7 @@ export async function createGallery(formData) {
   if (!admin) return { error: "Unauthorized." };
 
   const title = String(formData.get("title") || "").trim();
-  const accessMode = String(formData.get("accessMode") || "FULL_ACCESS");
+  const accessMode = String(formData.get("accessMode") || "FACE_SEARCH");
 
   if (!title || title.length > 160) {
     return { error: "Enter a gallery title up to 160 characters." };
@@ -137,6 +137,7 @@ export async function updateGallery(id, formData) {
 
   const title = String(formData.get("title") || "").trim();
   const accessMode = String(formData.get("accessMode") || "");
+  const bannerMediaId = String(formData.get("bannerMediaId") || "").trim();
 
   if (!title || title.length > 160) {
     return { error: "Enter a gallery title up to 160 characters." };
@@ -146,14 +147,37 @@ export async function updateGallery(id, formData) {
     return { error: "Invalid gallery access mode." };
   }
 
-  const gallery = await prisma.gallery.update({
-    where: { id },
-    data: {
-      title,
-      accessMode,
-      isActive: formData.get("isActive") === "on",
-    },
+  const gallery = await prisma.$transaction(async (tx) => {
+    const updatedGallery = await tx.gallery.update({
+      where: { id },
+      data: {
+        title,
+        accessMode,
+        isActive: formData.get("isActive") === "on",
+      },
+    });
+    if (!bannerMediaId) return updatedGallery;
+    const banner = await tx.galleryMedia.findFirst({
+      where: {
+        id: bannerMediaId,
+        galleryId: id,
+        storageStatus: "READY",
+        trash: null,
+      },
+      select: { id: true },
+    });
+    if (!banner) return null;
+    await tx.galleryMedia.updateMany({
+      where: { galleryId: id, isCover: true },
+      data: { isCover: false },
+    });
+    await tx.galleryMedia.update({
+      where: { id: banner.id },
+      data: { isCover: true },
+    });
+    return updatedGallery;
   });
+  if (!gallery) return { error: "Select a valid ready banner image." };
 
   await audit(admin.id, "gallery.update", gallery.id, null);
 

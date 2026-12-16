@@ -2,12 +2,31 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+function positionStyle(position) {
+  const [vertical, horizontal] = position.split("-");
+  return {
+    [vertical === "top" ? "top" : vertical === "bottom" ? "bottom" : "top"]: vertical === "center" ? "50%" : "12px",
+    [horizontal === "left" ? "left" : horizontal === "right" ? "right" : "left"]: horizontal === "center" ? "50%" : "12px",
+    ...(vertical === "center" || horizontal === "center" ? { transform: `translate(${horizontal === "center" ? "-50%" : "0"}, ${vertical === "center" ? "-50%" : "0"})` } : {}),
+  };
+}
 
 export default function StudioSettingsForm({ settings }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [previewFile, setPreviewFile] = useState(null);
+  const [position, setPosition] = useState(settings?.currentWatermark?.position || "top-right");
+  const [scale, setScale] = useState(settings?.currentWatermark?.scale || 24);
+  const [aspectRatio, setAspectRatio] = useState("16 / 9");
+  const selectedWatermarkUrl = useMemo(() => {
+    if (previewFile) return URL.createObjectURL(previewFile);
+    return settings?.currentWatermark ? "/api/admin/settings/watermark/preview" : null;
+  }, [previewFile, settings?.currentWatermark]);
+
+  useEffect(() => () => { if (selectedWatermarkUrl?.startsWith("blob:")) URL.revokeObjectURL(selectedWatermarkUrl); }, [selectedWatermarkUrl]);
 
   async function submit(event) {
     event.preventDefault();
@@ -27,6 +46,11 @@ export default function StudioSettingsForm({ settings }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleWatermarkChange(event) {
+    const file = event.target.files?.[0] || null;
+    setPreviewFile(file);
   }
 
   async function remove() {
@@ -67,11 +91,11 @@ export default function StudioSettingsForm({ settings }) {
 
   return (
     <>
-      <section className="admin-card">
+      <section className="admin-card admin-settings-card admin-settings-card-wide">
         <h2>Studio branding</h2>
         <p>Used on gallery share posters.</p>
-        <form onSubmit={saveBranding} className="mt-4">
-          <label>
+        <form onSubmit={saveBranding} className="admin-settings-form mt-4">
+          <label className="admin-settings-field">
             Studio name{" "}
             <input
               className="admin-input"
@@ -81,7 +105,7 @@ export default function StudioSettingsForm({ settings }) {
               required
             />
           </label>
-          <label>
+          <label className="admin-settings-field">
             Contact information{" "}
             <input
               className="admin-input"
@@ -91,76 +115,101 @@ export default function StudioSettingsForm({ settings }) {
             />
           </label>
           {settings?.logoObjectKey && (
-            <Image
-              src="/api/admin/settings/branding/logo"
-              alt="Current studio logo"
-              width={160}
-              height={90}
-              unoptimized
-              style={{ objectFit: "contain" }}
-            />
+            <div className="admin-settings-preview">
+              <span>Current logo</span>
+              <Image
+                src="/api/admin/settings/branding/logo"
+                alt="Current studio logo"
+                width={160}
+                height={90}
+                unoptimized
+              />
+            </div>
           )}
-          <label>
+          <label className="admin-settings-field">
             Studio logo (PNG or WebP){" "}
-            <input name="logo" type="file" accept="image/png,image/webp" />
+            <input
+              className="admin-file-input"
+              name="logo"
+              type="file"
+              accept="image/png,image/webp"
+            />
           </label>
-          <button
-            className="admin-primary-button"
-            type="submit"
-            disabled={busy}
-          >
-            Save branding
-          </button>
+          <div className="admin-settings-actions">
+            <button
+              className="admin-primary-button"
+              type="submit"
+              disabled={busy}
+            >
+              Save branding
+            </button>
+          </div>
         </form>
       </section>
-      <section className="admin-card">
+      <section className="admin-card admin-settings-card admin-settings-card-wide">
         <h2>Photographer watermark</h2>
         <p>
           New galleries snapshot the current watermark. Existing galleries keep
           their assigned version.
         </p>
-        {settings?.currentWatermarkId && (
-          <div className="mt-4">
-            <Image
-              src="/api/admin/settings/watermark/preview"
-              alt="Current photographer watermark"
-              width={260}
-              height={140}
-              unoptimized
-              style={{ objectFit: "contain", background: "#ddd" }}
-            />
+        <div className="watermark-editor-layout">
+        <div className="watermark-live-preview" aria-label="Watermark preview">
+          <div className="watermark-preview-ratios" role="group" aria-label="Preview aspect ratio">
+            {["16 / 9", "4 / 3", "1 / 1", "4 / 5", "3 / 4", "9 / 16"].map((ratio) => <button className={aspectRatio === ratio ? "admin-ratio-button active" : "admin-ratio-button"} type="button" key={ratio} onClick={() => setAspectRatio(ratio)}>{ratio.replace(" / ", ":")}</button>)}
           </div>
-        )}
-        <form onSubmit={submit} className="mt-4">
-          <label>
+          <div className={`watermark-preview-photo ${aspectRatio === "9 / 16" ? "watermark-preview-portrait" : ""}`} style={{ position: "relative", aspectRatio, overflow: "hidden", background: "linear-gradient(135deg, #687b86 0%, #d9b58e 48%, #38434b 100%)" }}>
+            <div className="watermark-preview-placeholder">Placeholder preview</div>
+            {selectedWatermarkUrl && <img className="watermark-preview-overlay" src={selectedWatermarkUrl} alt="Watermark overlay preview" style={{ position: "absolute", zIndex: 2, maxWidth: `${scale}%`, height: "auto", ...positionStyle(position) }} />}
+          </div>
+          <p>Placeholder preview only. Position and size update immediately without using a real gallery photo.</p>
+        </div>
+        <form onSubmit={submit} className="admin-settings-form mt-4">
+          <label className="admin-settings-field">
             Upload or replace watermark{" "}
             <input
+              className="admin-file-input"
               name="watermark"
               type="file"
               accept="image/png,image/webp"
               required
               disabled={busy}
+              onChange={handleWatermarkChange}
             />
           </label>
-          <button
-            className="admin-primary-button"
-            type="submit"
-            disabled={busy}
-          >
-            Save watermark
-          </button>
+          <label className="admin-settings-field">
+            Position
+            <select className="admin-input" name="position" value={position} onChange={(event) => setPosition(event.target.value)}>
+              {["top-left", "top-center", "top-right", "center-left", "center", "center-right", "bottom-left", "bottom-center", "bottom-right"].map((value) => <option key={value} value={value}>{value.replace("-", " ")}</option>)}
+            </select>
+          </label>
+          <label className="admin-settings-field">
+            Size <span>{settings?.currentWatermark?.scale || 24}% of photo width</span>
+            <input className="admin-range" type="range" name="scale" min="8" max="60" value={scale} onChange={(event) => setScale(Number(event.target.value))} />
+          </label>
+          <div className="admin-settings-actions">
+            <button
+              className="admin-primary-button"
+              type="submit"
+              disabled={busy}
+            >
+              Save watermark
+            </button>
+          </div>
         </form>
-        {settings?.currentWatermarkId && (
-          <button
-            className="admin-secondary-button"
-            type="button"
-            onClick={remove}
-            disabled={busy}
-          >
-            Remove current watermark
-          </button>
+        {settings?.currentWatermark && (
+          <div className="admin-settings-actions">
+            <button
+              className="admin-secondary-button"
+              type="button"
+              onClick={remove}
+              disabled={busy}
+            >
+              Remove current watermark
+            </button>
+          </div>
         )}
         {error && <p role="alert">{error}</p>}
+        </div>
       </section>
     </>
   );

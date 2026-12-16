@@ -60,7 +60,7 @@ export default async function GalleriesPage() {
       <section className="admin-card gallery-create-card">
         <div>
           <h2>Create a gallery</h2>
-          <p>Start a new private gallery for your clients.</p>
+          <p>Start a new private gallery for your clients. Face-search-only is the default access mode.</p>
         </div>
 
         <form action={createGallery} className="gallery-create-form">

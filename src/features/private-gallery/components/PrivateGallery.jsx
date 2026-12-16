@@ -2,7 +2,7 @@ import { FindMyPhotos } from "./FindMyPhotos";
 import styles from "./PrivateGallery.module.css";
 import { ProtectedMediaImage } from "./ProtectedMediaImage";
 
-export function PrivateGallery({ gallery, token }) {
+export function PrivateGallery({ gallery, token, faceSearchConsented }) {
   const faceOnly = ["FACE_SEARCH", "VIP_FACE_SEARCH"].includes(
     gallery.accessMode,
   );
@@ -16,7 +16,7 @@ export function PrivateGallery({ gallery, token }) {
         <p className={styles.privateNote}>Private access</p>
       </header>
 
-      <FindMyPhotos token={token} />
+      <FindMyPhotos token={token} faceSearchConsented={faceSearchConsented} />
 
       {!faceOnly && gallery.media.length ? (
         <section

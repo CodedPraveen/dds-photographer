@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 
+import GalleryBannerDropZone from "@/features/admin/components/GalleryBannerDropZone";
 import GalleryMediaManager from "@/features/admin/components/GalleryMediaManager";
 import GalleryQrCode from "@/features/admin/components/GalleryQrCode";
 import {
@@ -42,6 +43,10 @@ export default async function GalleryAdminPage({ params, searchParams }) {
           media: { where: { storageStatus: "READY", trash: null } },
           visitors: true,
         },
+      },
+      errorLogs: {
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 50,
       },
     },
   });
@@ -107,8 +112,44 @@ export default async function GalleryAdminPage({ params, searchParams }) {
       <section className="admin-card gallery-detail-card">
         <div className="admin-section-heading">
           <div>
+            <h2>Gallery errors</h2>
+            <p>Latest errors for this gallery. Older entries roll off after 50.</p>
+          </div>
+          <span className="admin-page-count">{gallery.errorLogs.length} / 50</span>
+        </div>
+        {gallery.errorLogs.length ? (
+          <div className="admin-table-wrap">
+            <table className="admin-data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Source</th>
+                  <th>Code</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gallery.errorLogs.map((entry) => (
+                  <tr key={entry.id}>
+                    <td>{entry.createdAt.toLocaleString("en-IN")}</td>
+                    <td>{entry.source}</td>
+                    <td>{entry.code}</td>
+                    <td>{entry.status || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="admin-help-text">No recorded errors for this gallery.</p>
+        )}
+      </section>
+
+      <section className="admin-card gallery-detail-card">
+        <div className="admin-section-heading">
+          <div>
             <h2>Gallery settings</h2>
-            <p>Update the title and access status.</p>
+            <p>Update the title, banner image, and access status.</p>
           </div>
         </div>
 
@@ -126,6 +167,18 @@ export default async function GalleryAdminPage({ params, searchParams }) {
               required
             />
           </label>
+
+          <fieldset className="gallery-field">
+            <legend>Gallery banner</legend>
+            <p className="admin-help-text">
+              Choose the image visitors see first on the shared gallery link and
+              QR poster.
+            </p>
+            <GalleryBannerDropZone
+              galleryId={id}
+              banner={gallery.media.find((item) => item.isCover) || null}
+            />
+          </fieldset>
 
           <label className="gallery-field">
             <span>Guest access mode</span>

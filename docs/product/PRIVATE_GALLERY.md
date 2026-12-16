@@ -30,7 +30,7 @@ The current implementation is a foundation, not a complete production gallery pl
 - Token validation checks signature, expiry, gallery availability, active state, and token version.
 - Token-version mismatch supports revocation of previously issued links.
 - A guest without a valid gallery-scoped visitor cookie sees the entry form.
-- Entry form collects name, mobile, email, and gallery-entry consent.
+- Entry form collects name, mobile, email, and one combined gallery/face-search consent.
 - Server validates input, normalizes email, upserts visitor by gallery/email, and grants access.
 - Visitor access cookie is signed, HTTP-only, SameSite=Lax, scoped to `/gallery`, Secure in production, and lasts 12 hours.
 - Non-cover media requires a valid gallery-scoped visitor grant.
@@ -97,9 +97,11 @@ Current required entry fields:
 
 Current validation limits are implemented in `src/features/private-gallery/validation.mjs`: name 80 characters, mobile 24 characters, email 254 characters, with server-side validation. The product spec does not add further mandatory personal-data fields.
 
-The current `GalleryVisitor.consent` and `consentedAt` fields are gallery-entry consent only. They must never authorize selfie collection, face crops, embeddings, matching, or face-search results.
-
-Face-search consent is a separate optional affirmative choice and must not be required for gallery access.
+The current `GalleryVisitor.consent` and `consentedAt` fields record the single
+terms-style consent covering gallery entry and optional face-search processing.
+The checkbox remains unchecked by default. Face search is only processed when a
+guest actively submits a selfie, and the guest can withdraw face-search consent
+later.
 
 ## 7. Access failure states
 
@@ -130,7 +132,7 @@ Extendable expiry is selected, but default duration, maximum lifetime, extension
 - Visitor grants must be gallery-scoped and time-limited.
 - PIN storage and verification method require a technical decision before implementation.
 - PIN attempts require abuse controls; never log the PIN or place it in URLs.
-- Face-search is optional and separate; declining it cannot block ordinary access.
+- Face-search is optional in use; the combined terms-style consent is required for gallery entry, but no selfie is processed unless the guest chooses to search.
 - Define deletion/retention for visitor records and media before production launch.
 - Do not use public object URLs for private photographs.
 

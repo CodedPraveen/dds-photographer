@@ -12,8 +12,8 @@
   gallery-scoped visitor grant.
 - Private gallery responses set no-store/no-index protections.
 - The current gallery-entry form records name, mobile, email, and
-  `GalleryVisitor.consent`. That consent means gallery entry only, not
-  face-search consent.
+  `GalleryVisitor.consent`. That field records the combined terms-style consent
+  for gallery entry and optional face-search processing.
 - The Phase 5 admin foundation includes database-backed authentication, Argon2id
   password verification, TOTP verification, hashed session tokens, protected
   dashboard routes, login rate limiting, origin checking on the current upload
@@ -122,17 +122,17 @@ quality-92 download JPEG. Originals and ZIP downloads are never available.
 Missing or incomplete derivatives produce no URL and no broken guest response.
 Private media responses must not be publicly cached.
 
-## 8. Guest registration and consent separation — APPROVED / PLANNED
+## 8. Guest registration and consent — APPROVED / PLANNED
 
-Registration includes selfie capture/upload, name, email, mobile, Terms and
-Conditions, and a separate optional affirmative consent for future face
-matching. No OTP is required. A same-gallery, same-email registration updates
-the existing record.
+Registration includes selfie capture/upload, name, email, mobile, and one
+unchecked-by-default Terms and Conditions consent covering gallery entry and
+optional face-search processing. No OTP is required. A same-gallery,
+same-email registration updates the existing record.
 
-Selfies are retained for one day and contact details for 90 days. Consent
-evidence is separate from `GalleryVisitor.consent`; the latter remains
-gallery-entry consent only. Face consent is unchecked by default, and declining
-it cannot block ordinary gallery access. Phase 6 performs no face detection,
+Selfies are retained for one day and contact details for 90 days. The combined
+consent is recorded in `GalleryVisitor.consent`; no selfie is processed unless
+the guest actively chooses to search, and face-search consent can be withdrawn
+later. Phase 6 performs no face detection,
 embedding, biometric processing, matching, or guest photo matching.
 
 ## 9. Retention and deletion security — APPROVED / PLANNED

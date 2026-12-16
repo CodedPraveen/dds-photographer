@@ -147,6 +147,7 @@ model Gallery {
   updatedAt    DateTime         @updatedAt
   media        GalleryMedia[]
   visitors     GalleryVisitor[]
+  errorLogs    GalleryErrorLog[]
   uploadSessions UploadSession[]
   watermarkAssetId String?
   watermarkAsset WatermarkAsset? @relation(fields: [watermarkAssetId], references: [id], onDelete: Restrict)
@@ -173,6 +174,8 @@ model WatermarkAsset {
   sha256 String
   width Int
   height Int
+  position String @default("top-right")
+  scale Int @default(24)
   createdAt DateTime @default(now())
   galleries Gallery[]
   currentFor StudioSettings[]
@@ -277,6 +280,19 @@ model GalleryVisitor {
 
   @@unique([galleryId, email])
   @@index([galleryId])
+}
+
+model GalleryErrorLog {
+  id        String   @id @default(cuid())
+  galleryId String
+  source    String
+  code      String
+  route     String?
+  status    Int?
+  createdAt DateTime @default(now())
+  gallery   Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+
+  @@index([galleryId, createdAt])
 }
 
 model GalleryFaceSearchConsent {

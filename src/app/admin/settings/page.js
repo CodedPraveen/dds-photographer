@@ -9,7 +9,7 @@ export default async function SettingsPage() {
   const settings = await prisma.studioSettings.findUnique({
     where: { id: 1 },
     select: {
-      currentWatermarkId: true,
+      currentWatermark: { select: { id: true, position: true, scale: true } },
       displayName: true,
       contactText: true,
       logoObjectKey: true,
@@ -24,14 +24,14 @@ export default async function SettingsPage() {
         </div>
       </header>
       <div className="admin-settings-grid">
-        <section className="admin-card">
+        <section className="admin-card admin-settings-card">
           <h2>Browser preference</h2>
           <p>
             Use the sun or moon button in the header to change this
             browser&apos;s theme. The choice is stored in this browser.
           </p>
         </section>
-        <section className="admin-card">
+        <section className="admin-card admin-settings-card">
           <h2>Account security</h2>
           <p>Password changes are saved through the protected Security page.</p>
           <Link href="/admin/security">Open Security</Link>

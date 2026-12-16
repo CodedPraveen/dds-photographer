@@ -341,23 +341,6 @@
   flex: none;
   accent-color: var(--dds-color-gold);
 }
-.filePicker {
-  display: grid;
-  min-width: 0;
-  justify-items: start;
-  gap: var(--dds-space-2);
-  font-size: var(--dds-font-size-small);
-  font-weight: var(--dds-font-weight-semibold);
-}
-.fileInput {
-  width: min(100%, 26rem);
-  min-width: 0;
-  color: var(--dds-color-foreground);
-  font-weight: var(--dds-font-weight-regular);
-}
-.nativeCameraInput {
-  display: none;
-}
 .previewCard {
   display: grid;
   justify-items: start;
@@ -366,8 +349,7 @@
 }
 .primaryAction,
 .secondaryAction,
-.withdrawAction,
-.fileInput::file-selector-button {
+.withdrawAction {
   min-height: 2.75rem;
   max-width: 100%;
   justify-self: start;
@@ -381,15 +363,10 @@
   background: var(--dds-color-gold);
   color: var(--dds-color-background);
 }
-.secondaryAction,
-.fileInput::file-selector-button {
+.secondaryAction {
   border-color: var(--dds-color-text-subtle);
   background: var(--dds-color-surface);
   color: var(--dds-color-foreground);
-}
-.fileInput::file-selector-button {
-  margin-inline-end: var(--dds-space-2);
-  cursor: pointer;
 }
 .withdrawAction {
   border-color: var(--dds-color-error);
@@ -400,8 +377,7 @@
   .primaryAction:hover:not(:disabled) {
     background: var(--dds-color-gold-hover);
   }
-  .secondaryAction:hover:not(:disabled),
-  .fileInput:not(:disabled)::file-selector-button:hover {
+  .secondaryAction:hover:not(:disabled) {
     background: var(--dds-color-surface-raised);
   }
   .withdrawAction:hover:not(:disabled) {
@@ -414,8 +390,7 @@
 }
 .primaryAction:disabled,
 .secondaryAction:disabled,
-.withdrawAction:disabled,
-.fileInput:disabled::file-selector-button {
+.withdrawAction:disabled {
   border-color: var(--dds-color-border);
   background: var(--dds-color-surface-raised);
   color: var(--dds-color-muted);
@@ -502,7 +477,8 @@
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--dds-color-background) 40%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--dds-color-background) 40%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--dds-color-background) 84%, transparent);
   color: var(--dds-color-foreground);
@@ -653,11 +629,6 @@
   gap: 12px;
 }
 
-.selfieActions .filePicker {
-  flex: 1;
-  min-width: 150px;
-  text-align: center;
-}
 .cameraPanel {
   margin-top: var(--dds-space-4);
   width: min(100%, 30rem);

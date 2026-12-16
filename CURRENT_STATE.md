@@ -47,6 +47,16 @@
 > Verified against the current workspace source tree on 2026-12-09.
 > Update this file whenever implementation status changes.
 
+## Gallery error logging — 2026-12-16
+
+- **Implemented in source:** Face-search server failures and client-observed
+  search failures are recorded per gallery in `GalleryErrorLog`.
+- **Implemented in source:** Each gallery retains at most 50 newest error rows;
+  older rows are deleted as new rows arrive. The admin gallery page displays the
+  latest rows without exposing raw exception details to guests.
+- **Migration required:** Apply
+  `20261216120000_gallery_error_logs` before deploying the error-log paths.
+
 ## Status definitions
 
 - **Implemented:** Present in source/schema/configuration and usable in the repository.
@@ -229,11 +239,12 @@ compatibility is unverified, and the separate worker is still pending.
 
 ## Important privacy distinction
 
-`GalleryVisitor.consent` and `consentedAt` are current gallery-entry consent fields.
-They are not reused as face-search consent. The development UI and route record
-a separate purpose-specific optional affirmative choice, notice/version
-evidence, timestamp, withdrawal, and gallery/visitor scope. Ordinary gallery
-access remains available to guests who decline or withdraw face search.
+`GalleryVisitor.consent` and `consentedAt` record the unchecked-by-default
+terms-style consent covering gallery entry and optional face-search processing.
+The development route records face-search notice/version evidence, timestamp,
+withdrawal, and gallery/visitor scope. No selfie is processed unless the guest
+actively chooses to search, and ordinary gallery entry does not itself trigger
+face processing.
 
 ## Known policy details still open
 
