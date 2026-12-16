@@ -91,7 +91,7 @@ export default function StudioSettingsForm({ settings }) {
 
   return (
     <>
-      <section className="admin-card admin-settings-card">
+      <section className="admin-card admin-settings-card admin-settings-card-wide">
         <h2>Studio branding</h2>
         <p>Used on gallery share posters.</p>
         <form onSubmit={saveBranding} className="admin-settings-form mt-4">
@@ -146,12 +146,13 @@ export default function StudioSettingsForm({ settings }) {
           </div>
         </form>
       </section>
-      <section className="admin-card admin-settings-card">
+      <section className="admin-card admin-settings-card admin-settings-card-wide">
         <h2>Photographer watermark</h2>
         <p>
           New galleries snapshot the current watermark. Existing galleries keep
           their assigned version.
         </p>
+        <div className="watermark-editor-layout">
         <div className="watermark-live-preview" aria-label="Watermark preview">
           <div className="watermark-preview-ratios" role="group" aria-label="Preview aspect ratio">
             {["16 / 9", "4 / 3", "1 / 1", "4 / 5", "3 / 4", "9 / 16"].map((ratio) => <button className={aspectRatio === ratio ? "admin-ratio-button active" : "admin-ratio-button"} type="button" key={ratio} onClick={() => setAspectRatio(ratio)}>{ratio.replace(" / ", ":")}</button>)}
@@ -208,6 +209,7 @@ export default function StudioSettingsForm({ settings }) {
           </div>
         )}
         {error && <p role="alert">{error}</p>}
+        </div>
       </section>
     </>
   );
