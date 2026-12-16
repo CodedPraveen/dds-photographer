@@ -25,22 +25,32 @@ export default async function MediaPage({ searchParams }) {
     take: PAGE_SIZE + 1,
   });
 
+  const groups = media.slice(0, PAGE_SIZE).reduce((result, item) => {
+    const group = result.get(item.galleryId) || { title: item.gallery.title, items: [] };
+    group.items.push(item);
+    result.set(item.galleryId, group);
+    return result;
+  }, new Map());
+
   return (
     <main className="admin-page">
-      <header className="admin-page-header"><div><h1>Photos &amp; Media</h1><p>Recorded photos across your galleries.</p></div></header>
+      <header className="admin-page-header"><div><h1>Photos &amp; Media</h1><p>Browse and manage photos, grouped by gallery.</p></div><Link className="admin-secondary-button" href="/admin/settings">Watermark settings</Link></header>
       <form className="gallery-list-toolbar" action="/admin/media">
         <input className="admin-input gallery-search" type="search" name="search" aria-label="Search gallery" placeholder="Search gallery" defaultValue={search} />
         <select className="admin-input gallery-filter" name="status" aria-label="Media status" defaultValue={status}><option value="">All statuses</option><option value="READY">Ready</option><option value="PENDING">Pending</option><option value="DELETING">Deleting</option></select>
         <button className="admin-secondary-button" type="submit">Filter</button>
       </form>
-      {media.length === 0 ? <div className="admin-card"><p>No media records match these filters.</p></div> : <div className="admin-media-grid">{media.slice(0, PAGE_SIZE).map((item) => (
-        <article className="admin-card" key={item.id}>
-          {item.storageStatus === "READY" && !item.trash ? <Image className="admin-media-preview" src={`/api/admin/galleries/${encodeURIComponent(item.galleryId)}/media/${encodeURIComponent(item.id)}`} alt={item.altText || "Gallery photo"} width={320} height={240} unoptimized /> : <div className="admin-media-preview admin-media-unavailable">Preview unavailable</div>}
-          <h2>{item.altText || "Untitled photo"}</h2><p><Link href={`/admin/galleries/${item.galleryId}`}>{item.gallery.title}</Link></p>
-          <p>{item.storageStatus} · {item.mimeType || "Type unknown"} · {item.sizeBytes == null ? "Size unknown" : `${(item.sizeBytes / 1024 / 1024).toFixed(2)} MB`}</p>
-          <p>{item.width && item.height ? `${item.width} × ${item.height} · ` : ""}Uploaded {item.createdAt.toLocaleDateString("en-IN")}</p>
-        </article>
-      ))}</div>}
+      {groups.size === 0 ? <div className="admin-card"><p>No media records match these filters.</p></div> : [...groups.entries()].map(([galleryId, group]) => (
+        <section className="admin-card" key={galleryId}>
+          <div className="admin-section-heading"><div><h2>{group.title}</h2><p>{group.items.length} photo{group.items.length === 1 ? "" : "s"}</p></div><Link href={`/admin/galleries/${galleryId}`}>Open gallery</Link></div>
+          <div className="admin-media-grid">{group.items.map((item) => (
+            <article className="admin-media-item" key={item.id}>
+              {item.storageStatus === "READY" && !item.trash ? <Image className="admin-media-preview" src={`/api/admin/galleries/${encodeURIComponent(item.galleryId)}/media/${encodeURIComponent(item.id)}`} alt={item.altText || "Gallery photo"} width={320} height={240} unoptimized /> : <div className="admin-media-preview admin-media-unavailable">Preview unavailable</div>}
+              <div className="admin-media-item-copy"><h3>{item.altText || "Untitled photo"}</h3><p>{item.storageStatus} · {item.mimeType || "Type unknown"}</p><p>{item.width && item.height ? `${item.width} × ${item.height} · ` : ""}{item.sizeBytes == null ? "Size unknown" : `${(item.sizeBytes / 1024 / 1024).toFixed(2)} MB`}</p></div>
+            </article>
+          ))}</div>
+        </section>
+      ))}
       <AdminPageNav page={page} hasNext={media.length > PAGE_SIZE} query={{ search, status }} />
     </main>
   );
