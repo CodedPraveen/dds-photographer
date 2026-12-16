@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { cookies } from "next/headers";
 
@@ -50,9 +51,25 @@ export async function createGalleryLinkToken(gallery) {
 }
 
 export async function getGalleryLinkToken(gallery) {
+  const signingSecret = await getGallerySigningSecret();
+  const secretVersion = createHash("sha256")
+    .update(signingSecret)
+    .digest("hex")
+    .slice(0, 16);
+
   return unstable_cache(
-    () => createGalleryLinkToken(gallery),
-    ["gallery-link-token", gallery.id, String(gallery.tokenVersion)],
+    () => createSignedToken(
+      {
+        type: "gallery-link",
+        galleryId: gallery.id,
+        tokenVersion: gallery.tokenVersion,
+        nonce: createNonce(),
+        issuedAt: Math.floor(Date.now() / 1000),
+        expiresAt: Math.floor(Date.now() / 1000) + LINK_DURATION_SECONDS,
+      },
+      signingSecret,
+    ),
+    ["gallery-link-token", gallery.id, String(gallery.tokenVersion), secretVersion],
     { revalidate: LINK_DURATION_SECONDS },
   )();
 }

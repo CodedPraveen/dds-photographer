@@ -14,7 +14,7 @@ services:
     environment:
       APP_ENV: development-face
       DDS_DEV_FACE_DATABASE_URL: postgresql://dds_face_development:dds_face_development_local_only@face-db:5432/dds_face_development
-      DEV_FACE_SERVICE_SECRET: local-development-secret
+      DEV_FACE_SERVICE_SECRET: ${DEV_FACE_SERVICE_SECRET:?Set DEV_FACE_SERVICE_SECRET before starting Compose}
       DEV_FACE_MODEL_MANIFEST: /evaluation/evaluation/models.json
       DEV_FACE_MODEL_DIR: /evaluation/evaluation/models
       PYTHONPATH: /workspace/ai-service
