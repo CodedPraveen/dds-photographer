@@ -99,7 +99,7 @@ async function inspectImage(bytes) {
   };
 }
 
-async function createBuffers(bytes, watermarkBytes = null) {
+async function createBuffers(bytes, watermarkBytes = null, watermarkOptions = {}) {
   const source = sharp(bytes, { failOn: "error" }).rotate();
   const results = {};
 
@@ -116,7 +116,7 @@ async function createBuffers(bytes, watermarkBytes = null) {
       .toBuffer({ resolveWithObject: true });
 
     const body = watermarkBytes
-      ? await applyWatermark(result.data, watermarkBytes)
+      ? await applyWatermark(result.data, watermarkBytes, watermarkOptions)
       : result.data;
     results[variant] = {
       body,
@@ -354,7 +354,7 @@ export async function ensureMediaDerivatives({
   ];
 
   try {
-    const buffers = await createBuffers(bytes, watermarkBytes);
+    const buffers = await createBuffers(bytes, watermarkBytes, watermark || {});
     for (const [variant, generated] of Object.entries(buffers)) {
       const config = VARIANTS[variant];
       const row = rowByType.get(config.derivativeType);

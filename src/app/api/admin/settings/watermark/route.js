@@ -17,6 +17,9 @@ export async function POST(request) {
     return Response.json({ error: "Invalid request origin." }, { status: 403 });
   const form = await request.formData();
   const file = form.get("watermark");
+  const positions = ["top-left", "top-center", "top-right", "center-left", "center", "center-right", "bottom-left", "bottom-center", "bottom-right"];
+  const position = positions.includes(form.get("position")) ? form.get("position") : "top-right";
+  const scale = Math.min(60, Math.max(8, Number.parseInt(form.get("scale"), 10) || 24));
   if (!(file instanceof File) || file.size < 1 || file.size > 2 * 1024 * 1024)
     return Response.json(
       { error: "Choose a PNG or WebP image up to 2 MB." },
@@ -75,6 +78,8 @@ export async function POST(request) {
           sha256: createHash("sha256").update(bytes).digest("hex"),
           width: metadata.width,
           height: metadata.height,
+          position,
+          scale,
         },
       });
       await tx.studioSettings.upsert({

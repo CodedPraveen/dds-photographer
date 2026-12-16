@@ -1,0 +1,2 @@
+ALTER TABLE "WatermarkAsset" ADD COLUMN "position" TEXT NOT NULL DEFAULT 'top-right';
+ALTER TABLE "WatermarkAsset" ADD COLUMN "scale" INTEGER NOT NULL DEFAULT 24;

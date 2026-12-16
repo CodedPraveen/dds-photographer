@@ -128,7 +128,7 @@ export default function StudioSettingsForm({ settings }) {
           New galleries snapshot the current watermark. Existing galleries keep
           their assigned version.
         </p>
-        {settings?.currentWatermarkId && (
+        {settings?.currentWatermark && (
           <div className="admin-settings-preview mt-4">
             <span>Current watermark</span>
             <Image
@@ -153,6 +153,16 @@ export default function StudioSettingsForm({ settings }) {
               disabled={busy}
             />
           </label>
+          <label className="admin-settings-field">
+            Position
+            <select className="admin-input" name="position" defaultValue={settings?.currentWatermark?.position || "top-right"}>
+              {["top-left", "top-center", "top-right", "center-left", "center", "center-right", "bottom-left", "bottom-center", "bottom-right"].map((value) => <option key={value} value={value}>{value.replace("-", " ")}</option>)}
+            </select>
+          </label>
+          <label className="admin-settings-field">
+            Size <span>{settings?.currentWatermark?.scale || 24}% of photo width</span>
+            <input className="admin-range" type="range" name="scale" min="8" max="60" defaultValue={settings?.currentWatermark?.scale || 24} />
+          </label>
           <div className="admin-settings-actions">
             <button
               className="admin-primary-button"
@@ -163,7 +173,7 @@ export default function StudioSettingsForm({ settings }) {
             </button>
           </div>
         </form>
-        {settings?.currentWatermarkId && (
+        {settings?.currentWatermark && (
           <div className="admin-settings-actions">
             <button
               className="admin-secondary-button"

@@ -9,7 +9,7 @@ export default async function SettingsPage() {
   const settings = await prisma.studioSettings.findUnique({
     where: { id: 1 },
     select: {
-      currentWatermarkId: true,
+      currentWatermark: { select: { id: true, position: true, scale: true } },
       displayName: true,
       contactText: true,
       logoObjectKey: true,

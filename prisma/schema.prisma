@@ -174,6 +174,8 @@ model WatermarkAsset {
   sha256 String
   width Int
   height Int
+  position String @default("top-right")
+  scale Int @default(24)
   createdAt DateTime @default(now())
   galleries Gallery[]
   currentFor StudioSettings[]
