@@ -2,12 +2,30 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-export default function StudioSettingsForm({ settings }) {
+function positionStyle(position) {
+  const [vertical, horizontal] = position.split("-");
+  return {
+    [vertical === "top" ? "top" : vertical === "bottom" ? "bottom" : "top"]: vertical === "center" ? "50%" : "12px",
+    [horizontal === "left" ? "left" : horizontal === "right" ? "right" : "left"]: horizontal === "center" ? "50%" : "12px",
+    ...(vertical === "center" || horizontal === "center" ? { transform: `translate(${horizontal === "center" ? "-50%" : "0"}, ${vertical === "center" ? "-50%" : "0"})` } : {}),
+  };
+}
+
+export default function StudioSettingsForm({ settings, previewPhoto }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [previewFile, setPreviewFile] = useState(null);
+  const [position, setPosition] = useState(settings?.currentWatermark?.position || "top-right");
+  const [scale, setScale] = useState(settings?.currentWatermark?.scale || 24);
+  const selectedWatermarkUrl = useMemo(() => {
+    if (previewFile) return URL.createObjectURL(previewFile);
+    return settings?.currentWatermark ? "/api/admin/settings/watermark/preview" : null;
+  }, [previewFile, settings?.currentWatermark]);
+
+  useEffect(() => () => { if (selectedWatermarkUrl?.startsWith("blob:")) URL.revokeObjectURL(selectedWatermarkUrl); }, [selectedWatermarkUrl]);
 
   async function submit(event) {
     event.preventDefault();
@@ -27,6 +45,11 @@ export default function StudioSettingsForm({ settings }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleWatermarkChange(event) {
+    const file = event.target.files?.[0] || null;
+    setPreviewFile(file);
   }
 
   async function remove() {
@@ -128,19 +151,13 @@ export default function StudioSettingsForm({ settings }) {
           New galleries snapshot the current watermark. Existing galleries keep
           their assigned version.
         </p>
-        {settings?.currentWatermark && (
-          <div className="admin-settings-preview mt-4">
-            <span>Current watermark</span>
-            <Image
-              src="/api/admin/settings/watermark/preview"
-              alt="Current photographer watermark"
-              width={260}
-              height={140}
-              unoptimized
-              style={{ objectFit: "contain", background: "#ddd" }}
-            />
+        <div className="watermark-live-preview" aria-label="Watermark preview">
+          <div className="watermark-preview-photo" style={{ position: "relative", minHeight: 260, overflow: "hidden", background: "linear-gradient(135deg, #687b86, #d9b58e)" }}>
+            {previewPhoto ? <Image src={`/api/admin/galleries/${previewPhoto.galleryId}/media/${previewPhoto.id}?variant=thumbnail`} alt="Gallery photo preview" fill unoptimized sizes="520px" /> : <div className="watermark-preview-placeholder">Gallery photo preview</div>}
+            {selectedWatermarkUrl && <img className="watermark-preview-overlay" src={selectedWatermarkUrl} alt="Watermark overlay preview" style={{ position: "absolute", zIndex: 2, maxWidth: `${scale}%`, height: "auto", ...positionStyle(position) }} />}
           </div>
-        )}
+          <p>Live preview on a gallery photo. Position and size update immediately.</p>
+        </div>
         <form onSubmit={submit} className="admin-settings-form mt-4">
           <label className="admin-settings-field">
             Upload or replace watermark{" "}
@@ -151,17 +168,18 @@ export default function StudioSettingsForm({ settings }) {
               accept="image/png,image/webp"
               required
               disabled={busy}
+              onChange={handleWatermarkChange}
             />
           </label>
           <label className="admin-settings-field">
             Position
-            <select className="admin-input" name="position" defaultValue={settings?.currentWatermark?.position || "top-right"}>
+            <select className="admin-input" name="position" value={position} onChange={(event) => setPosition(event.target.value)}>
               {["top-left", "top-center", "top-right", "center-left", "center", "center-right", "bottom-left", "bottom-center", "bottom-right"].map((value) => <option key={value} value={value}>{value.replace("-", " ")}</option>)}
             </select>
           </label>
           <label className="admin-settings-field">
             Size <span>{settings?.currentWatermark?.scale || 24}% of photo width</span>
-            <input className="admin-range" type="range" name="scale" min="8" max="60" defaultValue={settings?.currentWatermark?.scale || 24} />
+            <input className="admin-range" type="range" name="scale" min="8" max="60" value={scale} onChange={(event) => setScale(Number(event.target.value))} />
           </label>
           <div className="admin-settings-actions">
             <button
