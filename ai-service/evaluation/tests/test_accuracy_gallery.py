@@ -7,7 +7,7 @@ import pytest
 
 from evaluation import accuracy_annotations
 from evaluation.accuracy_annotations import AnnotationMismatch, FaceAnnotation, associate_faces, labelled_cases
-from evaluation.accuracy_gallery import apply_calibration, evaluate_split, retrieval, verification
+from evaluation.accuracy_gallery import apply_calibration, evaluate_split, quality_categories, retrieval, verification
 from evaluation.dataset import DatasetError
 from evaluation.engine import ProcessingCode, ScanResult, ScannedFace
 
@@ -48,6 +48,14 @@ def test_verification_known_overlap_ties_and_far_operating_points():
     assert result["operating_points"]["0"]["tar"] == .5
     assert result["operating_points"]["0.5"]["tar"] == 1
     assert verification([.9], [], [0])["auc"] is None
+
+
+def test_quality_categories_are_deterministic():
+    image = np.zeros((320, 480, 3), dtype=np.uint8)
+    assert quality_categories(image, [FaceAnnotation("a", (10, 10, 20, 20))]) == {
+        "resolution": "low", "brightness": "dark", "contrast": "low",
+        "blur": "low_texture", "face_size": "small",
+    }
 
 
 def test_retrieval_counts_misses_unenrolled_and_duplicates_in_denominator():
