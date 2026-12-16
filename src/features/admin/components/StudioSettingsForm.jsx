@@ -13,13 +13,14 @@ function positionStyle(position) {
   };
 }
 
-export default function StudioSettingsForm({ settings, previewPhoto }) {
+export default function StudioSettingsForm({ settings }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
   const [position, setPosition] = useState(settings?.currentWatermark?.position || "top-right");
   const [scale, setScale] = useState(settings?.currentWatermark?.scale || 24);
+  const [aspectRatio, setAspectRatio] = useState("16 / 9");
   const selectedWatermarkUrl = useMemo(() => {
     if (previewFile) return URL.createObjectURL(previewFile);
     return settings?.currentWatermark ? "/api/admin/settings/watermark/preview" : null;
@@ -152,11 +153,14 @@ export default function StudioSettingsForm({ settings, previewPhoto }) {
           their assigned version.
         </p>
         <div className="watermark-live-preview" aria-label="Watermark preview">
-          <div className="watermark-preview-photo" style={{ position: "relative", minHeight: 260, overflow: "hidden", background: "linear-gradient(135deg, #687b86, #d9b58e)" }}>
-            {previewPhoto ? <Image src={`/api/admin/galleries/${previewPhoto.galleryId}/media/${previewPhoto.id}?variant=thumbnail`} alt="Gallery photo preview" fill unoptimized sizes="520px" /> : <div className="watermark-preview-placeholder">Gallery photo preview</div>}
+          <div className="watermark-preview-ratios" role="group" aria-label="Preview aspect ratio">
+            {["16 / 9", "4 / 3", "1 / 1", "4 / 5", "3 / 4", "9 / 16"].map((ratio) => <button className={aspectRatio === ratio ? "admin-ratio-button active" : "admin-ratio-button"} type="button" key={ratio} onClick={() => setAspectRatio(ratio)}>{ratio.replace(" / ", ":")}</button>)}
+          </div>
+          <div className="watermark-preview-photo" style={{ position: "relative", width: "100%", maxWidth: 560, aspectRatio, overflow: "hidden", background: "linear-gradient(135deg, #687b86 0%, #d9b58e 48%, #38434b 100%)" }}>
+            <div className="watermark-preview-placeholder">Placeholder preview</div>
             {selectedWatermarkUrl && <img className="watermark-preview-overlay" src={selectedWatermarkUrl} alt="Watermark overlay preview" style={{ position: "absolute", zIndex: 2, maxWidth: `${scale}%`, height: "auto", ...positionStyle(position) }} />}
           </div>
-          <p>Live preview on a gallery photo. Position and size update immediately.</p>
+          <p>Placeholder preview only. Position and size update immediately without using a real gallery photo.</p>
         </div>
         <form onSubmit={submit} className="admin-settings-form mt-4">
           <label className="admin-settings-field">

@@ -15,11 +15,6 @@ export default async function SettingsPage() {
       logoObjectKey: true,
     },
   });
-  const previewPhoto = await prisma.galleryMedia.findFirst({
-    where: { storageStatus: "READY", trash: null },
-    select: { id: true, galleryId: true },
-    orderBy: { createdAt: "desc" },
-  });
   return (
     <main className="admin-page">
       <header className="admin-page-header">
@@ -41,7 +36,7 @@ export default async function SettingsPage() {
           <p>Password changes are saved through the protected Security page.</p>
           <Link href="/admin/security">Open Security</Link>
         </section>
-        <StudioSettingsForm settings={settings} previewPhoto={previewPhoto} />
+        <StudioSettingsForm settings={settings} />
       </div>
     </main>
   );
