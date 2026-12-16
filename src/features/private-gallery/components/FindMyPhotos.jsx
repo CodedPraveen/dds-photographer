@@ -27,6 +27,15 @@ function routeUrl(token, suffix = "") {
   return `/gallery/${encodeURIComponent(token)}/find-my-photos${suffix}`;
 }
 
+function reportClientError(token, code, status) {
+  fetch(`/gallery/${encodeURIComponent(token)}/errors`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, status }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
 function getCameraErrorMessage(error) {
   const name = error?.name;
   if (name === "NotAllowedError" || name === "PermissionDeniedError")
@@ -337,6 +346,7 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
           setConsentState("withdrawn");
           clearSelectedFile();
         }
+        reportClientError(token, body?.code || "face_search_failed", response.status);
         throw new Error(getFaceSearchUiError(response.status, body));
       }
       const safeMatches = Array.isArray(body.matches)

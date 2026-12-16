@@ -4,6 +4,7 @@ import { prisma } from "@/features/admin/server/prisma";
 import { isDevelopmentFaceSearchGallery } from "@/features/private-gallery/server/development-face-eligibility.mjs";
 import {
   normalizeDevelopmentImage,
+  recordDevelopmentFaceSearchConsent,
   searchDevelopmentGallery,
   SelfieDimensionsError,
 } from "@/features/private-gallery/server/face-search-client.mjs";
@@ -17,6 +18,7 @@ import {
   grantFaceSearchResults,
   resolveGalleryToken,
 } from "@/features/private-gallery/server/gallery-access";
+import { recordGalleryError } from "@/features/private-gallery/server/gallery-error-log.mjs";
 import { selectCurrentGalleryMatches } from "@/features/private-gallery/server/search-results.mjs";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +52,7 @@ export async function POST(request, { params }) {
       { error: baseAccessError.error },
       { status: baseAccessError.status },
     );
-  const consent =
+  let consent =
     gallery && visitor
       ? await prisma.galleryFaceSearchConsent.findFirst({
           where: {
@@ -61,6 +63,27 @@ export async function POST(request, { params }) {
           },
         })
       : null;
+  if (!consent && visitor?.consent) {
+    try {
+      await recordDevelopmentFaceSearchConsent({ gallery, visitor, prisma });
+      consent = await prisma.galleryFaceSearchConsent.findFirst({
+        where: {
+          galleryId: gallery.id,
+          visitorId: visitor.id,
+          active: true,
+          withdrawnAt: null,
+        },
+      });
+    } catch {
+      await recordGalleryError(prisma, {
+        galleryId: gallery.id,
+        source: "face-search",
+        code: "consent_sync_failed",
+        route: "/gallery/[token]/find-my-photos",
+        status: 503,
+      });
+    }
+  }
   const accessError = getFaceSearchAccessError({
     gallery,
     visitor,
@@ -69,11 +92,19 @@ export async function POST(request, { params }) {
     consent,
     requireConsent: true,
   });
-  if (accessError)
+  if (accessError) {
+    await recordGalleryError(prisma, {
+      galleryId: gallery.id,
+      source: "face-search",
+      code: "face_search_consent_required",
+      route: "/gallery/[token]/find-my-photos",
+      status: accessError.status,
+    });
     return searchErrorResponse(
       "face_search_consent_required",
       accessError.status,
     );
+  }
   const contentType = request.headers.get("content-type");
   if (
     contentType?.split(";", 1)[0].trim().toLowerCase() !== "multipart/form-data"
@@ -107,6 +138,13 @@ export async function POST(request, { params }) {
       bytes: selfie,
     });
     if (result.gallery_id !== gallery.id || !Array.isArray(result.matches)) {
+      await recordGalleryError(prisma, {
+        galleryId: gallery.id,
+        source: "face-search",
+        code: "invalid_service_response",
+        route: "/gallery/[token]/find-my-photos",
+        status: 503,
+      });
       return searchErrorResponse("face_search_unavailable", 503);
     }
     const mappings = await prisma.developmentMediaMapping.findMany({
@@ -157,6 +195,13 @@ export async function POST(request, { params }) {
       return searchErrorResponse(error.code, 503);
     if (error.code === "service_timeout")
       return searchErrorResponse("face_search_timeout", 503);
+    await recordGalleryError(prisma, {
+      galleryId: gallery.id,
+      source: "face-search",
+      code: "face_search_unavailable",
+      route: "/gallery/[token]/find-my-photos",
+      status: 503,
+    });
     return searchErrorResponse("face_search_unavailable", 503);
   }
 }

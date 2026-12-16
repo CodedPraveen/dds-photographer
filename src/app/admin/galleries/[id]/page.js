@@ -44,6 +44,10 @@ export default async function GalleryAdminPage({ params, searchParams }) {
           visitors: true,
         },
       },
+      errorLogs: {
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 50,
+      },
     },
   });
 
@@ -104,6 +108,42 @@ export default async function GalleryAdminPage({ params, searchParams }) {
           <strong>{gallery.tokenVersion}</strong>
         </div>
       </div>
+
+      <section className="admin-card gallery-detail-card">
+        <div className="admin-section-heading">
+          <div>
+            <h2>Gallery errors</h2>
+            <p>Latest errors for this gallery. Older entries roll off after 50.</p>
+          </div>
+          <span className="admin-page-count">{gallery.errorLogs.length} / 50</span>
+        </div>
+        {gallery.errorLogs.length ? (
+          <div className="admin-table-wrap">
+            <table className="admin-data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Source</th>
+                  <th>Code</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gallery.errorLogs.map((entry) => (
+                  <tr key={entry.id}>
+                    <td>{entry.createdAt.toLocaleString("en-IN")}</td>
+                    <td>{entry.source}</td>
+                    <td>{entry.code}</td>
+                    <td>{entry.status || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="admin-help-text">No recorded errors for this gallery.</p>
+        )}
+      </section>
 
       <section className="admin-card gallery-detail-card">
         <div className="admin-section-heading">
