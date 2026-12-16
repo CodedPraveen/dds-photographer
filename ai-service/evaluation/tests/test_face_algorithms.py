@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
 
-from evaluation.face_algorithms import cosine_similarity, decode_and_preprocess, generate_embedding
+from evaluation.face_algorithms import cosine_similarity, decode_and_preprocess, generate_embedding, validate_embedding
+from evaluation.sface import SFaceError
 from evaluation.yunet import DetectionConfig, YuNetAdapter
 
 
@@ -22,12 +23,28 @@ def test_cosine_similarity_rejects_invalid_vectors():
 def test_embedding_helper_preserves_recognizer_output_and_timing():
     class Recognizer:
         def extract_embedding(self, image, detection):
-            return np.array([1.0, 0.0, 0.0])
+            return np.r_[1.0, np.zeros(127)]
 
     embedding, elapsed = generate_embedding(Recognizer(), np.zeros((2, 2, 3), dtype=np.uint8), [1])
-    assert np.array_equal(embedding, np.array([1.0, 0.0, 0.0]))
+    assert embedding.shape == (128,)
+    assert embedding[0] == 1.0
     assert not embedding.flags.writeable
     assert elapsed >= 0
+
+
+@pytest.mark.parametrize("value", [np.zeros(127, dtype=np.float32), np.zeros(129, dtype=np.float32), np.full(128, np.nan), np.full(128, np.inf), np.zeros(128)])
+def test_validate_embedding_rejects_malformed_outputs(value):
+    with pytest.raises(SFaceError):
+        validate_embedding(value)
+
+
+def test_embedding_helper_rejects_malformed_recognizer_output():
+    class Recognizer:
+        def extract_embedding(self, image, detection):
+            return np.ones(127, dtype=np.float32)
+
+    embedding, _ = generate_embedding(Recognizer(), np.zeros((2, 2, 3), dtype=np.uint8), [1])
+    assert embedding is None
 
 
 def test_preprocess_helper_uses_existing_image_contract():

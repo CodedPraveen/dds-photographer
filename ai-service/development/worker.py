@@ -41,12 +41,18 @@ class DevelopmentFaceWorker:
                 rows, diagnostics = self.detector.detect_multi_scale(prepared, self.detection_config)
                 logger.info("development media detection diagnostics: %s", diagnostics)
                 faces = []
+                embedding_failures = []
                 for index, row in enumerate(rows if rows is not None else []):
                     embedding, _ = generate_embedding(self.recognizer, prepared, row)
                     if embedding is not None:
                         faces.append(type("DevelopmentFace", (), {"face_index": index, "detection": tuple(map(float, row)), "embedding": embedding})())
+                    else:
+                        embedding_failures.append({"face_index": index, "error_code": "invalid_or_failed_embedding"})
+                diagnostics["embedding_attempts"] = 0 if rows is None else len(rows)
+                diagnostics["embedding_successes"] = len(faces)
+                diagnostics["embedding_failures"] = embedding_failures
             self.store.store_faces(gallery_id, media_id, revision, faces, (self.model.id, self.model.version))
-            return {"gallery_id": gallery_id, "media_id": media_id, "revision": revision, "face_count": len(faces), "model_id": self.model.id, "model_version": self.model.version, "detection": diagnostics, "status": "succeeded" if faces else "partial"}
+            return {"gallery_id": gallery_id, "media_id": media_id, "revision": revision, "face_count": len(faces), "model_id": self.model.id, "model_version": self.model.version, "detection": diagnostics, "status": "succeeded" if faces and not embedding_failures else "partial"}
         except YuNetError as error:
             logger.warning(
                 "development media detector exception: image_width=%d image_height=%d error_type=%s",

@@ -56,11 +56,16 @@ def verification(genuine, impostor, far_targets):
 def retrieval(results, ks):
     enrolled = [(ranking, truth) for ranking, truth in results if truth]
     n = len(enrolled)
+    top_k = {
+        str(k): sum(bool(set(ranking[:k]) & truth) for ranking, truth in enrolled) / n if n else None
+        for k in ks
+    }
     return {
         "enrolled_queries": n,
         "unenrolled_queries": len(results) - n,
         "unenrolled_with_matches": sum(bool(ranking) for ranking, truth in results if not truth),
         "rank_1": sum(bool(ranking and ranking[0] in truth) for ranking, truth in enrolled) / n if n else None,
+        "top_k_identification_accuracy": top_k,
         "macro_recall_at_k": {
             str(k): sum(len(set(ranking[:k]) & truth) / len(truth) for ranking, truth in enrolled) / n
             if n else None for k in ks

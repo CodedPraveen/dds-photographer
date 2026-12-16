@@ -53,6 +53,7 @@ def test_verification_known_overlap_ties_and_far_operating_points():
 def test_retrieval_counts_misses_unenrolled_and_duplicates_in_denominator():
     result = retrieval([(["a", "c"], {"a", "b"}), ([], {"a"}), (["c"], set())], [1, 2])
     assert result["rank_1"] == .5
+    assert result["top_k_identification_accuracy"] == {"1": .5, "2": .5}
     assert result["macro_recall_at_k"] == {"1": .25, "2": .25}
     assert result["unenrolled_with_matches"] == 1
     assert retrieval([], [1])["rank_1"] is None

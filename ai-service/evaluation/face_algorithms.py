@@ -15,6 +15,8 @@ from .images import ImageError, preprocess_image
 from .sface import SFaceError
 from .yunet import YuNetError
 
+EMBEDDING_DIMENSION = 128
+
 
 def decode_and_preprocess(data):
     """Decode bounded image bytes into the validated BGR array used by YuNet."""
@@ -36,9 +38,31 @@ def generate_embedding(recognizer, image, detection):
         embedding = recognizer.extract_embedding(image, detection).copy()
     except SFaceError:
         return None, (time.perf_counter() - started) * 1000
+    try:
+        embedding = validate_embedding(embedding)
+    except SFaceError:
+        return None, (time.perf_counter() - started) * 1000
     elapsed_ms = (time.perf_counter() - started) * 1000
     embedding.setflags(write=False)
     return embedding, elapsed_ms
+
+
+def validate_embedding(value):
+    """Validate the immutable 128-D numeric embedding contract."""
+    try:
+        vector = np.asarray(value)
+        if vector.ndim == 2 and vector.shape[0] == 1:
+            vector = vector[0]
+        if vector.shape != (EMBEDDING_DIMENSION,) or vector.dtype.kind not in "fiu":
+            raise ValueError("embedding dimension or type mismatch")
+        vector = np.asarray(vector, dtype=np.float32)
+    except (TypeError, ValueError, OverflowError):
+        raise SFaceError("invalid embedding output") from None
+    if not np.isfinite(vector).all():
+        raise SFaceError("embedding output contains non-finite values")
+    if not np.linalg.norm(vector):
+        raise SFaceError("embedding output has zero norm")
+    return vector
 
 
 def cosine_similarity(left, right):
