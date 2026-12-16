@@ -140,6 +140,8 @@ model Gallery {
   title        String
   isActive     Boolean          @default(true)
   tokenVersion Int              @default(1)
+  pinHash      String?
+  pinUpdatedAt DateTime?
   opensAt      DateTime?
   closesAt     DateTime?
   accessMode   GalleryAccessMode @default(FULL_ACCESS)

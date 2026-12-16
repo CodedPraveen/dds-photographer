@@ -1,9 +1,11 @@
 "use server";
 
+import argon2 from "argon2";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createGalleryLinkToken } from "@/features/private-gallery/server/gallery-access";
+import { createGalleryPin } from "@/features/private-gallery/server/gallery-pin.mjs";
 import { deleteFile } from "@/lib/storage";
 
 import {
@@ -113,6 +115,7 @@ export async function createGallery(formData) {
 
   const title = String(formData.get("title") || "").trim();
   const accessMode = String(formData.get("accessMode") || "FACE_SEARCH");
+  const pin = String(formData.get("pin") || "").trim();
 
   if (!title || title.length > 160) {
     return { error: "Enter a gallery title up to 160 characters." };
@@ -121,14 +124,26 @@ export async function createGallery(formData) {
   if (!allowedModes.includes(accessMode)) {
     return { error: "Invalid gallery access mode." };
   }
+  if (!/^\d{6}$/.test(pin)) return { error: "Enter a six-digit gallery PIN." };
 
   const gallery = await prisma.$transaction(async (tx) => {
-    return createGalleryWithWatermarkSnapshot(tx, { title, accessMode });
+    return createGalleryWithWatermarkSnapshot(tx, { title, accessMode, pinHash: await argon2.hash(pin, { type: argon2.argon2id }), pinUpdatedAt: new Date() });
   });
 
   await audit(admin.id, "gallery.create", gallery.id, null);
+  await audit(admin.id, "gallery.pin.create", gallery.id, null);
 
   redirect(`/admin/galleries/${gallery.id}`);
+}
+
+export async function rotateGalleryPin(id, formData) {
+  const admin = await getCurrentAdmin();
+  if (!admin) return { error: "Unauthorized." };
+  const pin = String(formData.get("pin") || "").trim();
+  if (!/^\d{6}$/.test(pin)) return { error: "Enter a six-digit gallery PIN." };
+  await createGalleryPin({ galleryId: id, pin, adminId: admin.id, rotate: true });
+  revalidatePath(`/admin/galleries/${id}`);
+  return { success: "Gallery PIN rotated. Store the new PIN securely." };
 }
 
 export async function updateGallery(id, formData) {

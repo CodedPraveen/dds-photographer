@@ -71,6 +71,7 @@ export default async function GalleriesPage() {
             required
             maxLength={160}
           />
+          <input className="admin-input" name="pin" placeholder="Six-digit guest PIN" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required />
 
           <button className="admin-primary-button" type="submit">
             + Create gallery

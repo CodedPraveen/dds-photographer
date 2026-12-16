@@ -112,6 +112,11 @@ export async function findGalleryById(galleryId) {
   );
 }
 
+export async function findGalleryPin(galleryId) {
+  const gallery = await findGalleryById(galleryId);
+  return gallery ? { id: gallery.id, pinHash: gallery.pinHash ?? null } : null;
+}
+
 export async function findVisitorById(visitorId) {
   const database = await readDatabase();
   return clone(
