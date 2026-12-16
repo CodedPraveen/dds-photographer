@@ -112,7 +112,7 @@ export async function createGallery(formData) {
   if (!admin) return { error: "Unauthorized." };
 
   const title = String(formData.get("title") || "").trim();
-  const accessMode = String(formData.get("accessMode") || "FULL_ACCESS");
+  const accessMode = String(formData.get("accessMode") || "FACE_SEARCH");
 
   if (!title || title.length > 160) {
     return { error: "Enter a gallery title up to 160 characters." };
