@@ -176,6 +176,7 @@ model WatermarkAsset {
   height Int
   position String @default("top-right")
   scale Int @default(24)
+  presets Json?
   createdAt DateTime @default(now())
   galleries Gallery[]
   currentFor StudioSettings[]

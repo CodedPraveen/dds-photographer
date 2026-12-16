@@ -13,14 +13,27 @@ function positionStyle(position) {
   };
 }
 
+const ratioKey = (ratio) => ratio.replace(" / ", ":");
+const DEFAULT_PRESETS = {
+  "16:9": { position: "bottom-right", scale: 18 },
+  "4:3": { position: "bottom-right", scale: 20 },
+  "1:1": { position: "bottom-right", scale: 22 },
+  "4:5": { position: "bottom-center", scale: 18 },
+  "3:4": { position: "bottom-center", scale: 16 },
+  "9:16": { position: "bottom-center", scale: 12 },
+};
+
 export default function StudioSettingsForm({ settings }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
-  const [position, setPosition] = useState(settings?.currentWatermark?.position || "top-right");
-  const [scale, setScale] = useState(settings?.currentWatermark?.scale || 24);
+  const savedPresets = settings?.currentWatermark?.presets || {};
+  const initialPreset = { ...DEFAULT_PRESETS["16:9"], ...savedPresets["16:9"] };
+  const [position, setPosition] = useState(initialPreset.position || settings?.currentWatermark?.position || "top-right");
+  const [scale, setScale] = useState(initialPreset.scale || settings?.currentWatermark?.scale || 24);
   const [aspectRatio, setAspectRatio] = useState("16 / 9");
+  const [presets, setPresets] = useState(() => Object.fromEntries(Object.entries(DEFAULT_PRESETS).map(([key, value]) => [key, { ...value, ...(savedPresets[key] || {}) }])));
   const selectedWatermarkUrl = useMemo(() => {
     if (previewFile) return URL.createObjectURL(previewFile);
     return settings?.currentWatermark ? "/api/admin/settings/watermark/preview" : null;
@@ -37,7 +50,9 @@ export default function StudioSettingsForm({ settings }) {
         method: "POST",
         body: new FormData(event.currentTarget),
       });
-      const result = await response.json();
+      const responseText = await response.text();
+      let result = {};
+      try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = { error: "The server returned an invalid save response." }; }
       if (!response.ok)
         throw new Error(result.error || "Could not save watermark.");
       router.refresh();
@@ -51,6 +66,17 @@ export default function StudioSettingsForm({ settings }) {
   function handleWatermarkChange(event) {
     const file = event.target.files?.[0] || null;
     setPreviewFile(file);
+  }
+
+  function selectRatio(ratio) {
+    const preset = presets[ratioKey(ratio)] || DEFAULT_PRESETS[ratioKey(ratio)];
+    setAspectRatio(ratio);
+    setPosition(preset.position);
+    setScale(preset.scale);
+  }
+
+  function updatePreset(field, value) {
+    setPresets((current) => ({ ...current, [ratioKey(aspectRatio)]: { ...(current[ratioKey(aspectRatio)] || {}), position: field === "position" ? value : position, scale: field === "scale" ? value : scale } }));
   }
 
   async function remove() {
@@ -155,7 +181,7 @@ export default function StudioSettingsForm({ settings }) {
         <div className="watermark-editor-layout">
         <div className="watermark-live-preview" aria-label="Watermark preview">
           <div className="watermark-preview-ratios" role="group" aria-label="Preview aspect ratio">
-            {["16 / 9", "4 / 3", "1 / 1", "4 / 5", "3 / 4", "9 / 16"].map((ratio) => <button className={aspectRatio === ratio ? "admin-ratio-button active" : "admin-ratio-button"} type="button" key={ratio} onClick={() => setAspectRatio(ratio)}>{ratio.replace(" / ", ":")}</button>)}
+            {["16 / 9", "4 / 3", "1 / 1", "4 / 5", "3 / 4", "9 / 16"].map((ratio) => <button className={aspectRatio === ratio ? "admin-ratio-button active" : "admin-ratio-button"} type="button" key={ratio} onClick={() => selectRatio(ratio)}>{ratio.replace(" / ", ":")}</button>)}
           </div>
           <div className={`watermark-preview-photo ${aspectRatio === "9 / 16" ? "watermark-preview-portrait" : ""}`} style={{ position: "relative", aspectRatio, overflow: "hidden", background: "linear-gradient(135deg, #687b86 0%, #d9b58e 48%, #38434b 100%)" }}>
             <div className="watermark-preview-placeholder">Placeholder preview</div>
@@ -171,21 +197,21 @@ export default function StudioSettingsForm({ settings }) {
               name="watermark"
               type="file"
               accept="image/png,image/webp"
-              required
               disabled={busy}
               onChange={handleWatermarkChange}
             />
           </label>
           <label className="admin-settings-field">
             Position
-            <select className="admin-input" name="position" value={position} onChange={(event) => setPosition(event.target.value)}>
+            <select className="admin-input" name="position" value={position} onChange={(event) => { setPosition(event.target.value); updatePreset("position", event.target.value); }}>
               {["top-left", "top-center", "top-right", "center-left", "center", "center-right", "bottom-left", "bottom-center", "bottom-right"].map((value) => <option key={value} value={value}>{value.replace("-", " ")}</option>)}
             </select>
           </label>
           <label className="admin-settings-field">
-            Size <span>{settings?.currentWatermark?.scale || 24}% of photo width</span>
-            <input className="admin-range" type="range" name="scale" min="8" max="60" value={scale} onChange={(event) => setScale(Number(event.target.value))} />
+            Size <span>{scale}% of photo width</span>
+            <input className="admin-range" type="range" name="scale" min="8" max="60" value={scale} onChange={(event) => { const value = Number(event.target.value); setScale(value); updatePreset("scale", value); }} />
           </label>
+          <input type="hidden" name="presets" value={JSON.stringify(presets)} />
           <div className="admin-settings-actions">
             <button
               className="admin-primary-button"
