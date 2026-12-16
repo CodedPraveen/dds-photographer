@@ -8,6 +8,7 @@ import cv2
 from evaluation.face_algorithms import decode_and_preprocess, detect_faces, generate_embedding
 from evaluation.images import ImageError, validate_bgr
 from evaluation.yunet import YuNetError
+from evaluation.yunet import DetectionConfig
 
 from .postgres import transaction
 
@@ -63,7 +64,10 @@ class DevelopmentSearch:
         with self.worker.inference_lock:
             try:
                 detector = self.worker.detector
-                rows, diagnostics = _detect_with_diagnostics(detector, prepared)
+                if hasattr(detector, "detect_multi_scale"):
+                    rows, diagnostics = detector.detect_multi_scale(prepared, getattr(self.worker, "detection_config", DetectionConfig()))
+                else:
+                    rows, diagnostics = _detect_with_diagnostics(detector, prepared)
                 logger.info("development selfie detection diagnostics: %s", diagnostics)
                 if rows is None or len(rows) == 0:
                     logger.warning("development selfie detection completed with zero detections")

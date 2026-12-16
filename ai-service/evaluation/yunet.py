@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import math
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import cv2
 
 from .artifacts import Artifact, verify_artifact
 from .images import ImageError, load_png, validate_bgr
@@ -12,6 +14,23 @@ from .images import ImageError, load_png, validate_bgr
 
 class YuNetError(RuntimeError):
     pass
+
+
+@dataclass(frozen=True)
+class DetectionConfig:
+    strategy: str = "original"
+    pyramid_scales: tuple[float, ...] = (1.0, 1.5, 2.0)
+    tile_size: int = 1280
+    tile_overlap: float = 0.2
+    nms_iou: float = 0.35
+
+    def __post_init__(self):
+        if self.strategy not in {"original", "pyramid", "tiled", "combined"}:
+            raise ValueError("unsupported detection strategy")
+        if not self.pyramid_scales or any(scale <= 0 for scale in self.pyramid_scales):
+            raise ValueError("pyramid scales must be positive")
+        if self.tile_size <= 0 or not 0 <= self.tile_overlap < 1 or not 0 < self.nms_iou <= 1:
+            raise ValueError("invalid detection configuration")
 
 
 def validate_face_rows(faces) -> np.ndarray | None:
@@ -111,4 +130,64 @@ class YuNetAdapter:
             "face_boxes": face_boxes,
         }
         return valid_faces, latency, diagnostics
+
+    @staticmethod
+    def _iou(left, right):
+        ax1, ay1, aw, ah = left[:4]
+        bx1, by1, bw, bh = right[:4]
+        ax2, ay2, bx2, by2 = ax1 + aw, ay1 + ah, bx1 + bw, by1 + bh
+        inter = max(0.0, min(ax2, bx2) - max(ax1, bx1)) * max(0.0, min(ay2, by2) - max(ay1, by1))
+        union = aw * ah + bw * bh - inter
+        return inter / union if union else 0.0
+
+    def detect_multi_scale(self, image: np.ndarray, config: DetectionConfig = DetectionConfig()):
+        """Detect faces across bounded scales/tiles and map rows to image coordinates."""
+        try:
+            image = validate_bgr(image)
+        except ImageError:
+            raise YuNetError("invalid image") from None
+        height, width = image.shape[:2]
+        started = time.perf_counter()
+        jobs = [(image, 1.0, 0, 0)]
+        if config.strategy in {"pyramid", "combined"}:
+            jobs = []
+            for scale in config.pyramid_scales:
+                bounded_scale = min(scale, (4_000_000 / (width * height)) ** 0.5, 4096 / max(width, height))
+                scaled = cv2.resize(image, (max(1, round(width * bounded_scale)), max(1, round(height * bounded_scale))), interpolation=cv2.INTER_LINEAR)
+                jobs.append((scaled, bounded_scale, 0, 0))
+        if config.strategy in {"tiled", "combined"}:
+            jobs = [] if config.strategy == "tiled" else jobs
+            step = max(1, round(config.tile_size * (1 - config.tile_overlap)))
+            for top in range(0, height, step):
+                for left in range(0, width, step):
+                    bottom, right = min(height, top + config.tile_size), min(width, left + config.tile_size)
+                    jobs.append((image[top:bottom, left:right], 1.0, left, top))
+                    if bottom == height: break
+                if bottom == height: break
+        raw = []
+        for sample, scale, offset_x, offset_y in jobs:
+            rows, _, _ = self.detect_faces_with_diagnostics(sample)
+            if rows is None: continue
+            mapped = rows.copy()
+            mapped[:, 0] = mapped[:, 0] / scale + offset_x
+            mapped[:, 1] = mapped[:, 1] / scale + offset_y
+            mapped[:, 2:4] = mapped[:, 2:4] / scale
+            mapped[:, 4:14:2] = mapped[:, 4:14:2] / scale + offset_x
+            mapped[:, 5:14:2] = mapped[:, 5:14:2] / scale + offset_y
+            raw.extend(mapped)
+        valid = validate_face_rows(np.asarray(raw, dtype=np.float32) if raw else None)
+        ordered = []
+        for row in sorted(valid if valid is not None else [], key=lambda item: (-float(item[14]), float(item[1]), float(item[0]))):
+            if not any(self._iou(row, kept) > config.nms_iou for kept in ordered): ordered.append(row)
+        final = np.asarray(ordered, dtype=np.float32) if ordered else None
+        diagnostics = {
+            "image_width": width, "image_height": height, "strategy": config.strategy,
+            "scales_processed": len(config.pyramid_scales) if config.strategy in {"pyramid", "combined"} else 1,
+            "tiles_processed": len(jobs) if config.strategy in {"tiled", "combined"} else 0,
+            "raw_detection_count": len(raw), "valid_detection_count": 0 if valid is None else len(valid),
+            "final_detection_count": 0 if final is None else len(final),
+            "duplicates_removed": len(raw) - (0 if final is None else len(final)),
+            "inference_ms": (time.perf_counter() - started) * 1000,
+        }
+        return final, diagnostics
 

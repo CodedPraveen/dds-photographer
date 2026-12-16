@@ -7,7 +7,7 @@ from threading import Lock
 
 from evaluation.artifacts import load_manifest
 from evaluation.sface import SFaceAdapter
-from evaluation.yunet import YuNetAdapter, YuNetError
+from evaluation.yunet import DetectionConfig, YuNetAdapter, YuNetError
 from evaluation.face_algorithms import decode_and_preprocess, generate_embedding
 from evaluation.images import ImageError
 
@@ -20,12 +20,13 @@ logger = logging.getLogger(__name__)
 class DevelopmentFaceWorker:
     """Development-only media worker; it has no evaluation database dependency."""
 
-    def __init__(self, manifest: Path, model_dir: Path, store=None):
+    def __init__(self, manifest: Path, model_dir: Path, store=None, detection_config=None):
         artifacts = load_manifest(manifest)
         self.detector = YuNetAdapter(artifacts["yunet"], model_dir)
         self.model = artifacts["sface"]
         self.recognizer = SFaceAdapter(self.model, model_dir)
         self.store = store or DevelopmentStore()
+        self.detection_config = detection_config or DetectionConfig()
         # YuNet changes its input size for each image. Search and indexing share the models.
         self.inference_lock = Lock()
 
@@ -37,7 +38,7 @@ class DevelopmentFaceWorker:
         try:
             prepared = decode_and_preprocess(image)
             with self.inference_lock:
-                rows, _, diagnostics = self.detector.detect_faces_with_diagnostics(prepared)
+                rows, diagnostics = self.detector.detect_multi_scale(prepared, self.detection_config)
                 logger.info("development media detection diagnostics: %s", diagnostics)
                 faces = []
                 for index, row in enumerate(rows if rows is not None else []):
@@ -45,7 +46,7 @@ class DevelopmentFaceWorker:
                     if embedding is not None:
                         faces.append(type("DevelopmentFace", (), {"face_index": index, "detection": tuple(map(float, row)), "embedding": embedding})())
             self.store.store_faces(gallery_id, media_id, revision, faces, (self.model.id, self.model.version))
-            return {"gallery_id": gallery_id, "media_id": media_id, "revision": revision, "face_count": len(faces), "model_id": self.model.id, "model_version": self.model.version, "status": "succeeded" if faces else "partial"}
+            return {"gallery_id": gallery_id, "media_id": media_id, "revision": revision, "face_count": len(faces), "model_id": self.model.id, "model_version": self.model.version, "detection": diagnostics, "status": "succeeded" if faces else "partial"}
         except YuNetError as error:
             logger.warning(
                 "development media detector exception: image_width=%d image_height=%d error_type=%s",

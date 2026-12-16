@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from evaluation.face_algorithms import cosine_similarity, decode_and_preprocess, generate_embedding
-from evaluation.yunet import YuNetAdapter
+from evaluation.yunet import DetectionConfig, YuNetAdapter
 
 
 def test_cosine_similarity_matches_reference_calculation():
@@ -64,3 +64,27 @@ def test_yunet_diagnostics_report_counts_confidence_and_relative_box_size():
         "area_fraction": pytest.approx(0.1),
         "confidence": pytest.approx(0.95),
     }]
+
+
+def test_multi_scale_detection_maps_coordinates_and_removes_overlaps():
+    class Detector:
+        def setInputSize(self, size):
+            pass
+
+        def detect(self, image):
+            height, width = image.shape[:2]
+            return None, np.array([[10, 10, width // 4, height // 4, 10, 10, 20, 10, 15, 20, 11, 25, 19, 25, 0.9]], dtype=np.float32)
+
+    adapter = object.__new__(YuNetAdapter)
+    adapter.detector = Detector()
+    image = np.zeros((100, 200, 3), dtype=np.uint8)
+    rows, diagnostics = adapter.detect_multi_scale(image, DetectionConfig(strategy="pyramid", pyramid_scales=(1.0, 2.0)))
+    assert rows.shape == (1, 15)
+    assert rows[0, 14] == pytest.approx(0.9)
+    assert diagnostics["scales_processed"] == 2
+    assert diagnostics["duplicates_removed"] == 1
+
+
+def test_detection_config_rejects_unbounded_tile_overlap():
+    with pytest.raises(ValueError):
+        DetectionConfig(strategy="tiled", tile_overlap=1)
