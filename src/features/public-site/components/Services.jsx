@@ -42,11 +42,11 @@ export function Services({ items }) {
         </div>
 
         <div className={styles.layout}>
-          <ol aria-label="Photography services" className={styles.list}>
+          <div aria-label="Photography services" className={styles.list}>
             {items.map((service, index) => {
               const isActive = index === activeIndex;
               return (
-                <li className={styles.item} key={service.title}>
+                <div className={styles.item} key={service.title}>
                   <button
                     aria-controls="active-service-visual"
                     aria-pressed={isActive}
@@ -59,9 +59,6 @@ export function Services({ items }) {
                     onPointerEnter={() => setActiveIndex(index)}
                     type="button"
                   >
-                    <span className={styles.number}>
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
                     <span className={styles.serviceCopy}>
                       <span className={styles.title}>{service.title}</span>
                       <span className={styles.description}>
@@ -85,10 +82,10 @@ export function Services({ items }) {
                       />
                     </div>
                   )}
-                </li>
+                </div>
               );
             })}
-          </ol>
+          </div>
 
           <button
             aria-label={`Show the next service. Current service: ${activeService.title}`}
