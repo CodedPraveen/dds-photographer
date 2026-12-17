@@ -8,6 +8,7 @@ import GalleryQrCode from "@/features/admin/components/GalleryQrCode";
 import {
   deleteGallery,
   revokeGallery,
+  rotateGalleryPin,
   updateGallery,
 } from "@/features/admin/server/actions";
 import { requireAdmin } from "@/features/admin/server/auth";
@@ -260,6 +261,14 @@ export default async function GalleryAdminPage({ params, searchParams }) {
       </section>
 
       <GalleryMediaManager galleryId={gallery.id} media={gallery.media} />
+
+      <section className="admin-card gallery-detail-card">
+        <div className="admin-section-heading"><div><h2>Gallery PIN</h2><p>The PIN is never displayed after saving. Rotate it to issue a new code.</p></div></div>
+        <form action={rotateGalleryPin.bind(null, id)} className="gallery-edit-form">
+          <label className="gallery-field"><span>New six-digit PIN</span><input className="admin-input" name="pin" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required /></label>
+          <button className="admin-secondary-button" type="submit">Rotate PIN</button>
+        </form>
+      </section>
 
       <section className="admin-card gallery-danger-card">
         <div>

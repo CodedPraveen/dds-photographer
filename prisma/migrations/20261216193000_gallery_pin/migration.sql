@@ -1,0 +1,2 @@
+ALTER TABLE "Gallery" ADD COLUMN "pinHash" TEXT;
+ALTER TABLE "Gallery" ADD COLUMN "pinUpdatedAt" TIMESTAMP(3);

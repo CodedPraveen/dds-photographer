@@ -20,7 +20,9 @@ Recognition Evaluation, Background Face Indexing, Gallery-wide Face Search,
 Visitor Selfie Search, and QR-code Delivery and Personalized Galleries.
 It distinguishes isolated evaluation evidence from production implementation.
 All five phases are intended product scope; production work requires separate
-approval and verification, with `FACE_SEARCH_ENABLED=false` preserved.
+approval and verification. The approved commercial target architecture is in
+[`production-face-search-architecture.md`](../architecture/production-face-search-architecture.md).
+Current runtime activation remains `FACE_SEARCH_ENABLED=false` until its gates pass.
 
 ## Project identity
 

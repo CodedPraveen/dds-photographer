@@ -20,7 +20,28 @@ export async function POST(request) {
   const positions = ["top-left", "top-center", "top-right", "center-left", "center", "center-right", "bottom-left", "bottom-center", "bottom-right"];
   const position = positions.includes(form.get("position")) ? form.get("position") : "top-right";
   const scale = Math.min(60, Math.max(8, Number.parseInt(form.get("scale"), 10) || 24));
-  if (!(file instanceof File) || file.size < 1 || file.size > 2 * 1024 * 1024)
+  const rawPresets = form.get("presets");
+  let presets = null;
+  if (typeof rawPresets === "string" && rawPresets.trim()) {
+    try { presets = JSON.parse(rawPresets); } catch { presets = null; }
+  }
+  const previous = await prisma.studioSettings.findUnique({ where: { id: 1 }, select: { currentWatermark: { select: { id: true, presets: true } } } });
+  const previousPresets = previous?.currentWatermark?.presets && typeof previous.currentWatermark.presets === "object" ? previous.currentWatermark.presets : {};
+  const mergedPresets = presets && typeof presets === "object" ? { ...previousPresets, ...presets } : previousPresets;
+  if (!(file instanceof File) || file.size === 0) {
+    if (!previous?.currentWatermark) return Response.json({ error: "Choose a PNG or WebP image up to 2 MB." }, { status: 400 });
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.watermarkAsset.update({ where: { id: previous.currentWatermark.id }, data: { position, scale, presets: mergedPresets } });
+        await tx.adminAuditEvent.create({ data: { adminId: admin.id, action: "studio.watermark.settings.update", targetId: previous.currentWatermark.id } });
+      });
+      return Response.json({ success: true });
+    } catch (error) {
+      console.error("Watermark settings update failed.", error?.code || error?.name || "unknown");
+      return Response.json({ error: "Watermark settings could not be saved." }, { status: 503 });
+    }
+  }
+  if (file.size > 2 * 1024 * 1024)
     return Response.json(
       { error: "Choose a PNG or WebP image up to 2 MB." },
       { status: 400 },
@@ -80,6 +101,7 @@ export async function POST(request) {
           height: metadata.height,
           position,
           scale,
+          presets: mergedPresets,
         },
       });
       await tx.studioSettings.upsert({

@@ -23,6 +23,13 @@ export async function findGalleryById(galleryId) {
   });
 }
 
+export async function findGalleryPin(galleryId) {
+  return prisma.gallery.findUnique({
+    where: { id: galleryId },
+    select: { id: true, pinHash: true },
+  });
+}
+
 export async function findVisitorById(visitorId) {
   return prisma.galleryVisitor.findUnique({
     where: { id: visitorId },

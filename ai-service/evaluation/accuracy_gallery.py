@@ -6,6 +6,9 @@ import math
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import cv2
+import numpy as np
+
 from .accuracy_annotations import (
     DEFAULT_MIN_IOU, AnnotationMismatch, associate_faces, labelled_cases, pair_coverage, validate_min_iou,
 )
@@ -18,6 +21,22 @@ from .isolation import check_environment
 from .sface import SFaceAdapter
 from .uncertainty import cluster_intervals
 from .reporting import classification, pair_accounting, reproducibility, retrieval_denominators
+
+
+def quality_categories(image, annotations):
+    """Return deterministic, metadata-only quality buckets for an evaluation image."""
+    pixels = np.asarray(image.data if hasattr(image, "data") else image)
+    height, width = pixels.shape[:2]
+    gray = pixels.mean(axis=2)
+    face_area = max((face.bbox[2] * face.bbox[3] for face in annotations), default=0)
+    image_area = max(1, width * height)
+    return {
+        "resolution": "low" if max(width, height) < 640 else "standard",
+        "brightness": "dark" if float(gray.mean()) < 64 else "bright" if float(gray.mean()) > 192 else "normal",
+        "contrast": "low" if float(gray.std()) < 24 else "normal",
+        "blur": "low_texture" if float(np.var(np.diff(gray, axis=0))) < 80 else "textured",
+        "face_size": "small" if face_area / image_area < 0.01 else "large",
+    }
 
 
 def threshold_point(genuine, impostor, threshold):
@@ -56,11 +75,16 @@ def verification(genuine, impostor, far_targets):
 def retrieval(results, ks):
     enrolled = [(ranking, truth) for ranking, truth in results if truth]
     n = len(enrolled)
+    top_k = {
+        str(k): sum(bool(set(ranking[:k]) & truth) for ranking, truth in enrolled) / n if n else None
+        for k in ks
+    }
     return {
         "enrolled_queries": n,
         "unenrolled_queries": len(results) - n,
         "unenrolled_with_matches": sum(bool(ranking) for ranking, truth in results if not truth),
         "rank_1": sum(bool(ranking and ranking[0] in truth) for ranking, truth in enrolled) / n if n else None,
+        "top_k_identification_accuracy": top_k,
         "macro_recall_at_k": {
             str(k): sum(len(set(ranking[:k]) & truth) / len(truth) for ranking, truth in enrolled) / n
             if n else None for k in ks
@@ -82,11 +106,16 @@ def evaluate_split(engine, cases, far_targets, ks, min_iou=DEFAULT_MIN_IOU, expe
     missing_conditions = Counter()
     media, probes, scans = [], [], Counter()
     condition_counts = {"probe": Counter(), "media": Counter()}
+    quality_outcomes = defaultdict(Counter)
     for case in cases:
         labels = case["labels"]
         role = labels["role"]
         annotations = case["_annotations"]
         image = EvaluationImage(case["_path"].read_bytes(), True)
+        prepared_for_quality = cv2.imdecode(np.frombuffer(image.data, dtype=np.uint8), cv2.IMREAD_COLOR)
+        if prepared_for_quality is not None:
+            for category, bucket in quality_categories(prepared_for_quality, annotations).items():
+                quality_outcomes[(category, bucket)]["images"] += 1
         scan = engine.scan(image)
         condition_counts[role].update(set(labels.get("conditions", [])))
         code = ProcessingCode.MULTIPLE_FACES if role == "probe" and (scan.face_count or 0) > 1 else scan.code
@@ -107,6 +136,9 @@ def evaluate_split(engine, cases, far_targets, ks, min_iou=DEFAULT_MIN_IOU, expe
             reason = "embedding_failed"
         if reason:
             failures[reason] += 1
+            if prepared_for_quality is not None:
+                for category, bucket in quality_categories(prepared_for_quality, annotations).items():
+                    quality_outcomes[(category, bucket)]["failed"] += 1
         tags = set(labels.get("conditions", []))
         if not tags:
             missing_conditions[role] += 1
@@ -186,6 +218,10 @@ def evaluate_split(engine, cases, far_targets, ks, min_iou=DEFAULT_MIN_IOU, expe
                     "successful": len(cases) - sum(failures.values()), "skipped": 0,
                     "failure_reasons": dict(failures), "skipped_reasons": {}},
         "conditions": conditions, "missing_condition_samples_by_role": dict(missing_conditions),
+        "quality_categories": {
+            category: {bucket: dict(values) for (name, bucket), values in quality_outcomes.items() if name == category}
+            for category in sorted({name for name, _ in quality_outcomes})
+        },
         "missing_expected_conditions": sorted(set(expected_conditions) - observed_conditions),
         "pair_accounting": pair_accounting(pair_coverage(cases), genuine, impostor),
         "reference_classification": classification(genuine, impostor, EVALUATION_REFERENCE_THRESHOLD),

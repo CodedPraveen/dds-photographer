@@ -36,3 +36,8 @@ export async function upsertGalleryVisitor(galleryId, visitorData) {
   const repository = await getRepository();
   return repository.upsertGalleryVisitor(galleryId, visitorData);
 }
+
+export async function findGalleryPin(galleryId) {
+  const repository = await getRepository();
+  return repository.findGalleryPin(galleryId);
+}

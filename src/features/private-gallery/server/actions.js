@@ -7,7 +7,17 @@ import { prisma } from "@/features/admin/server/prisma";
 import { validateGalleryEntry } from "../validation.mjs";
 import { recordDevelopmentFaceSearchConsent } from "./face-search-client.mjs";
 import { grantGalleryAccess, resolveGalleryToken } from "./gallery-access";
+import { verifyGalleryPin } from "./gallery-pin.mjs";
 import { upsertGalleryVisitor } from "./gallery-repository";
+
+export async function submitGalleryPin(token, _previousState, formData) {
+  const pin = String(formData.get("pin") || "").trim();
+  const gallery = await resolveGalleryToken(token);
+  if (!gallery) return { status: "error", formError: "This private gallery link is invalid or no longer available." };
+  const result = await verifyGalleryPin(gallery.id, pin);
+  if (!result.ok) return { status: "error", formError: result.code === "throttled" ? "Too many attempts. Please try again later." : "The PIN is incorrect. Please try again." };
+  return { status: "success" };
+}
 
 export async function submitGalleryEntry(token, _previousState, formData) {
   const validation = validateGalleryEntry(formData);
@@ -37,6 +47,11 @@ export async function submitGalleryEntry(token, _previousState, formData) {
         fieldErrors: {},
         values: validation.data,
       };
+    }
+
+    const { isGalleryPinVerified } = await import("./gallery-pin.mjs");
+    if (gallery.pinHash && !(await isGalleryPinVerified(gallery.id))) {
+      return { status: "pin-required", formError: "Enter the gallery PIN before continuing.", fieldErrors: {}, values: validation.data };
     }
 
     visitor = await upsertGalleryVisitor(gallery.id, validation.data);
