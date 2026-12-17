@@ -33,9 +33,6 @@ export function Services({ items }) {
     <Section className={styles.section} data-motion-services id="services">
       <Container className={styles.content}>
         <div className={styles.header} data-motion-reveal>
-          <Text as="p" className={styles.eyebrow} size="caption" tone="inverse">
-            Services · what I offer
-          </Text>
           <Heading as="h2" className={styles.heading}>
             Photography shaped around the story.
           </Heading>
@@ -46,7 +43,7 @@ export function Services({ items }) {
             {items.map((service, index) => {
               const isActive = index === activeIndex;
               return (
-                <li className={styles.item} key={service.title}>
+                <div className={styles.item} key={service.title}>
                   <button
                     aria-controls="active-service-visual"
                     aria-pressed={isActive}
@@ -82,7 +79,7 @@ export function Services({ items }) {
                       />
                     </div>
                   )}
-                </li>
+                </div>
               );
             })}
           </div>

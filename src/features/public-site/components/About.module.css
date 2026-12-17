@@ -1,5 +1,5 @@
-.section { padding: 80px 0; background: #111113; color: #f2f0ea; }
-.content { width: min(1152px, calc(100% - 48px)); margin: 0 auto; }
+.section { padding: 64px 0; background: #111113; color: #f2f0ea; }
+.content { width: 100%; }
 .layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 4rem; align-items: center; }
 .copy { order: 2; }
 .figure { order: 1; position: relative; aspect-ratio: 4 / 5; margin: 0; overflow: hidden; border-radius: 16px; background: #060607; }
@@ -9,4 +9,4 @@
 .body { display: grid; gap: 1rem; max-width: 34rem; margin-top: 1.5rem; color: #acaaa6; }
 .cta { display: inline-flex; min-height: 44px; align-items: center; gap: .75rem; margin-top: 1.5rem; color: #f2f0ea; font-weight: 600; text-decoration: none; }
 .cta:hover { color: #00d492; }
-@media (max-width: 48rem) { .section { padding: 56px 0; } .layout { grid-template-columns: 1fr; gap: 2rem; } .copy, .figure { order: initial; } }
+@media (max-width: 48rem) { .section { padding: 48px 0; } .layout { grid-template-columns: 1fr; gap: 2rem; } .copy, .figure { order: initial; } }

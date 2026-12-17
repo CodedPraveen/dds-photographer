@@ -53,9 +53,8 @@ export default async function Home() {
       <MotionExperience />
       <main id="main-content">
         <CardsHeroClient pictures={storefront.hero.map((item) => item.mediaUrl)} />
-        <section className={styles.heroCta} aria-label="Availability">
+        <section className={styles.heroStatement} aria-label="Photography statement">
           <p>Photography that keeps the story in focus.</p>
-          <a href="/contact">Check availability <span aria-hidden="true">↗</span></a>
         </section>
         <About content={storefront.about} />
         <Portfolio items={storefront.portfolio} />

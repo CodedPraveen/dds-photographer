@@ -14,7 +14,6 @@ export function About({ content }) {
       <Container className={styles.content}>
         <div className={styles.layout}>
           <div className={styles.copy} data-motion-reveal>
-            <Text as="p" className={styles.eyebrow} size="caption" tone="muted">{content.eyebrow}</Text>
             <Heading as="h2" className={styles.title}>
               {content.title}
             </Heading>

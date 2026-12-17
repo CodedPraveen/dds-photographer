@@ -1,6 +1,6 @@
 .container {
   width: 100%;
-  max-width: var(--dds-container-max);
+  max-width: 1440px;
   margin-inline: auto;
-  padding-inline: var(--dds-container-padding);
+  padding-inline: clamp(20px, 3vw, 48px);
 }
