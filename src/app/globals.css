@@ -10,6 +10,68 @@
   text-align: center;
   font-size: 0.875rem;
 }
+
+.error-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 2rem 1.25rem;
+  background: var(--dds-color-background);
+  color: var(--dds-color-foreground);
+}
+
+.error-card {
+  width: min(100%, 38rem);
+  padding: 2rem;
+  border: 1px solid rgb(255 255 255 / 16%);
+  background: rgb(255 255 255 / 6%);
+  text-align: center;
+}
+
+.error-eyebrow {
+  margin-bottom: 1rem;
+  color: var(--dds-color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.error-card p:not(.error-eyebrow) {
+  margin-top: 1rem;
+  color: rgb(255 255 255 / 72%);
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.error-button,
+.error-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid rgb(255 255 255 / 24%);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: none;
+}
+
+.error-button {
+  background: var(--dds-color-accent);
+  color: #111;
+}
+
+.error-link {
+  background: transparent;
+}
 @import "../styles/tokens.css";
 
 *,
