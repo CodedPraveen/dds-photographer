@@ -1,3 +1,4 @@
+import { siteConfig } from "@/config/site";
 import { prisma } from "@/features/admin/server/prisma";
 import { CardsHeroClient } from "@/features/motion/components/CardsHeroClient";
 import { MotionExperience } from "@/features/motion/components/MotionExperience";
@@ -11,6 +12,14 @@ import { publicSiteContent } from "@/features/public-site/content/site-content";
 import { resolveStorefrontContent } from "@/features/storefront/server/resolve-content.mjs";
 
 import styles from "./page.module.css";
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": `${siteConfig.url.origin}/#organization`,
+  name: siteConfig.name,
+  url: siteConfig.url.origin,
+};
 
 export const metadata = {
   title: "DDS Photographer",
@@ -30,6 +39,12 @@ export default async function Home() {
   const storefront = resolveStorefrontContent(publicSiteContent, images);
   return (
     <div className={styles.site}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <Navbar items={publicSiteContent.navigation} />
       <MotionExperience />
       <main id="main-content">
