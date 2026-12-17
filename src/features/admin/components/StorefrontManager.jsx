@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { getNetworkErrorMessage } from "@/lib/network-error";
+
 import styles from "./StorefrontManager.module.css";
 
 const groups = [
@@ -76,7 +78,7 @@ export function StorefrontManager({ initialImages, unavailable }) {
       if (!response.ok) throw new Error(data.error || "Changes could not be saved.");
       await refresh();
       setMessage("Saved");
-    } catch (cause) { setError(true); setMessage(cause.message); }
+    } catch (cause) { setError(true); setMessage(getNetworkErrorMessage(cause, "Changes could not be saved.")); }
     finally { setBusy(false); }
   }
 
@@ -94,10 +96,10 @@ export function StorefrontManager({ initialImages, unavailable }) {
         const data = JSON.parse(request.responseText);
         if (request.status < 200 || request.status >= 300) throw new Error(data.error || "Upload failed.");
         await refresh(); setMessage("Saved");
-      } catch (cause) { setError(true); setMessage(cause.message); }
+      } catch (cause) { setError(true); setMessage(getNetworkErrorMessage(cause, "Upload failed.")); }
       finally { setBusy(false); setProgress((current) => { const next = { ...current }; delete next[slot.key]; return next; }); }
     };
-    request.onerror = () => { setError(true); setMessage("Upload failed. Check your connection and try again."); setBusy(false); setProgress((current) => { const next = { ...current }; delete next[slot.key]; return next; }); };
+    request.onerror = () => { setError(true); setMessage(getNetworkErrorMessage(new TypeError("Network request failed"), "Upload failed.")); setBusy(false); setProgress((current) => { const next = { ...current }; delete next[slot.key]; return next; }); };
     request.send(form);
   }
 
@@ -114,7 +116,7 @@ export function StorefrontManager({ initialImages, unavailable }) {
         if (!response.ok) throw new Error(data.error || "Order could not be saved.");
       }
       await refresh(); setMessage("Saved");
-    } catch (cause) { setError(true); setMessage(cause.message); }
+    } catch (cause) { setError(true); setMessage(getNetworkErrorMessage(cause, "Order could not be saved.")); }
     finally { setBusy(false); }
   }
 

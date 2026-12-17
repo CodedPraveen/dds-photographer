@@ -62,7 +62,10 @@ export function Navbar({ items }) {
   const mobileIcons = { About: Info, Contact: Mail, Home, Portfolio: Images };
 
   return (
-    <header className={cn(styles.header, isScrolled && styles.scrolled)}>
+    <header
+      className={cn(styles.header, isScrolled && styles.scrolled)}
+      suppressHydrationWarning
+    >
       <Container className={styles.container}>
         <Link className={styles.brand} href="/#home" tone="inverse">
           DDS Photography
@@ -85,7 +88,11 @@ export function Navbar({ items }) {
 
       </Container>
 
-      <nav aria-label="Mobile bottom navigation" className={styles.bottomNav}>
+      <nav
+        aria-label="Mobile bottom navigation"
+        className={styles.bottomNav}
+        suppressHydrationWarning
+      >
         {items.map((item) => {
           const Icon = mobileIcons[item.label] || Info;
           return (

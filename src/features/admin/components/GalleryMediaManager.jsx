@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { getNetworkErrorMessage } from "@/lib/network-error";
+
 import { mergeGalleryMedia, upsertGalleryMediaItem } from "./media-state.mjs";
 
 export default function GalleryMediaManager({ galleryId, media }) {
@@ -87,7 +89,7 @@ export default function GalleryMediaManager({ galleryId, media }) {
       setMessage("Photo replaced. A new media revision is now active.");
       router.refresh();
     } catch (replacementError) {
-      setError(replacementError.message || "Photo replacement failed.");
+      setError(getNetworkErrorMessage(replacementError, "Photo replacement failed."));
     } finally {
       setIsUploading(false);
       setReplacingId(null);
@@ -122,7 +124,7 @@ export default function GalleryMediaManager({ galleryId, media }) {
       setMessage("Photo deleted from storage and gallery.");
       router.refresh();
     } catch (deleteError) {
-      setError(deleteError.message || "Photo deletion failed. Please retry.");
+      setError(getNetworkErrorMessage(deleteError, "Photo deletion failed. Please retry."));
     } finally {
       setDeletingId(null);
     }
@@ -156,7 +158,7 @@ export default function GalleryMediaManager({ galleryId, media }) {
           uploadedCount++;
         } catch (uploadError) {
           failedFiles.push(
-            `${files[i].name}: ${uploadError.message || "upload failed"}`,
+            `${files[i].name}: ${getNetworkErrorMessage(uploadError, "upload failed")}`,
           );
           if (uploadError.message?.includes("pending")) {
             failedRetries.push({ file: files[i], mediaId });
@@ -208,7 +210,7 @@ export default function GalleryMediaManager({ galleryId, media }) {
           completed++;
         } catch (uploadError) {
           failed.push(pending[index]);
-          setError(uploadError.message || "Upload remains pending.");
+          setError(getNetworkErrorMessage(uploadError, "Upload remains pending."));
         }
       }
       setRetryUploads(failed);
@@ -245,7 +247,7 @@ export default function GalleryMediaManager({ galleryId, media }) {
         setError(`${result.failures.length} photo(s) need another retry.`);
       router.refresh();
     } catch (failure) {
-      setError(failure.message || "Processing failed.");
+      setError(getNetworkErrorMessage(failure, "Processing failed."));
     } finally {
       setIsReprocessing(false);
     }

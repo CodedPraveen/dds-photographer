@@ -2,6 +2,7 @@ import "./globals.css";
 
 import localFont from "next/font/local";
 
+import NetworkStatus from "@/components/ui/network-status/NetworkStatus";
 import { siteConfig } from "@/config/site";
 
 const manrope = localFont({
@@ -56,7 +57,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={manrope.variable}>
-      <body>{children}</body>
+      <body>
+        <NetworkStatus />
+        {children}
+      </body>
     </html>
   );
 }
