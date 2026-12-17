@@ -33,6 +33,9 @@ export function Services({ items }) {
     <Section className={styles.section} data-motion-services id="services">
       <Container className={styles.content}>
         <div className={styles.header} data-motion-reveal>
+          <Text as="p" className={styles.eyebrow} size="caption" tone="inverse">
+            Services · what I offer
+          </Text>
           <Heading as="h2" className={styles.heading}>
             Photography shaped around the story.
           </Heading>
