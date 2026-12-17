@@ -156,19 +156,16 @@ export function Portfolio({ items }) {
   );
 
   return (
-    <Section className={styles.section} data-motion-portfolio id="portfolio">
+    <Section className={styles.section} data-motion-portfolio id="work">
       <Container className={styles.content}>
         <div className={styles.header} data-motion-reveal>
           <div>
-            <Text as="p" className={styles.eyebrow} size="caption" tone="muted">
-              The collection · selected frames
+              <Text as="p" className={styles.eyebrow} size="caption" tone="muted">
+              Selected work
             </Text>
             <Heading as="h2">Life, as it happened.</Heading>
           </div>
-          <Text as="p" className={styles.intro} tone="muted">
-            A few frames from the celebrations, people, and places that stay
-            with us.
-          </Text>
+          <Text as="p" className={styles.intro} tone="muted">A few frames from celebrations, people, and places that stay with us.</Text>
         </div>
         <div className={styles.desktopWall}>
           <div className={styles.wall}>

@@ -49,13 +49,13 @@ const portfolioSources = [
   },
 ];
 
-const portfolio = Array.from({ length: 20 }, (_, index) => {
+const portfolio = Array.from({ length: 8 }, (_, index) => {
   const source = portfolioSources[index % portfolioSources.length];
   return {
     ...source,
     id: `development-${String(index + 1).padStart(2, "0")}`,
-    title: `${source.title} ${String(index + 1).padStart(2, "0")}`,
-    altText: `${source.altText}, development frame ${index + 1}`,
+    title: source.title,
+    altText: source.altText,
     mediaType: "IMAGE",
     sortOrder: index + 1,
     isActive: true,
@@ -65,9 +65,9 @@ const portfolio = Array.from({ length: 20 }, (_, index) => {
 export const publicSiteContent = Object.freeze({
   isPlaceholder: true,
   navigation: [
-    { label: "Home", href: "/#home" },
-    { label: "Portfolio", href: "/#portfolio" },
+    { label: "Work", href: "/#work" },
     { label: "About", href: "/#about" },
+    { label: "Services", href: "/#services" },
     { label: "Contact", href: "/contact" },
   ],
   hero: {
@@ -76,45 +76,41 @@ export const publicSiteContent = Object.freeze({
   },
   about: {
     eyebrow: "About",
-    title: "Photography that keeps the story in focus.",
+    title: "Hi, I’m the photographer behind DDS.",
     body: [
-      "Temporary copy: a calm, considered photography experience for moments, people, and stories worth preserving.",
-      "Final biography, studio approach, and approved imagery will replace this preview content without changing the section layout.",
+      "I’m a photographer based in [CITY], and I’ve been photographing people for [NUMBER] years.",
+      "I like real moments more than stiff poses. Before we shoot, we talk about your day and what matters to you. While we shoot, I guide you gently and give you room to be yourself.",
     ],
     image:
       "https://images.unsplash.com/photo-1796399134737-26235675c6ac?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
-    imageCaption: "Profile image placeholder — replace with approved portrait",
+    imageAlt: "Portrait of the DDS photographer",
   },
   portfolio,
   services: [
     {
-      title: "Wedding Photography",
-      description:
-        "Temporary description for considered coverage of a wedding day and its defining moments.",
+      title: "Weddings",
+      description: "The whole day, from quiet preparations to the last dance.",
       mediaUrl:
         "https://images.unsplash.com/photo-1789758612557-f7e6cf29eb4d?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDE%3D",
       altText: "Warm abstract visual representing wedding photography",
     },
     {
-      title: "Portrait Photography",
-      description:
-        "Temporary description for individual, couple, family, and editorial portrait sessions.",
+      title: "Portraits",
+      description: "Relaxed sessions for you, your partner or your family.",
       mediaUrl:
         "https://images.unsplash.com/photo-1761555687854-1ae2de2109d2?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
       altText: "Warm abstract visual representing portrait photography",
     },
     {
-      title: "Event Photography",
-      description:
-        "Temporary description for calm, observant coverage of personal and professional gatherings.",
+      title: "Events",
+      description: "Celebrations and gatherings, photographed as they happen.",
       mediaUrl:
         "https://images.unsplash.com/photo-1793808038244-c6dced87871b?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
       altText: "Atmospheric abstract visual representing event photography",
     },
     {
-      title: "Commercial Photography",
-      description:
-        "Temporary description for visual work shaped around a brand, space, product, or campaign.",
+      title: "Commercial",
+      description: "Images for your brand, space or product.",
       mediaUrl:
         "https://images.unsplash.com/photo-1793808038244-c6dced87871b?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
       altText: "Cool abstract visual representing commercial photography",
@@ -122,12 +118,11 @@ export const publicSiteContent = Object.freeze({
   ],
   contact: {
     eyebrow: "Contact",
-    title: "Let's create something memorable.",
-    description:
-      "The contact details below are temporary and will be replaced with verified business information.",
+    title: "Tell me about your day.",
+    description: "Tell me what you’re planning, and I’ll get back to you soon.",
     email: { label: "hello@example.com", href: "mailto:hello@example.com" },
     phone: { label: "+91 00000 00000", href: "tel:+910000000000" },
-    location: "Temporary location",
+    location: "[CITY]",
   },
   socialLinks: [
     { label: "Instagram", href: "https://example.com" },

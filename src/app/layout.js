@@ -1,18 +1,23 @@
 import "./globals.css";
 
-import localFont from "next/font/local";
+import { Inter, Space_Grotesk } from "next/font/google";
 
 import NetworkStatus from "@/components/ui/network-status/NetworkStatus";
 import { siteConfig } from "@/config/site";
 
-const manrope = localFont({
-  src: "../assets/fonts/Manrope-Variable.ttf",
-  variable: "--font-manrope",
+const inter = Inter({
+  variable: "--font-inter",
   display: "swap",
   fallback: ["Arial", "Helvetica", "sans-serif"],
-  weight: "400 700",
+  subsets: ["latin"],
+  weight: ["400", "600"],
 });
-
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  display: "swap",
+  subsets: ["latin"],
+  weight: ["700"],
+});
 
 export const metadata = {
   metadataBase: siteConfig.url,
@@ -56,7 +61,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={manrope.variable}>
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <body>
         <NetworkStatus />
         {children}

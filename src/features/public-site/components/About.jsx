@@ -14,9 +14,7 @@ export function About({ content }) {
       <Container className={styles.content}>
         <div className={styles.layout}>
           <div className={styles.copy} data-motion-reveal>
-            <Text as="p" className={styles.eyebrow} size="caption" tone="muted">
-              {content.eyebrow} · photographer profile
-            </Text>
+            <Text as="p" className={styles.eyebrow} size="caption" tone="muted">{content.eyebrow}</Text>
             <Heading as="h2" className={styles.title}>
               {content.title}
             </Heading>
@@ -27,9 +25,7 @@ export function About({ content }) {
                 </Text>
               ))}
             </div>
-            <Link className={styles.cta} href="#portfolio">
-              View selected work <span aria-hidden="true">↗</span>
-            </Link>
+            <Link className={styles.cta} href="#work">View selected work <span aria-hidden="true">↗</span></Link>
           </div>
 
           <figure
@@ -38,15 +34,12 @@ export function About({ content }) {
             data-subtle-parallax
           >
             <Image
-              alt={content.imageAlt || "Photographer portrait placeholder"}
+              alt={content.imageAlt || "Portrait of the photographer"}
               className={styles.image}
               fill
               sizes="(max-width: 767px) 100vw, 46vw"
               src={content.image}
             />
-            <figcaption className={styles.caption}>
-              {content.imageCaption}
-            </figcaption>
           </figure>
         </div>
       </Container>

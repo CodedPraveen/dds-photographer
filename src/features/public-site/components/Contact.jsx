@@ -31,6 +31,13 @@ export function Contact({ content, headingLevel = "h1" }) {
             <Text as="p" className={styles.description} tone="inverse">
               {content.description}
             </Text>
+            <form className={styles.form} action={`mailto:${content.email.label}`} method="post" encType="text/plain">
+              <label>Name<input name="name" required /></label>
+              <label>Email<input name="email" type="email" required /></label>
+              <label>Event date<input name="eventDate" type="date" required /></label>
+              <label>Message<textarea name="message" rows="5" required /></label>
+              <button type="submit">Send enquiry <span aria-hidden="true">↗</span></button>
+            </form>
             <address className={styles.address}>
               <Link href={content.email.href} tone="inverse">
                 {content.email.label}

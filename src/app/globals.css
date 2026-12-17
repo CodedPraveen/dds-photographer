@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+@theme {
+  --color-page: #060607;
+  --color-surface: #111113;
+  --color-text: #f2f0ea;
+  --color-muted: #acaaa6;
+  --color-subtle: #8e8b84;
+  --color-accent: #00d492;
+  --color-on-accent: #000000;
+  --color-field: #77746e;
+  --radius-control: 12px;
+  --radius-card: 16px;
+}
+
 .network-status {
   position: fixed;
   inset: 0 0 auto;
@@ -94,9 +107,9 @@ body {
   min-height: 100vh;
   margin: 0;
   overflow-x: clip;
-  background: var(--dds-color-background);
-  color: var(--dds-color-foreground);
-  font-family: var(--font-manrope), Arial, Helvetica, sans-serif;
+  background: #060607;
+  color: #f2f0ea;
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
   font-size: var(--dds-font-size-body);
   font-weight: var(--dds-font-weight-regular);
   line-height: var(--dds-line-height-body);
@@ -119,7 +132,8 @@ dd {
 h1,
 h2,
 h3 {
-  font-weight: var(--dds-font-weight-semibold);
+  font-family: var(--font-space-grotesk), Arial, Helvetica, sans-serif;
+  font-weight: 700;
   letter-spacing: var(--dds-letter-spacing-heading);
   text-wrap: balance;
 }
@@ -188,7 +202,7 @@ video {
 }
 
 a:hover {
-  color: var(--dds-color-gold-hover);
+  color: #00d492;
 }
 
 @media (prefers-reduced-motion: reduce) {
