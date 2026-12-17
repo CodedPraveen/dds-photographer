@@ -45,6 +45,10 @@ export default async function Home() {
           __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c"),
         }}
       />
+      
+      <a className={styles.skipLink} href="#main-content">
+        Skip to main content
+      </a>
       <Navbar items={publicSiteContent.navigation} />
       <MotionExperience />
       <main id="main-content">
