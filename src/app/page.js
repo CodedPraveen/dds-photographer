@@ -30,9 +30,6 @@ export default async function Home() {
   const storefront = resolveStorefrontContent(publicSiteContent, images);
   return (
     <div className={styles.site}>
-      <a className={styles.skipLink} href="#main-content">
-        Skip to main content
-      </a>
       <Navbar items={publicSiteContent.navigation} />
       <MotionExperience />
       <main id="main-content">
