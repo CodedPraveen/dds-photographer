@@ -7,5 +7,3 @@
 .site { background: #060607; }
 .skipLink { position: absolute; left: 1rem; top: -4rem; z-index: 100; padding: .75rem 1rem; background: #00d492; color: #000; }
 .skipLink:focus { top: 1rem; }
-.heroStatement { width: 100%; max-width: 1440px; margin: 0 auto; padding: 40px clamp(20px, 3vw, 48px); }
-.heroStatement p { max-width: 25rem; font: 700 clamp(1.8rem, 4vw, 3.5rem)/1.02 var(--font-space-grotesk); }

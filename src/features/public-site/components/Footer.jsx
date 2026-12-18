@@ -1,6 +1,6 @@
 "use client";
 
-import { faBehance, faFacebookF, faInstagram, faPinterestP } from "@fortawesome/free-brands-svg-icons";
+import { faBehance, faFacebookF, faInstagram, faPinterestP, faYoutube } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import { Container } from "@/components/ui/container/Container";
@@ -30,4 +30,4 @@ export function Footer({ socialLinks }) {
   );
 }
 
-const socialIcons = { Behance: faBehance, Facebook: faFacebookF, Instagram: faInstagram, Pinterest: faPinterestP };
+const socialIcons = { Facebook: faFacebookF, Instagram: faInstagram,  YouTube: faYoutube };

@@ -127,7 +127,6 @@ export const publicSiteContent = Object.freeze({
   socialLinks: [
     { label: "Instagram", href: "https://example.com" },
     { label: "Facebook", href: "https://example.com" },
-    { label: "Behance", href: "https://example.com" },
-    { label: "Pinterest", href: "https://example.com" },
+    { label: "YouTube", href: "https://www.youtube.com/@PraveenKumar-h4t3t" },
   ],
 });
