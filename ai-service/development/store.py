@@ -98,7 +98,7 @@ class DevelopmentStore:
         with transaction() as db:
             db.execute("UPDATE dev_face.media SET processing_status='failed' WHERE gallery_id=%s AND media_id=%s AND media_revision=%s AND deleted_at IS NULL", (gallery_id, media_id, revision))
 
-    def store_faces(self, gallery_id, media_id, revision, faces, model):
+    def store_faces(self, gallery_id, media_id, revision, faces, model, *, status=None):
         with transaction() as db:
             current = db.execute("SELECT media_revision, deleted_at, authorized FROM dev_face.media WHERE gallery_id=%s AND media_id=%s FOR UPDATE", (gallery_id, media_id)).fetchone()
             if current != (revision, None, True):
@@ -108,7 +108,8 @@ class DevelopmentStore:
                     continue
                 vector = "[" + ",".join(str(float(value)) for value in face.embedding) + "]"
                 db.execute("INSERT INTO dev_face.faces (gallery_id,media_id,media_revision,face_index,face_id,bbox,embedding,model_id,model_version) VALUES (%s,%s,%s,%s,%s,%s,%s::vector,%s,%s)", (gallery_id, media_id, revision, face.face_index, uuid4(), json.dumps(list(face.detection)), vector, *model))
-            db.execute("UPDATE dev_face.media SET processing_status=%s,model_id=%s,model_version=%s WHERE gallery_id=%s AND media_id=%s AND media_revision=%s", ('succeeded' if faces else 'partial', *model, gallery_id, media_id, revision))
+            processing_status = status or ('succeeded' if faces else 'partial')
+            db.execute("UPDATE dev_face.media SET processing_status=%s,model_id=%s,model_version=%s WHERE gallery_id=%s AND media_id=%s AND media_revision=%s", (processing_status, *model, gallery_id, media_id, revision))
 
     def delete_media(self, gallery_id, media_id):
         with transaction() as db:
