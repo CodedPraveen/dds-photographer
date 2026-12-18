@@ -30,6 +30,7 @@ class ProcessingCode(StrEnum):
     MULTIPLE_FACES = "multiple_faces"
     DETECTION_FAILED = "detection_failed"
     EMBEDDING_FAILED = "embedding_failed"
+    PROCESSING_FAILED = "processing_failed"
 
 
 class EngineSetupError(RuntimeError):
@@ -94,7 +95,13 @@ class FaceProcessingEngine:
         return self._process(item)
 
     def process_batch(self, items: list[EvaluationImage] | tuple[EvaluationImage, ...]) -> tuple[ProcessingResult, ...]:
-        return tuple(self._process(item) for item in self._checked_batch(items))
+        results = []
+        for item in self._checked_batch(items):
+            try:
+                results.append(self._process(item))
+            except Exception:
+                results.append(ProcessingResult(ProcessingCode.PROCESSING_FAILED))
+        return tuple(results)
 
     @property
     def recognition_model(self) -> tuple[str, str]:
@@ -105,7 +112,13 @@ class FaceProcessingEngine:
         return self._scan(item)
 
     def scan_batch(self, items: list[EvaluationImage] | tuple[EvaluationImage, ...]) -> tuple[ScanResult, ...]:
-        return tuple(self._scan(item) for item in self._checked_batch(items))
+        results = []
+        for item in self._checked_batch(items):
+            try:
+                results.append(self._scan(item))
+            except Exception:
+                results.append(ScanResult(ProcessingCode.PROCESSING_FAILED))
+        return tuple(results)
 
     def _checked_batch(self, items) -> tuple[EvaluationImage, ...]:
         if type(items) not in (list, tuple) or not 1 <= len(items) <= MAX_BATCH_SIZE:
@@ -135,13 +148,16 @@ class FaceProcessingEngine:
         with self._lock:
             try:
                 rows, detection_ms = detect_faces(self._detector, image)
-            except YuNetError:
+            except Exception:
                 return ScanResult(ProcessingCode.DETECTION_FAILED)
             if rows is None or len(rows) == 0:
                 return ScanResult(ProcessingCode.NO_FACE, 0, detection_ms)
             faces = []
             for face_index, row in enumerate(rows):
-                embedding, elapsed_ms = self._embed(image, row)
+                try:
+                    embedding, elapsed_ms = self._embed(image, row)
+                except Exception:
+                    embedding, elapsed_ms = None, 0.0
                 code = ProcessingCode.OK if embedding is not None else ProcessingCode.EMBEDDING_FAILED
                 faces.append(ScannedFace(face_index, code, tuple(map(float, row)), elapsed_ms, embedding))
         code = ProcessingCode.OK if any(face.code == ProcessingCode.OK for face in faces) else ProcessingCode.EMBEDDING_FAILED
@@ -157,7 +173,7 @@ class FaceProcessingEngine:
         with self._lock:
             try:
                 faces, detection_ms = detect_faces(self._detector, image)
-            except YuNetError:
+            except Exception:
                 return ProcessingResult(ProcessingCode.DETECTION_FAILED)
             count = 0 if faces is None else len(faces)
             if count == 0:
@@ -165,6 +181,9 @@ class FaceProcessingEngine:
             if count > 1:
                 return ProcessingResult(ProcessingCode.MULTIPLE_FACES, count, detection_ms)
 
-            embedding, elapsed_ms = self._embed(image, faces[0])
+            try:
+                embedding, elapsed_ms = self._embed(image, faces[0])
+            except Exception:
+                embedding, elapsed_ms = None, 0.0
         code = ProcessingCode.OK if embedding is not None else ProcessingCode.EMBEDDING_FAILED
         return ProcessingResult(code, count, detection_ms, elapsed_ms, embedding)
