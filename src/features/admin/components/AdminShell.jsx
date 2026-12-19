@@ -72,7 +72,7 @@ const navigation = [
   },
 ];
 
-export function AdminShell({ children }) {
+export function AdminShell({ children, role }) {
   const theme = useSyncExternalStore(
     subscribeToTheme,
     getThemeSnapshot,
@@ -129,11 +129,11 @@ export function AdminShell({ children }) {
         </Link>
 
         <nav className="admin-navigation">
-          {navigation.map((group) => (
+          {navigation.filter((group) => role === "MASTER_ADMIN" || group.label === "WORKSPACE").map((group) => (
             <div className="admin-nav-group" key={group.label}>
               <p className="admin-nav-label">{group.label}</p>
 
-              {group.items.map((item) => {
+              {group.items.filter((item) => role === "MASTER_ADMIN" || ["/admin", "/admin/galleries", "/admin/media"].includes(item.href)).map((item) => {
                 const Icon = item.icon;
                 const active =
                   pathname === item.href ||
