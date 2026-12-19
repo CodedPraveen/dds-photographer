@@ -348,6 +348,7 @@ model AdminUser {
   invitationsSent AdminInvitation[] @relation("Inviter")
   acceptedInvitations AdminInvitation[] @relation("AcceptedAdmin")
   uploadSessions UploadSession[]
+  setupSession AdminSetupSession?
 }
 
 model AdminLoginRateLimit {
@@ -400,7 +401,33 @@ model AdminInvitation {
   updatedAt DateTime @updatedAt
   inviter AdminUser @relation("Inviter", fields: [inviterAdminId], references: [id], onDelete: Restrict)
   acceptedAdmin AdminUser? @relation("AcceptedAdmin", fields: [acceptedAdminId], references: [id], onDelete: SetNull)
+  setupSession AdminSetupSession?
   @@index([inviteeEmail, status])
+  @@index([expiresAt, status])
+}
+
+enum AdminSetupSessionStatus {
+  PASSWORD_PENDING
+  MFA_PENDING
+  COMPLETED
+  REVOKED
+  EXPIRED
+}
+
+model AdminSetupSession {
+  id            String                   @id @default(cuid())
+  invitationId  String                   @unique
+  adminId       String?                  @unique
+  tokenHash     String                   @unique
+  status        AdminSetupSessionStatus  @default(PASSWORD_PENDING)
+  passwordHash  String?
+  expiresAt     DateTime
+  completedAt   DateTime?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  invitation    AdminInvitation          @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  admin         AdminUser?               @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
   @@index([expiresAt, status])
 }
 
