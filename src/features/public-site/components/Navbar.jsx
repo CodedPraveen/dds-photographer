@@ -59,7 +59,12 @@ export function Navbar({ items }) {
     if (!footer) return undefined;
     const observer = new IntersectionObserver(
       ([entry]) => setIsFooterVisible(entry.isIntersecting),
-      { threshold: 0.05 },
+        {
+          threshold: 0,
+          // Trigger before the footer reaches the bottom navigation, so the
+          // two states do not rapidly alternate at the viewport edge.
+          rootMargin: "0px 0px -12% 0px",
+        },
     );
     observer.observe(footer);
     return () => observer.disconnect();
