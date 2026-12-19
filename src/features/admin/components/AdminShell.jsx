@@ -66,6 +66,7 @@ const navigation = [
       { name: "Storage", href: "/admin/storage", icon: HardDrive },
       { name: "Audit Logs", href: "/admin/audit", icon: ScrollText },
       { name: "Security", href: "/admin/security", icon: ShieldCheck },
+      { name: "Admin accounts", href: "/admin/accounts", icon: Users },
       { name: "Settings", href: "/admin/settings", icon: Settings },
     ],
   },
