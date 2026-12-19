@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import { Container } from "@/components/ui/container/Container";
 import { Section } from "@/components/ui/section/Section";
@@ -46,7 +46,8 @@ export function Services({ items }) {
             {items.map((service, index) => {
               const isActive = index === activeIndex;
               return (
-                <div className={styles.item} key={service.title}>
+                <Fragment key={service.title}>
+                  <div className={styles.item}>
                   <button
                     aria-controls="active-service-visual"
                     aria-pressed={isActive}
@@ -66,10 +67,13 @@ export function Services({ items }) {
                       </span>
                     </span>
                   </button>
+                  </div>
                   {isActive && (
-                    <div
-                      aria-label={`${service.title} image`}
+                    <button
+                      aria-label={`View ${service.title} image. Select next service`}
                       className={styles.mobileVisual}
+                      onClick={showNextService}
+                      type="button"
                     >
                       <Image
                         alt={service.altText}
@@ -80,9 +84,9 @@ export function Services({ items }) {
                         src={service.mediaUrl}
                         unoptimized={service.mediaUrl.endsWith(".svg")}
                       />
-                    </div>
+                    </button>
                   )}
-                </div>
+                </Fragment>
               );
             })}
           </div>
