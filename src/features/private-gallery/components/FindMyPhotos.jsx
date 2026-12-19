@@ -639,11 +639,7 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
                 </p>
               ) : (
                 <Image
-                  src={getGalleryMediaUrl(
-                    token,
-                    matches[lightboxIndex].id,
-                    "medium",
-                  )}
+                      src={getGalleryMediaUrl(token, matches[lightboxIndex].id, "medium")}
                   alt={
                     matches[lightboxIndex].altText ||
                     "Matched gallery photograph"
