@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import QRCode from "qrcode";
 
 import { getActiveAdminSetupSession } from "@/features/admin/server/admin-setup-sessions.mjs";
 import { audit } from "@/features/admin/server/auth";
@@ -23,7 +24,8 @@ export async function GET(request) {
     secret = createTotpSecret();
     await prisma.adminUser.update({ where: { id: admin.id }, data: { totpSecretEncrypted: encryptTotpSecret(secret), totpSecret: null } });
   }
-  return NextResponse.json({ email: admin.email, provisioningUri: buildTotpProvisioningUri({ secret, email: admin.email }) });
+  const provisioningUri = buildTotpProvisioningUri({ secret, email: admin.email });
+  return NextResponse.json({ email: admin.email, provisioningUri, qrDataUrl: await QRCode.toDataURL(provisioningUri, { margin: 2, width: 240 }) });
 }
 
 export async function POST(request) {
