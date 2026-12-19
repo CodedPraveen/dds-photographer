@@ -72,6 +72,9 @@ export function Navbar({ items }) {
     if (hash) setActiveSection(hash);
   };
   const mobileIcons = { About: Info, Contact: Mail, Work: Images, Services: Images };
+  const mobileItems = [...items].sort(
+    (a, b) => ["About", "Work", "Services", "Contact"].indexOf(a.label) - ["About", "Work", "Services", "Contact"].indexOf(b.label),
+  );
 
   return (
     <header
@@ -109,7 +112,7 @@ export function Navbar({ items }) {
         className={styles.bottomNav}
         suppressHydrationWarning
       >
-        {items.map((item) => {
+        {mobileItems.map((item) => {
           const Icon = mobileIcons[item.label] || Info;
           return (
             <Link
