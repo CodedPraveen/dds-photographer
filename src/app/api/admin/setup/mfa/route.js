@@ -3,8 +3,9 @@ import QRCode from "qrcode";
 
 import { getActiveAdminSetupSession } from "@/features/admin/server/admin-setup-sessions.mjs";
 import { audit } from "@/features/admin/server/auth";
+import { buildTotpProvisioningUri } from "@/features/admin/server/mfa-enrollment.mjs";
 import { prisma } from "@/features/admin/server/prisma";
-import { buildTotpProvisioningUri, createTotpSecret, verifyTotp } from "@/features/admin/server/totp.mjs";
+import { createTotpSecret, verifyTotp } from "@/features/admin/server/totp.mjs";
 import { decryptTotpSecret, encryptTotpSecret } from "@/features/admin/server/totp-secrets.mjs";
 
 async function resolveSession(setupToken) {
