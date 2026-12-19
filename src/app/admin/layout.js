@@ -1,6 +1,7 @@
 import "@/styles/admin.css";
 
 import { AdminShell } from "@/features/admin/components/AdminShell";
+import { getCurrentAdmin } from "@/features/admin/server/auth";
 
 export const metadata = {
   robots: {
@@ -11,6 +12,11 @@ export const metadata = {
 };
 
 export default function AdminLayout({ children }) {
-  return <AdminShell>{children}</AdminShell>;
+  return <AdminLayoutContent>{children}</AdminLayoutContent>;
+}
+
+async function AdminLayoutContent({ children }) {
+  const admin = await getCurrentAdmin();
+  return <AdminShell role={admin?.role || null}>{children}</AdminShell>;
 }
 

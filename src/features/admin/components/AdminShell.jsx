@@ -66,12 +66,13 @@ const navigation = [
       { name: "Storage", href: "/admin/storage", icon: HardDrive },
       { name: "Audit Logs", href: "/admin/audit", icon: ScrollText },
       { name: "Security", href: "/admin/security", icon: ShieldCheck },
+      { name: "Admin accounts", href: "/admin/accounts", icon: Users },
       { name: "Settings", href: "/admin/settings", icon: Settings },
     ],
   },
 ];
 
-export function AdminShell({ children }) {
+export function AdminShell({ children, role }) {
   const theme = useSyncExternalStore(
     subscribeToTheme,
     getThemeSnapshot,
@@ -92,7 +93,7 @@ export function AdminShell({ children }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  if (pathname === "/admin/login") return children;
+  if (pathname === "/admin/login" || pathname.startsWith("/admin/invitations/") || pathname.startsWith("/admin/setup/")) return children;
 
   const currentPage = navigation
     .flatMap((group) => group.items)
@@ -128,11 +129,11 @@ export function AdminShell({ children }) {
         </Link>
 
         <nav className="admin-navigation">
-          {navigation.map((group) => (
+          {navigation.filter((group) => role === "MASTER_ADMIN" || group.label === "WORKSPACE").map((group) => (
             <div className="admin-nav-group" key={group.label}>
               <p className="admin-nav-label">{group.label}</p>
 
-              {group.items.map((item) => {
+              {group.items.filter((item) => role === "MASTER_ADMIN" || ["/admin", "/admin/galleries", "/admin/media"].includes(item.href)).map((item) => {
                 const Icon = item.icon;
                 const active =
                   pathname === item.href ||
