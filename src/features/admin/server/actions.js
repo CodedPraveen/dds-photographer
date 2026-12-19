@@ -18,6 +18,7 @@ import {
   verifyPassword,
 } from "./auth";
 import { deleteGalleryMedia } from "./delete-gallery-media";
+import { assertCanManageGallery } from "./gallery-authorization.mjs";
 import { createGalleryWithWatermarkSnapshot } from "./gallery-watermark-snapshot.mjs";
 import {
   authenticateAdmin,
@@ -139,6 +140,9 @@ export async function createGallery(formData) {
 export async function rotateGalleryPin(id, formData) {
   const admin = await getCurrentAdmin();
   if (!admin) return { error: "Unauthorized." };
+  const ownedGallery = await prisma.gallery.findUnique({ where: { id }, select: { id: true, createdByAdminId: true } });
+  if (!ownedGallery) return { error: "Gallery not found." };
+  try { assertCanManageGallery(admin, ownedGallery); } catch (error) { return { error: error.message }; }
   const pin = String(formData.get("pin") || "").trim();
   if (!/^\d{6}$/.test(pin)) return { error: "Enter a six-digit gallery PIN." };
   await createGalleryPin({ galleryId: id, pin, adminId: admin.id, rotate: true });
@@ -149,6 +153,9 @@ export async function rotateGalleryPin(id, formData) {
 export async function updateGallery(id, formData) {
   const admin = await getCurrentAdmin();
   if (!admin) return { error: "Unauthorized." };
+  const ownedGallery = await prisma.gallery.findUnique({ where: { id }, select: { id: true, createdByAdminId: true } });
+  if (!ownedGallery) return { error: "Gallery not found." };
+  try { assertCanManageGallery(admin, ownedGallery); } catch (error) { return { error: error.message }; }
 
   const title = String(formData.get("title") || "").trim();
   const accessMode = String(formData.get("accessMode") || "");
@@ -202,6 +209,9 @@ export async function updateGallery(id, formData) {
 export async function revokeGallery(id) {
   const admin = await getCurrentAdmin();
   if (!admin) return { error: "Unauthorized." };
+  const ownedGallery = await prisma.gallery.findUnique({ where: { id }, select: { id: true, createdByAdminId: true } });
+  if (!ownedGallery) return { error: "Gallery not found." };
+  try { assertCanManageGallery(admin, ownedGallery); } catch (error) { return { error: error.message }; }
   const gallery = await prisma.gallery.update({
     where: { id },
     data: { isActive: false, tokenVersion: { increment: 1 } },
@@ -219,11 +229,13 @@ export async function deleteGallery(id) {
     where: { id },
     select: {
       id: true,
+      createdByAdminId: true,
       isActive: true,
       media: { select: { id: true } },
     },
   });
   if (!gallery) return { error: "Gallery not found." };
+  try { assertCanManageGallery(admin, gallery); } catch (error) { return { error: error.message }; }
 
   if (gallery.isActive) {
     await prisma.gallery.update({
