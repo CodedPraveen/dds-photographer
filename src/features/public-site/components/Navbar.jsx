@@ -59,7 +59,7 @@ export function Navbar({ items }) {
     const hash = item.href.split("#")[1];
     if (hash) setActiveSection(hash);
   };
-  const mobileIcons = { About: Info, Contact: Mail, Home, Portfolio: Images };
+  const mobileIcons = { About: Info, Contact: Mail, Work: Images, Services: Images };
 
   return (
     <header
