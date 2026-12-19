@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { getCurrentAdmin } from "@/features/admin/server/auth";
+import { requireGalleryManagement } from "@/features/admin/server/gallery-authorization.mjs";
 import { ensureMediaDerivatives } from "@/features/admin/server/media-derivatives.mjs";
 import {
   recordMediaCreated,
@@ -77,6 +78,8 @@ export async function POST(request, { params }) {
   }
 
   const { id: galleryId } = await params;
+  const access = await requireGalleryManagement(prisma, admin, galleryId);
+  if (access.error) return NextResponse.json({ error: access.error }, { status: access.status });
 
   const gallery = await prisma.gallery.findUnique({
     where: { id: galleryId },
