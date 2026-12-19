@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Images, Info, Mail } from "lucide-react";
+import { ArrowUp, Home, Images, Info, Mail } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -13,6 +13,7 @@ import styles from "./Navbar.module.css";
 export function Navbar({ items }) {
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isFooterVisible, setIsFooterVisible] = useState(false);
   const [activeSection, setActiveSection] = useState(
     pathname === "/contact" ? "contact" : "home",
   );
@@ -49,6 +50,17 @@ export function Navbar({ items }) {
     return () => observer.disconnect();
   }, [items]);
 
+  useEffect(() => {
+    const footer = document.querySelector("footer");
+    if (!footer) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsFooterVisible(entry.isIntersecting),
+      { threshold: 0.05 },
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+
   const isActive = (item) => {
     const hash = item.href.split("#")[1];
     return hash
@@ -63,7 +75,11 @@ export function Navbar({ items }) {
 
   return (
     <header
-      className={cn(styles.header, isScrolled && styles.scrolled)}
+      className={cn(
+        styles.header,
+        isScrolled && styles.scrolled,
+        isFooterVisible && styles.footerVisible,
+      )}
       suppressHydrationWarning
     >
       <Container className={styles.container}>
@@ -111,6 +127,15 @@ export function Navbar({ items }) {
             </Link>
           );
         })}
+        <button
+          aria-label="Back to top"
+          className={styles.bottomLink}
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          type="button"
+        >
+          <ArrowUp aria-hidden="true" size={26} strokeWidth={1.7} />
+          <span className={styles.bottomLabel}>Top</span>
+        </button>
       </nav>
     </header>
   );
