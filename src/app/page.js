@@ -1,7 +1,6 @@
-import Image from "next/image";
-
 import { siteConfig } from "@/config/site";
 import { prisma } from "@/features/admin/server/prisma";
+import { CardsHeroClient } from "@/features/motion/components/CardsHeroClient";
 import { About } from "@/features/public-site/components/About";
 import { Contact } from "@/features/public-site/components/Contact";
 import { Footer } from "@/features/public-site/components/Footer";
@@ -51,21 +50,7 @@ export default async function Home() {
       </a>
       <Navbar items={publicSiteContent.navigation} />
       <main id="main-content">
-        <section className={styles.hero} id="home">
-          <Image
-            alt={storefront.hero[0]?.altText || "Featured DDS Photography"}
-            className={styles.heroImage}
-            fill
-            priority
-            sizes="100vw"
-            src={storefront.hero[0]?.mediaUrl || publicSiteContent.hero.image}
-            unoptimized={String(storefront.hero[0]?.mediaUrl || publicSiteContent.hero.image).endsWith(".svg")}
-          />
-          <div className={styles.heroOverlay}>
-            <p className={styles.heroKicker}>DDS Photography</p>
-            <h1>Photography that keeps the story in focus.</h1>
-          </div>
-        </section>
+        <CardsHeroClient pictures={storefront.hero.map((item) => item.mediaUrl)} />
         <About content={storefront.about} />
         <Portfolio items={storefront.portfolio} />
         <Services items={storefront.services} />
