@@ -2,6 +2,7 @@
 .header.scrolled { background: #111113; box-shadow: none; }
 .container { display: flex; min-height: 72px; align-items: center; justify-content: space-between; gap: 1rem; pointer-events: auto; transition: opacity 220ms ease, transform 220ms ease; }
 .brand, .navLink { color: inherit; text-decoration: none; }
+.brand { font-family: var(--font-space-grotesk), Arial, Helvetica, sans-serif; }
 .brand { font-weight: 700; }
 .desktopNav { display: none; align-items: center; gap: 1.5rem; }
 .navLink { min-height: 44px; display: inline-flex; align-items: center; font-size: .95rem; }
