@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { ArrowDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { createStudio, defaultProject, loadMedia } from "@/lib/motion/studio";
+
+import styles from "./CardsMotion.module.css";
 
 const SETTINGS = { motion: "columns", ratio: "16:9", mode: "cards", duration: 10 };
 
@@ -20,8 +23,17 @@ export default function CardsMotion({ pictures }) {
   const ref = useRef(null);
   const studioRef = useRef(null);
   const frameRef = useRef(0);
+  const [showScrollPrompt, setShowScrollPrompt] = useState(true);
   const safePictures = pictures.filter(Boolean);
   const pictureKey = safePictures.join("|");
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY >= 40) setShowScrollPrompt(false);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -82,6 +94,13 @@ export default function CardsMotion({ pictures }) {
   return (
     <section aria-label="Featured photography" style={{ position: "relative", minHeight: "100svh", overflow: "hidden", background: "#161820" }}>
       <canvas ref={ref} style={{ display: "block", width: "100%", height: "100svh" }} />
+      <div
+        aria-hidden={!showScrollPrompt}
+        className={`${styles.scrollButton} ${!showScrollPrompt ? styles.scrollButtonHidden : ""}`}
+      >
+        <span>Scroll down</span>
+        <ArrowDown aria-hidden="true" size={20} strokeWidth={1.8} />
+      </div>
     </section>
   );
 }

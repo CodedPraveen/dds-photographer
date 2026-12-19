@@ -8,5 +8,9 @@
 .socialLink { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 1px solid #77746e; border-radius: 50%; color: #acaaa6; text-decoration: none; transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease; }
 .socialLink:hover, .socialLink:focus-visible { border-color: #00d492; background: rgb(0 212 148 / .1); color: #00d492; }
 .brand:focus-visible, .socialLink:focus-visible { outline: 2px solid #00d492; outline-offset: 3px; }
-.copyright { margin-top: 3rem; padding-top: 1rem; color: #8e8b84; font-size: .75rem; }
-@media (max-width: 48rem) { .footer { padding-top: 48px; padding-bottom: 8rem; } .row { align-items: start; flex-direction: column; gap: 1.5rem; } .social { margin-top: .25rem; } .copyright { margin-top: 2rem; } }
+.bottomRow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1rem; }
+.copyright { color: #8e8b84; font-size: .75rem; }
+.backToTop { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .65rem .85rem; border: 1px solid #77746e; border-radius: 12px; background: transparent; color: #f2f0ea; font-size: .8rem; cursor: pointer; transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease; }
+.backToTop:hover, .backToTop:focus-visible { border-color: #00d492; background: rgb(0 212 148 / .1); color: #00d492; }
+.backToTop:focus-visible { outline: 2px solid #00d492; outline-offset: 3px; }
+@media (max-width: 48rem) { .footer { padding-top: 48px; padding-bottom: 8rem; } .row { align-items: start; flex-direction: column; gap: 1.5rem; } .social { margin-top: .25rem; } .bottomRow { align-items: start; flex-direction: column; margin-top: 2rem; } }
