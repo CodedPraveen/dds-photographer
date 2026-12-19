@@ -63,6 +63,21 @@ def test_worker_checks_checksum_without_inference():
     assert not worker.run_once()
 
 
+def test_worker_isolates_unexpected_model_failure_to_one_media_job():
+    store = StubStore()
+    engine = StubEngine()
+
+    def broken_scan(_):
+        raise RuntimeError("private model failure")
+
+    engine.scan = broken_scan
+    worker = IndexingWorker(engine, store)
+
+    assert worker.run_once()
+    assert store.finished.code == ProcessingCode.PROCESSING_FAILED
+    assert worker.failure is None
+
+
 def test_worker_thread_renews_and_stops():
     store = StubStore()
     engine = StubEngine()
@@ -97,7 +112,7 @@ def test_transient_database_failure_is_retried_without_secret_messages():
     assert "private" not in str(worker.failure)
 
 
-def test_unsafe_worker_failure_stops_cleanly():
+def test_unexpected_model_failure_does_not_stop_worker():
     store = StubStore()
     engine = StubEngine()
     def failure(_):
@@ -105,7 +120,10 @@ def test_unsafe_worker_failure_stops_cleanly():
     engine.scan = failure
     worker = IndexingWorker(engine, store)
     worker.start()
-    assert worker.stop_event.wait(3)
+    for _ in range(30):
+        if store.finished is not None:
+            break
+        Event().wait(0.1)
     assert worker.stop()
-    assert worker.failure == "worker_stopped"
-    assert store.finished is None
+    assert worker.failure is None
+    assert store.finished.code == ProcessingCode.PROCESSING_FAILED

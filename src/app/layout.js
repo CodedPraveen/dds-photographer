@@ -37,12 +37,21 @@ export const metadata = {
     title: "DDS Photographer | Capturing Timeless Moments",
     description: siteConfig.description,
     url: "/",
+    images: [
+      {
+        url: "/opengraph.png",
+        width: 1200,
+        height: 630,
+        alt: "DDS Photographer",
+      },
+    ],
   },
 
   twitter: {
     card: "summary_large_image",
     title: "DDS Photographer | Capturing Timeless Moments",
     description: siteConfig.description,
+    images: ["/opengraph.png"],
   },
 
   robots: {

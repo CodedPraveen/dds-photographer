@@ -33,6 +33,7 @@ _RESULT_STATUS = {
     ProcessingCode.MULTIPLE_FACES: 422,
     ProcessingCode.DETECTION_FAILED: 500,
     ProcessingCode.EMBEDDING_FAILED: 500,
+    ProcessingCode.PROCESSING_FAILED: 503,
 }
 
 
