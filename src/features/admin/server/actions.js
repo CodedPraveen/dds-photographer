@@ -127,7 +127,7 @@ export async function createGallery(formData) {
   if (!/^\d{6}$/.test(pin)) return { error: "Enter a six-digit gallery PIN." };
 
   const gallery = await prisma.$transaction(async (tx) => {
-    return createGalleryWithWatermarkSnapshot(tx, { title, accessMode, pinHash: await argon2.hash(pin, { type: argon2.argon2id }), pinUpdatedAt: new Date() });
+    return createGalleryWithWatermarkSnapshot(tx, { title, accessMode, createdByAdminId: admin.id, pinHash: await argon2.hash(pin, { type: argon2.argon2id }), pinUpdatedAt: new Date() });
   });
 
   await audit(admin.id, "gallery.create", gallery.id, null);

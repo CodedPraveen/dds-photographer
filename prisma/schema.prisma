@@ -137,6 +137,7 @@ enum GalleryAccessMode {
 
 model Gallery {
   id           String           @id @default(cuid())
+  createdByAdminId String?
   title        String
   isActive     Boolean          @default(true)
   tokenVersion Int              @default(1)
@@ -148,12 +149,14 @@ model Gallery {
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
   media        GalleryMedia[]
+  createdByAdmin AdminUser? @relation("GalleryCreator", fields: [createdByAdminId], references: [id], onDelete: SetNull)
   visitors     GalleryVisitor[]
   errorLogs    GalleryErrorLog[]
   uploadSessions UploadSession[]
   watermarkAssetId String?
   watermarkAsset WatermarkAsset? @relation(fields: [watermarkAssetId], references: [id], onDelete: Restrict)
   @@index([watermarkAssetId])
+  @@index([createdByAdminId])
 }
 
 model StudioSettings {
@@ -349,6 +352,7 @@ model AdminUser {
   acceptedInvitations AdminInvitation[] @relation("AcceptedAdmin")
   uploadSessions UploadSession[]
   setupSession AdminSetupSession?
+  galleriesCreated Gallery[] @relation("GalleryCreator")
 }
 
 model AdminLoginRateLimit {
