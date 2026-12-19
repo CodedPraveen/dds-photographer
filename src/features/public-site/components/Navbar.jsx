@@ -18,7 +18,7 @@ export function Navbar({ items }) {
   );
 
   useEffect(() => {
-    const updateScrollState = () => setIsScrolled(window.scrollY > 48);
+    const updateScrollState = () => setIsScrolled(window.scrollY > 8);
 
     updateScrollState();
     window.addEventListener("scroll", updateScrollState, { passive: true });
