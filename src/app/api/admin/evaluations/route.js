@@ -9,6 +9,7 @@ export const runtime = "nodejs";
 export async function POST(request) {
   const admin = await getCurrentAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  if (admin.role !== "MASTER_ADMIN") return NextResponse.json({ error: "Master Admin access required." }, { status: 403 });
   if (!isSameSiteOrigin(request.headers.get("origin"))) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const body = await request.json().catch(() => ({}));
   try {

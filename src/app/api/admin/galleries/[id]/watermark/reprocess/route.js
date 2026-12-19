@@ -1,4 +1,5 @@
 import { getCurrentAdmin } from "@/features/admin/server/auth";
+import { requireGalleryManagement } from "@/features/admin/server/gallery-authorization.mjs";
 import { ensureMediaDerivatives } from "@/features/admin/server/media-derivatives.mjs";
 import { prisma } from "@/features/admin/server/prisma";
 import { isSameSiteOrigin } from "@/lib/url/is-same-origin";
@@ -11,12 +12,8 @@ export async function POST(request, { params }) {
   if (!isSameSiteOrigin(request.headers.get("origin")))
     return Response.json({ error: "Invalid request origin." }, { status: 403 });
   const { id } = await params;
-  const gallery = await prisma.gallery.findUnique({
-    where: { id },
-    select: { id: true },
-  });
-  if (!gallery)
-    return Response.json({ error: "Gallery not found." }, { status: 404 });
+  const access = await requireGalleryManagement(prisma, admin, id);
+  if (access.error) return Response.json({ error: access.error }, { status: access.status });
   const body = await request.json().catch(() => ({}));
   const cursor =
     typeof body.cursor === "string" && body.cursor.length <= 64

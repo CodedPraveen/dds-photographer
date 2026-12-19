@@ -1,4 +1,5 @@
 import { getCurrentAdmin } from "@/features/admin/server/auth";
+import { requireGalleryManagement } from "@/features/admin/server/gallery-authorization.mjs";
 import { renderGalleryPoster } from "@/features/admin/server/gallery-poster.mjs";
 import { readMediaVariant } from "@/features/admin/server/media-derivatives.mjs";
 import { prisma } from "@/features/admin/server/prisma";
@@ -19,9 +20,12 @@ async function asBuffer(body) {
 }
 
 export async function GET(_request, { params }) {
-  if (!(await getCurrentAdmin()))
+  const admin = await getCurrentAdmin();
+  if (!admin)
     return new Response("Unauthorized", { status: 401 });
   const { id } = await params;
+  const access = await requireGalleryManagement(prisma, admin, id);
+  if (access.error) return new Response(access.error, { status: access.status });
   const gallery = await prisma.gallery.findUnique({
     where: { id },
     include: {
