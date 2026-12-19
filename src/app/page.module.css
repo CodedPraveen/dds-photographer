@@ -7,3 +7,9 @@
 .site { background: #060607; }
 .skipLink { position: absolute; left: 1rem; top: -4rem; z-index: 100; padding: .75rem 1rem; background: #00d492; color: #000; }
 .skipLink:focus { top: 1rem; }
+.hero { position: relative; min-height: min(78svh, 760px); overflow: hidden; background: #111113; }
+.heroImage { object-fit: cover; }
+.hero::after { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(6 6 7 / .72), rgb(6 6 7 / .12)); content: ""; }
+.heroOverlay { position: absolute; z-index: 1; inset: auto clamp(20px, 3vw, 48px) 64px; max-width: 44rem; }
+.heroKicker { margin-bottom: 1rem; color: #00d492; font-size: .75rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.heroOverlay h1 { max-width: 11ch; font: 700 clamp(3rem, 8vw, 7rem)/.92 var(--font-space-grotesk); letter-spacing: -.05em; }

@@ -1,7 +1,7 @@
+import Image from "next/image";
+
 import { siteConfig } from "@/config/site";
 import { prisma } from "@/features/admin/server/prisma";
-import { CardsHeroClient } from "@/features/motion/components/CardsHeroClient";
-import { MotionExperience } from "@/features/motion/components/MotionExperience";
 import { About } from "@/features/public-site/components/About";
 import { Contact } from "@/features/public-site/components/Contact";
 import { Footer } from "@/features/public-site/components/Footer";
@@ -50,9 +50,22 @@ export default async function Home() {
         Skip to main content
       </a>
       <Navbar items={publicSiteContent.navigation} />
-      <MotionExperience />
       <main id="main-content">
-        <CardsHeroClient pictures={storefront.hero.map((item) => item.mediaUrl)} />
+        <section className={styles.hero} id="home">
+          <Image
+            alt={storefront.hero[0]?.altText || "Featured DDS Photography"}
+            className={styles.heroImage}
+            fill
+            priority
+            sizes="100vw"
+            src={storefront.hero[0]?.mediaUrl || publicSiteContent.hero.image}
+            unoptimized={String(storefront.hero[0]?.mediaUrl || publicSiteContent.hero.image).endsWith(".svg")}
+          />
+          <div className={styles.heroOverlay}>
+            <p className={styles.heroKicker}>DDS Photography</p>
+            <h1>Photography that keeps the story in focus.</h1>
+          </div>
+        </section>
         <About content={storefront.about} />
         <Portfolio items={storefront.portfolio} />
         <Services items={storefront.services} />

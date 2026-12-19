@@ -1,4 +1,3 @@
-import { MotionExperience } from "@/features/motion/components/MotionExperience";
 import { Contact } from "@/features/public-site/components/Contact";
 import { Footer } from "@/features/public-site/components/Footer";
 import { Navbar } from "@/features/public-site/components/Navbar";
@@ -18,7 +17,6 @@ export default function ContactPage() {
         Skip to contact details
       </a>
       <Navbar items={publicSiteContent.navigation} />
-      <MotionExperience />
       <main id="main-content">
         <Contact content={publicSiteContent.contact} />
       </main>
