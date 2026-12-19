@@ -34,6 +34,10 @@ export function Navbar({ items }) {
       .filter((id, index, sectionIds) => sectionIds.indexOf(id) === index)
       .map((id) => document.getElementById(id))
       .filter(Boolean);
+    if (pathname === "/") {
+      const contactSection = document.getElementById("contact");
+      if (contactSection && !sections.includes(contactSection)) sections.push(contactSection);
+    }
     if (!sections.length) return undefined;
 
     const observer = new IntersectionObserver(
@@ -63,6 +67,9 @@ export function Navbar({ items }) {
 
   const isActive = (item) => {
     const hash = item.href.split("#")[1];
+    if (item.label === "Contact" && pathname === "/") {
+      return activeSection === "contact";
+    }
     return hash
       ? pathname === "/" && activeSection === hash
       : pathname === item.href;
