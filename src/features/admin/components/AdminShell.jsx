@@ -92,7 +92,7 @@ export function AdminShell({ children }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  if (pathname === "/admin/login") return children;
+  if (pathname === "/admin/login" || pathname.startsWith("/admin/invitations/") || pathname.startsWith("/admin/setup/")) return children;
 
   const currentPage = navigation
     .flatMap((group) => group.items)
