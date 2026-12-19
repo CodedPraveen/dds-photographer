@@ -1,5 +1,3 @@
-import "server-only";
-
 export function canManageGallery(admin, gallery) {
   return admin?.role === "MASTER_ADMIN" || (admin?.role === "ADMIN" && gallery?.createdByAdminId === admin.id);
 }
