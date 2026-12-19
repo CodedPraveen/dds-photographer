@@ -1,7 +1,6 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { createStudio, defaultProject, loadMedia } from "@/lib/motion/studio";
 
@@ -21,10 +20,8 @@ export default function CardsMotion({ pictures }) {
   const ref = useRef(null);
   const studioRef = useRef(null);
   const frameRef = useRef(0);
-  const [ready, setReady] = useState(false);
   const safePictures = pictures.filter(Boolean);
   const pictureKey = safePictures.join("|");
-  const fallback = safePictures[0];
 
   useEffect(() => {
     const canvas = ref.current;
@@ -58,9 +55,17 @@ export default function CardsMotion({ pictures }) {
     Promise.all(sources.map((src) => loadMedia(src, { kind: "image" }))).then((media) => {
       if (!live) return;
       studio.apply(project, media);
-      setReady(true);
+
+      // Paint the first frame before removing the loading image. This avoids
+      // a one-frame flash while the animated canvas takes over.
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.round(canvas.clientWidth * dpr);
+      const height = Math.round(canvas.clientHeight * dpr);
+      if (width > 0 && height > 0) {
+        studio.renderTo(canvas, width, height, 0);
+      }
       frameRef.current = requestAnimationFrame(render);
-    }).catch(() => setReady(false));
+    }).catch(() => undefined);
 
     const onVisibility = () => { hidden = document.hidden; };
     document.addEventListener("visibilitychange", onVisibility);
@@ -76,7 +81,6 @@ export default function CardsMotion({ pictures }) {
 
   return (
     <section aria-label="Featured photography" style={{ position: "relative", minHeight: "100svh", overflow: "hidden", background: "#161820" }}>
-      {!ready && fallback && <Image src={fallback} alt="Featured photography" fill priority sizes="100vw" unoptimized style={{ objectFit: "cover" }} />}
       <canvas ref={ref} style={{ display: "block", width: "100%", height: "100svh" }} />
     </section>
   );
