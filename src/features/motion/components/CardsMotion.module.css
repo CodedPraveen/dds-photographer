@@ -1,0 +1,42 @@
+.scrollButton {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 3.25rem;
+  padding: .75rem 1rem;
+  border-radius: 999px;
+  background: rgb(119 116 110 / 72%);
+  color: #00d492;
+  font-family: var(--font-nunito), Arial, Helvetica, sans-serif;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 85%), 0 0 4px rgb(0 0 0 / 90%);
+  animation: scrollPrompt 900ms ease-in-out 1.2s 1 both;
+  transform: translateX(-50%);
+  transition: opacity 220ms ease, visibility 220ms ease;
+}
+
+.scrollButtonHidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes scrollPrompt {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  45% { transform: translateX(-50%) translateY(-0.8rem); }
+  70% { transform: translateX(-50%) translateY(0.15rem); }
+}
+
+@media (max-width: 47.99rem) {
+  .scrollButton {
+    left: 50%;
+    bottom: 5.5rem;
+    min-height: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrollButton { animation: none; }
+}

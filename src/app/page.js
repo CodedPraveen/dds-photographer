@@ -1,7 +1,6 @@
 import { siteConfig } from "@/config/site";
 import { prisma } from "@/features/admin/server/prisma";
 import { CardsHeroClient } from "@/features/motion/components/CardsHeroClient";
-import { MotionExperience } from "@/features/motion/components/MotionExperience";
 import { About } from "@/features/public-site/components/About";
 import { Contact } from "@/features/public-site/components/Contact";
 import { Footer } from "@/features/public-site/components/Footer";
@@ -50,7 +49,6 @@ export default async function Home() {
         Skip to main content
       </a>
       <Navbar items={publicSiteContent.navigation} />
-      <MotionExperience />
       <main id="main-content">
         <CardsHeroClient pictures={storefront.hero.map((item) => item.mediaUrl)} />
         <About content={storefront.about} />

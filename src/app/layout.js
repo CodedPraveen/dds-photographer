@@ -1,6 +1,6 @@
 import "./globals.css";
 
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Inter, Nunito, Oswald, Space_Grotesk } from "next/font/google";
 
 import NetworkStatus from "@/components/ui/network-status/NetworkStatus";
 import { siteConfig } from "@/config/site";
@@ -17,6 +17,18 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
   subsets: ["latin"],
   weight: ["700"],
+});
+const oswald = Oswald({
+  variable: "--font-oswald",
+  display: "swap",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+const nunito = Nunito({
+  variable: "--font-nunito",
+  display: "swap",
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
 });
 
 export const metadata = {
@@ -70,7 +82,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${oswald.variable} ${nunito.variable}`}>
       <body>
         <NetworkStatus />
         {children}
