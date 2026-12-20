@@ -185,12 +185,12 @@ export default async function GalleryAdminPage({ params, searchParams }) {
         </form>
       </section>
 
-      <section className="admin-card gallery-detail-card">
+      <section className="admin-card gallery-detail-card gallery-private-links-card">
         <div className="admin-section-heading">
           <div>
             <h2>Private Gallery Links</h2>
             <p>
-              Share this link with clients to give them access to the gallery.
+              Share this gallery with your client using a secure link or QR code.
             </p>
           </div>
         </div>
@@ -209,34 +209,32 @@ export default async function GalleryAdminPage({ params, searchParams }) {
           )}
 
           <div className="gallery-pin-inline">
-            <div className="admin-section-heading">
-              <div>
-                <h2>Gallery PIN</h2>
-                <p>The PIN is never displayed after saving. Rotate it to issue a new code.</p>
-              </div>
+            <div className="gallery-card-heading">
+              <h3>Gallery PIN</h3>
+              <p>The PIN is stored securely and is never displayed after saving.</p>
             </div>
+            <div className="gallery-pin-status">Current PIN is securely set</div>
             <form action={rotateGalleryPin.bind(null, id)} className="gallery-edit-form">
               <label className="gallery-field"><span>New six-digit PIN</span><input className="admin-input" name="pin" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required /></label>
               <button className="admin-secondary-button" type="submit">Rotate PIN</button>
             </form>
+            <form action={revokeGallery.bind(null, id)} className="gallery-revoke-form">
+              <button className="admin-secondary-button" type="submit" disabled={!gallery.isActive}>Revoke Access</button>
+            </form>
           </div>
         </div>
 
-        <p className="admin-help-text">
+        <p className="admin-help-text gallery-qr-help">
           This QR code contains the same signed 30-day link shown above. A new
           token is generated when this admin page renders; revoking the gallery
           increments its token version and invalidates previously issued links.
         </p>
 
-        <form action={revokeGallery.bind(null, id)}>
-          <button
-            className="admin-secondary-button"
-            type="submit"
-            disabled={!gallery.isActive}
-          >
-            Revoke gallery access
-          </button>
-        </form>
+        {qrDataUrl && (
+          <a className="gallery-download-qr admin-primary-button" href={qrDataUrl} download="gallery-qr-code.png">
+            ↓ Download QR Code
+          </a>
+        )}
       </section>
 
       <GalleryMediaManager galleryId={gallery.id} media={gallery.media} />
