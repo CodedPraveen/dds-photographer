@@ -104,6 +104,8 @@ export default function GalleryQrCode({ galleryUrl, qrDataUrl, posterUrl }) {
         <a href={galleryUrl} target="_blank" rel="noreferrer">
           {galleryUrl}
         </a>
+      </div>
+      <div className="gallery-link-actions">
         <button
           className="admin-secondary-button"
           type="button"

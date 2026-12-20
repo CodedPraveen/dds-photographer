@@ -979,6 +979,20 @@
   color: var(--admin-accent);
 }
 
+.gallery-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.gallery-pin-inline {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--admin-border);
+}
+
 .gallery-warning-message {
   margin-bottom: 18px;
   padding: 14px;
