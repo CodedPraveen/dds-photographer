@@ -196,19 +196,17 @@ export default async function GalleryAdminPage({ params, searchParams }) {
         </div>
 
         <div className="gallery-link-grid">
-          <div>
-            {galleryUrl ? (
-              <GalleryQrCode
-                galleryUrl={galleryUrl}
-                qrDataUrl={qrDataUrl}
-                posterUrl={`/api/admin/galleries/${id}/poster`}
-              />
-            ) : (
-              <div className="gallery-warning-message">
-                This gallery is inactive. Its private link is currently unavailable.
-              </div>
-            )}
-          </div>
+          {galleryUrl ? (
+            <GalleryQrCode
+              galleryUrl={galleryUrl}
+              qrDataUrl={qrDataUrl}
+              posterUrl={`/api/admin/galleries/${id}/poster`}
+            />
+          ) : (
+            <div className="gallery-warning-message">
+              This gallery is inactive. Its private link is currently unavailable.
+            </div>
+          )}
 
           <div className="gallery-pin-inline">
             <div className="admin-section-heading">
