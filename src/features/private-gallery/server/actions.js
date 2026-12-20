@@ -56,7 +56,9 @@ export async function submitGalleryEntry(token, _previousState, formData) {
 
     visitor = await upsertGalleryVisitor(gallery.id, validation.data);
     await grantGalleryAccess(gallery.id, visitor.id);
-    if (validation.data.faceSearchConsent) {
+    // Gallery entry consent is the single combined consent for both gallery
+    // access and the optional face-search flow.
+    if (visitor.consent) {
       try {
         await recordDevelopmentFaceSearchConsent({ gallery, visitor, prisma });
       } catch {
