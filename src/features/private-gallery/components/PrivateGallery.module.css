@@ -82,8 +82,10 @@
 }
 
 .form {
-  width: min(100%, 31rem);
+  width: min(100%, 32.5rem);
   margin-inline: auto;
+  padding-top: clamp(1rem, 2vw, 2rem);
+  text-align: center;
 }
 
 .formIntro {
@@ -91,12 +93,25 @@
 }
 
 .eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
   margin-bottom: var(--dds-space-3);
   color: var(--dds-color-muted);
 }
 
+.eyebrow::before,
+.eyebrow::after {
+  width: 3.5rem;
+  height: 1px;
+  background: #c8a96b;
+  content: "";
+}
+
 .entryHeading {
   max-width: 12ch;
+  margin-inline: auto;
   font-size: clamp(2rem, 5vw, 3.75rem);
 }
 
@@ -121,7 +136,7 @@
   width: 100%;
   min-height: 3rem;
   padding: var(--dds-space-3) var(--dds-space-4);
-  border: 1px solid var(--dds-color-border);
+  border: 1px solid color-mix(in srgb, #c8a96b 55%, var(--dds-color-border));
   border-radius: var(--dds-radius-md);
   background: var(--dds-color-surface);
   transition:
@@ -130,7 +145,7 @@
 }
 
 .input:focus-visible {
-  border-color: var(--dds-color-focus);
+  border-color: #c8a96b;
   box-shadow: 0 0 0 3px rgb(0 212 148 / 18%);
 }
 
@@ -186,6 +201,18 @@
   color: #000000;
 }
 
+.form > .label {
+  display: block;
+  text-align: left;
+  margin-bottom: var(--dds-space-2);
+}
+
+.form > .input {
+  display: block;
+  margin-bottom: var(--dds-space-3);
+  text-align: left;
+}
+
 .srStatus {
   position: absolute;
   width: 1px;
@@ -196,6 +223,54 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+@media (max-width: 40rem) {
+  .formPanel {
+    align-items: start;
+    padding: clamp(5rem, 18vh, 8rem) clamp(1.25rem, 6vw, 2rem) 3rem;
+  }
+
+  .form {
+    width: 100%;
+    max-width: 31rem;
+    margin-inline: auto;
+  }
+
+  .formIntro {
+    margin-bottom: clamp(2.5rem, 9vw, 3.5rem);
+  }
+
+  .entryHeading {
+    max-width: 10ch;
+    font-size: clamp(2.25rem, 12vw, 3.25rem);
+    line-height: 0.98;
+  }
+
+  .introCopy {
+    max-width: 30ch;
+    margin-top: 1.25rem;
+    font-size: 0.98rem;
+    line-height: 1.5;
+  }
+
+  .input,
+  .submitButton {
+    min-height: 3.5rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .formPanel {
+    padding: 4.5rem 1.25rem 2.5rem;
+  }
+
+  .entryHeading {
+    font-size: 2.45rem;
+    line-height: 0.98;
+  }
+
+  .introCopy { font-size: 0.94rem; }
 }
 
 .galleryPage {
