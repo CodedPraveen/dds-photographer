@@ -2,6 +2,7 @@
 
 import { faBehance, faFacebookF, faInstagram, faPinterestP, faYoutube } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { ArrowUp } from "lucide-react";
 
 import { Container } from "@/components/ui/container/Container";
 import { Link } from "@/components/ui/link/Link";
@@ -24,7 +25,18 @@ export function Footer({ socialLinks }) {
             })}
           </nav>
         </div>
-        <p className={styles.copyright}>© 2026 DDS Photography</p>
+        <div className={styles.bottomRow}>
+          <p className={styles.copyright}>© 2026 DDS Photography</p>
+          <button
+            aria-label="Back to top"
+            className={styles.backToTop}
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            type="button"
+          >
+            Back to top
+            <ArrowUp aria-hidden="true" size={16} strokeWidth={1.8} />
+          </button>
+        </div>
       </Container>
     </footer>
   );

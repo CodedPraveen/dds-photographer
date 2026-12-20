@@ -168,6 +168,10 @@ textarea {
   font: inherit;
 }
 
+button {
+  font-family: var(--font-nunito), Arial, Helvetica, sans-serif;
+}
+
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]) {
   cursor: pointer;
