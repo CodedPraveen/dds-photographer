@@ -1,7 +1,18 @@
 .entryPage,
 .galleryPage {
   min-height: 100svh;
-  background: var(--dds-color-background);
+  --dds-color-background: #060607;
+  --dds-color-foreground: #f2f0ea;
+  --dds-color-muted: #acaaa6;
+  --dds-color-surface: #111113;
+  --dds-color-border: #77746e;
+  --dds-color-focus: #00d492;
+  --dds-color-text-subtle: #8e8b84;
+  --dds-color-inverse-background: #111113;
+  --dds-color-inverse-foreground: #f2f0ea;
+  --dds-color-surface-raised: #1b1b1e;
+  background: #060607;
+  color: #f2f0ea;
 }
 
 .entryShell {
@@ -13,7 +24,7 @@
   position: relative;
   min-height: 42svh;
   overflow: hidden;
-  background: var(--dds-color-inverse-background);
+  background: #111113;
 }
 
 .coverImage,
@@ -120,7 +131,7 @@
 
 .input:focus-visible {
   border-color: var(--dds-color-focus);
-  box-shadow: 0 0 0 3px rgb(23 23 23 / 0.1);
+  box-shadow: 0 0 0 3px rgb(0 212 148 / 18%);
 }
 
 .input[aria-invalid="true"] {
@@ -171,6 +182,8 @@
 .submitButton {
   width: 100%;
   min-height: 3.25rem;
+  background: #00d492;
+  color: #000000;
 }
 
 .srStatus {
@@ -197,7 +210,6 @@
   justify-content: space-between;
   gap: var(--dds-space-6);
   padding-bottom: var(--dds-space-8);
-  border-bottom: 1px solid var(--dds-color-border);
 }
 
 .galleryHeading {
@@ -222,8 +234,8 @@
   aspect-ratio: 4 / 3;
   min-height: 24rem;
   overflow: hidden;
-  border-radius: var(--dds-radius-sm);
-  background: var(--dds-color-border);
+  border-radius: 16px;
+  background: #111113;
 }
 
 .galleryItem:nth-child(3n + 1) {
@@ -246,8 +258,9 @@
   width: min(100%, var(--dds-container-max));
   margin: var(--dds-space-8) auto;
   padding: var(--dds-space-6);
-  border: 1px solid var(--dds-color-border);
-  border-radius: var(--dds-radius-md);
+  border: 0;
+  border-radius: 16px;
+  background: #111113;
 }
 
 .findHeader {
@@ -360,8 +373,8 @@
   font-weight: var(--dds-font-weight-semibold);
 }
 .primaryAction {
-  background: var(--dds-color-gold);
-  color: var(--dds-color-background);
+  background: #00d492;
+  color: #000000;
 }
 .secondaryAction {
   border-color: var(--dds-color-text-subtle);
@@ -436,8 +449,8 @@
   aspect-ratio: 4 / 3;
   min-height: 12rem;
   overflow: hidden;
-  border-radius: var(--dds-radius-sm);
-  background: var(--dds-color-border);
+  border-radius: 16px;
+  background: #111113;
 }
 .resultPreviewButton {
   position: absolute;
