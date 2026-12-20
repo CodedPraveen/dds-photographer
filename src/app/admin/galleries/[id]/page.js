@@ -118,70 +118,36 @@ export default async function GalleryAdminPage({ params, searchParams }) {
           </div>
         </div>
 
-        <form
-          action={updateGallery.bind(null, id)}
-          className="gallery-edit-form"
-        >
-          <label className="gallery-field">
-            <span>Gallery title</span>
-            <input
-              className="admin-input"
-              name="title"
-              defaultValue={gallery.title}
-              maxLength={160}
-              required
-            />
-          </label>
-
-          <fieldset className="gallery-field">
-            <legend>Gallery banner</legend>
-            <p className="admin-help-text">
-              Choose the image visitors see first on the shared gallery link and
-              QR poster.
-            </p>
-            <GalleryBannerDropZone
-              galleryId={id}
-              banner={gallery.media.find((item) => item.isCover) || null}
-            />
-          </fieldset>
-
-          <label className="gallery-field">
-            <span>Guest access mode</span>
-            <select
-              className="admin-input"
-              name="accessMode"
-              defaultValue={gallery.accessMode}
-            >
-              <option value="FULL_ACCESS">Full gallery</option>
-              <option value="FACE_SEARCH">Face search matches only</option>
-              <option value="PHOTO_SELECTION">
-                Full gallery with photo selection
-              </option>
-              <option value="VIP_FACE_SEARCH">
-                VIP face search matches only
-              </option>
-            </select>
-          </label>
-
-          <label className="gallery-checkbox-field">
-            <input
-              name="isActive"
-              type="checkbox"
-              defaultChecked={gallery.isActive}
-            />
-            <span>Allow visitors to access this gallery</span>
-          </label>
-
-          <div className="gallery-detail-meta">
-            <span>Created: {gallery.createdAt.toLocaleString("en-IN")}</span>
-            <span>
-              Last updated: {gallery.updatedAt.toLocaleString("en-IN")}
-            </span>
+        <form action={updateGallery.bind(null, id)} className="gallery-settings-form">
+          <div className="gallery-settings-basic">
+            <label className="gallery-field">
+              <span>Gallery title <b aria-hidden="true">*</b></span>
+              <input className="admin-input" name="title" defaultValue={gallery.title} maxLength={160} required />
+            </label>
+            <label className="gallery-field">
+              <span>Guest access mode</span>
+              <select className="admin-input" name="accessMode" defaultValue={gallery.accessMode}>
+                <option value="FULL_ACCESS">Full gallery</option>
+                <option value="FACE_SEARCH">Face search matches only</option>
+                <option value="PHOTO_SELECTION">Full gallery with photo selection</option>
+                <option value="VIP_FACE_SEARCH">VIP face search matches only</option>
+              </select>
+            </label>
+            <label className="gallery-checkbox-field">
+              <input name="isActive" type="checkbox" defaultChecked={gallery.isActive} />
+              <span>Allow visitors to access this gallery</span>
+            </label>
+            <div className="gallery-detail-meta">
+              <span>Created: {gallery.createdAt.toLocaleString("en-IN")}</span>
+              <span>Last updated: {gallery.updatedAt.toLocaleString("en-IN")}</span>
+            </div>
+            <button className="admin-primary-button" type="submit">Save changes</button>
           </div>
-
-          <button className="admin-primary-button" type="submit">
-            Save changes
-          </button>
+          <fieldset className="gallery-settings-banner">
+            <legend>Gallery Banner</legend>
+            <p className="admin-help-text">Choose the image visitors see first on the shared gallery link and QR poster.</p>
+            <GalleryBannerDropZone galleryId={id} banner={gallery.media.find((item) => item.isCover) || null} />
+          </fieldset>
         </form>
       </section>
 
