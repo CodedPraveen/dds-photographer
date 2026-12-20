@@ -984,7 +984,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-bottom: 24px;
+  grid-column: 1;
+  grid-row: 3;
+  margin-bottom: 0;
 }
 
 .gallery-link-grid {
@@ -993,7 +995,26 @@
   gap: 32px;
 }
 
+.gallery-link-grid > .gallery-share-tools {
+  display: contents;
+}
+
+.gallery-link-grid > .gallery-share-tools > div:first-child,
+.gallery-link-grid > .gallery-share-tools > .gallery-qr-preview {
+  grid-column: 1;
+  align-self: start;
+}
+
+.gallery-link-grid > .gallery-share-tools > .gallery-private-link {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  margin-bottom: 0;
+}
+
 .gallery-pin-inline {
+  grid-column: 2;
+  grid-row: 1;
   padding-left: 32px;
   border-left: 1px solid var(--admin-border);
 }
@@ -1001,6 +1022,20 @@
 @media (max-width: 800px) {
   .gallery-link-grid {
     grid-template-columns: 1fr;
+  }
+
+  .gallery-link-grid > .gallery-share-tools {
+    display: grid;
+  }
+
+  .gallery-link-grid > .gallery-share-tools > div:first-child,
+  .gallery-link-grid > .gallery-share-tools > .gallery-qr-preview,
+  .gallery-link-grid > .gallery-share-tools > .gallery-private-link,
+  .gallery-link-actions,
+  .gallery-pin-inline {
+    grid-column: auto;
+    grid-row: auto;
+    margin-top: 0;
   }
 
   .gallery-pin-inline {
