@@ -195,29 +195,33 @@ export default async function GalleryAdminPage({ params, searchParams }) {
           </div>
         </div>
 
-        {galleryUrl ? (
-          <GalleryQrCode
-            galleryUrl={galleryUrl}
-            qrDataUrl={qrDataUrl}
-            posterUrl={`/api/admin/galleries/${id}/poster`}
-          />
-        ) : (
-          <div className="gallery-warning-message">
-            This gallery is inactive. Its private link is currently unavailable.
+        <div className="gallery-link-grid">
+          <div>
+            {galleryUrl ? (
+              <GalleryQrCode
+                galleryUrl={galleryUrl}
+                qrDataUrl={qrDataUrl}
+                posterUrl={`/api/admin/galleries/${id}/poster`}
+              />
+            ) : (
+              <div className="gallery-warning-message">
+                This gallery is inactive. Its private link is currently unavailable.
+              </div>
+            )}
           </div>
-        )}
 
-        <div className="gallery-pin-inline">
-          <div className="admin-section-heading">
-            <div>
-              <h2>Gallery PIN</h2>
-              <p>The PIN is never displayed after saving. Rotate it to issue a new code.</p>
+          <div className="gallery-pin-inline">
+            <div className="admin-section-heading">
+              <div>
+                <h2>Gallery PIN</h2>
+                <p>The PIN is never displayed after saving. Rotate it to issue a new code.</p>
+              </div>
             </div>
+            <form action={rotateGalleryPin.bind(null, id)} className="gallery-edit-form">
+              <label className="gallery-field"><span>New six-digit PIN</span><input className="admin-input" name="pin" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required /></label>
+              <button className="admin-secondary-button" type="submit">Rotate PIN</button>
+            </form>
           </div>
-          <form action={rotateGalleryPin.bind(null, id)} className="gallery-edit-form">
-            <label className="gallery-field"><span>New six-digit PIN</span><input className="admin-input" name="pin" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required /></label>
-            <button className="admin-secondary-button" type="submit">Rotate PIN</button>
-          </form>
         </div>
 
         <p className="admin-help-text">

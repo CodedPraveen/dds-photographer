@@ -987,10 +987,28 @@
   margin-bottom: 24px;
 }
 
+.gallery-link-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+}
+
 .gallery-pin-inline {
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 1px solid var(--admin-border);
+  padding-left: 32px;
+  border-left: 1px solid var(--admin-border);
+}
+
+@media (max-width: 800px) {
+  .gallery-link-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gallery-pin-inline {
+    padding-top: 24px;
+    padding-left: 0;
+    border-top: 1px solid var(--admin-border);
+    border-left: 0;
+  }
 }
 
 .gallery-warning-message {
