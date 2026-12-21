@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { AdminPageIcon } from "@/features/admin/components/AdminPageIcon";
 import { AdminPageNav } from "@/features/admin/components/AdminPageNav";
 import { requireAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
@@ -34,11 +35,11 @@ export default async function MediaPage({ searchParams }) {
 
   return (
     <main className="admin-page">
-      <header className="admin-page-header"><div><h1>Photos &amp; Media</h1><p>Browse and manage photos, grouped by gallery.</p></div><Link className="admin-secondary-button" href="/admin/settings">Watermark settings</Link></header>
+      <header className="admin-media-hero"><div className="admin-media-hero-icon"><AdminPageIcon name="document" size={42} /></div><div><h1>Photos &amp; Media</h1><p>Browse and manage photos, grouped by gallery.</p></div></header>
       <form className="gallery-list-toolbar" action="/admin/media">
-        <input className="admin-input gallery-search" type="search" name="search" aria-label="Search gallery" placeholder="Search gallery" defaultValue={search} />
+        <input className="admin-input gallery-search" type="search" name="search" aria-label="Search gallery" placeholder="Search gallery…" defaultValue={search} />
         <select className="admin-input gallery-filter" name="status" aria-label="Media status" defaultValue={status}><option value="">All statuses</option><option value="READY">Ready</option><option value="PENDING">Pending</option><option value="DELETING">Deleting</option></select>
-        <button className="admin-secondary-button" type="submit">Filter</button>
+        <button className="admin-secondary-button" type="submit">Filter</button><Link className="admin-secondary-button admin-media-watermark" href="/admin/settings">Watermark settings</Link>
       </form>
       {groups.size === 0 ? <div className="admin-card"><p>No media records match these filters.</p></div> : [...groups.entries()].map(([galleryId, group]) => (
         <section className="admin-card" key={galleryId}>
