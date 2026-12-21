@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { AdminPageNav } from "@/features/admin/components/AdminPageNav";
 import { requireAdmin } from "@/features/admin/server/auth";
@@ -7,7 +8,8 @@ import { prisma } from "@/features/admin/server/prisma";
 const PAGE_SIZE = 50;
 
 export default async function VisitorsPage({ searchParams }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  if (admin.role !== "MASTER_ADMIN") redirect("/admin");
   const params = await searchParams;
   const search = typeof params?.search === "string" ? params.search.trim().slice(0, 160) : "";
   const page = Math.max(1, Math.min(10000, Number.parseInt(params?.page, 10) || 1));

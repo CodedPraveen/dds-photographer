@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import StudioSettingsForm from "@/features/admin/components/StudioSettingsForm";
 import { requireAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
 
 export default async function SettingsPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  if (admin.role !== "MASTER_ADMIN") redirect("/admin");
   const settings = await prisma.studioSettings.findUnique({
     where: { id: 1 },
     select: {

@@ -1,8 +1,11 @@
+import { redirect } from "next/navigation";
+
 import { requireAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
 
 export default async function AnalyticsPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  if (admin.role !== "MASTER_ADMIN") redirect("/admin");
   const [galleries, photos, registrations] = await Promise.all([
     prisma.gallery.count(),
     prisma.galleryMedia.count(),
