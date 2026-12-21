@@ -1,5 +1,5 @@
 "use client";
-import { Copy, Home, RefreshCw, TriangleAlert } from "lucide-react";
+import { Copy, Home, RefreshCw, Save, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const createReference = () =>
@@ -12,7 +12,7 @@ export function AdminAccountManager() {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [drafts, setDrafts] = useState({});
-  const [savingId, setSavingId] = useState("");
+  const [saving, setSaving] = useState(false);
   const load = async () => {
     setLoading(true);
     setError("");
@@ -38,7 +38,6 @@ export function AdminAccountManager() {
     load();
   }, []);
   const update = async (adminId, changes) => {
-    setSavingId(adminId);
     const response = await fetch("/api/admin/accounts", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -48,14 +47,14 @@ export function AdminAccountManager() {
     if (!response.ok) {
       setReference(createReference());
       setError(result.error || "Unable to update administrator account.");
-      setSavingId("");
-      return;
+      return false;
     }
-    setSavingId("");
-    load();
+    return true;
   };
   const draftFor = (account) => drafts[account.id] || { role: account.role, isActive: account.isActive };
   const changeDraft = (account, changes) => setDrafts((current) => ({ ...current, [account.id]: { ...draftFor(account), ...changes } }));
+  const hasChanges = Object.keys(drafts).length > 0;
+  const saveChanges = async () => { if (!hasChanges) return; setSaving(true); setError(""); const results = await Promise.all(Object.entries(drafts).map(([adminId, changes]) => update(adminId, changes))); if (results.every(Boolean)) { setDrafts({}); await load(); } setSaving(false); };
   const copyReference = async () => {
     await navigator.clipboard.writeText(reference);
     setCopied(true);
@@ -125,9 +124,9 @@ export function AdminAccountManager() {
     );
   return (
     <main className="admin-page">
-      <div className="admin-page-header">
-        <h1>Admin accounts</h1>
-        <p>Manage roles and access. Account changes are audited.</p>
+      <div className="admin-page-header admin-accounts-heading">
+        <div><h1>Admin accounts</h1><p>Manage roles and access. Account changes are audited.</p></div>
+        <button className="admin-accounts-save" type="button" disabled={!hasChanges || saving} onClick={saveChanges}><Save size={19} />{saving ? "Saving…" : "Save Changes"}</button>
       </div>
       {error && <p className="admin-invitations-alert" role="alert">{error}</p>}
       <div className="admin-table-wrap">
@@ -153,15 +152,14 @@ export function AdminAccountManager() {
                     <option value="MASTER_ADMIN">Master Admin</option>
                   </select>
                 </td>
-                <td>{draftFor(account).isActive ? "Active" : "Inactive"}</td>
+                <td><span className={`admin-account-status ${draftFor(account).isActive ? "is-active" : "is-inactive"}`}>{draftFor(account).isActive ? "Active" : "Inactive"}</span></td>
                 <td>
                   <button
                     type="button"
-                    onClick={() => changeDraft(account, { isActive: !draftFor(account).isActive })}
+                    onClick={() => { if (draftFor(account).isActive && !window.confirm("Deactivate this administrator account?")) return; changeDraft(account, { isActive: !draftFor(account).isActive }); }}
                   >
                     {draftFor(account).isActive ? "Deactivate" : "Activate"}
                   </button>
-                  <button type="button" disabled={!drafts[account.id] || savingId === account.id} onClick={() => update(account.id, drafts[account.id])}>{savingId === account.id ? "Saving…" : "Save"}</button>
                 </td>
               </tr>
             ))}
