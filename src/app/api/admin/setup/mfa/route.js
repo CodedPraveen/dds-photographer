@@ -44,5 +44,5 @@ export async function POST(request) {
     await tx.adminAuditEvent.create({ data: { adminId: admin.id, action: "admin.mfa_enrollment_complete", targetId: admin.id } });
   });
   await audit(admin.id, "admin.account.activated", admin.id, null);
-  return NextResponse.json({ ok: true, next: "/admin/login" });
+  return NextResponse.json({ ok: true, next: "/admin/login", email: admin.email, role: admin.role });
 }
