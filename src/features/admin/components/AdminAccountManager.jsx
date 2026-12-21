@@ -1,5 +1,5 @@
 "use client";
-import { Copy, Home, RefreshCw, Save, TriangleAlert } from "lucide-react";
+import { Copy, Home, RefreshCw, Save, TriangleAlert, UserRoundPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const createReference = () =>
@@ -13,6 +13,11 @@ export function AdminAccountManager() {
   const [copied, setCopied] = useState(false);
   const [drafts, setDrafts] = useState({});
   const [saving, setSaving] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("ADMIN");
+  const [inviteSaving, setInviteSaving] = useState(false);
+  const [inviteMessage, setInviteMessage] = useState("");
   const load = async () => {
     setLoading(true);
     setError("");
@@ -55,6 +60,7 @@ export function AdminAccountManager() {
   const changeDraft = (account, changes) => setDrafts((current) => ({ ...current, [account.id]: { ...draftFor(account), ...changes } }));
   const hasChanges = Object.keys(drafts).length > 0;
   const saveChanges = async () => { if (!hasChanges) return; setSaving(true); setError(""); const results = await Promise.all(Object.entries(drafts).map(([adminId, changes]) => update(adminId, changes))); if (results.every(Boolean)) { setDrafts({}); await load(); } setSaving(false); };
+  const sendInvitation = async (event) => { event.preventDefault(); setInviteSaving(true); setInviteMessage(""); try { const response = await fetch("/api/admin/invitations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: inviteEmail, role: inviteRole }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error || "Unable to send invitation."); setInviteMessage("Invitation sent successfully."); setInviteEmail(""); await load(); } catch (inviteError) { setInviteMessage(inviteError.message); } finally { setInviteSaving(false); } };
   const copyReference = async () => {
     await navigator.clipboard.writeText(reference);
     setCopied(true);
@@ -126,7 +132,7 @@ export function AdminAccountManager() {
     <main className="admin-page">
       <div className="admin-page-header admin-accounts-heading">
         <div><h1>Admin accounts</h1><p>Manage roles and access. Account changes are audited.</p></div>
-        <button className="admin-accounts-save" type="button" disabled={!hasChanges || saving} onClick={saveChanges}><Save size={19} />{saving ? "Saving…" : "Save Changes"}</button>
+        <div className="admin-accounts-heading-actions"><button className="admin-accounts-invite" type="button" onClick={() => { setInviteOpen(true); setInviteMessage(""); }}><UserRoundPlus size={19} />Invite Admin</button><button className="admin-accounts-save" type="button" disabled={!hasChanges || saving} onClick={saveChanges}><Save size={19} />{saving ? "Saving…" : "Save Changes"}</button></div>
       </div>
       {error && <p className="admin-invitations-alert" role="alert">{error}</p>}
       <div className="admin-table-wrap">
@@ -166,6 +172,7 @@ export function AdminAccountManager() {
           </tbody>
         </table>
       </div>
+      {inviteOpen && <div className="admin-invite-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !inviteSaving) setInviteOpen(false); }}><form className="admin-invite-modal" onSubmit={sendInvitation} onMouseDown={(event) => event.stopPropagation()}><div className="admin-invite-modal-heading"><div><h2>Invite Admin</h2><p>Send a secure invitation to a new administrator.</p></div><button type="button" aria-label="Close invitation modal" onClick={() => setInviteOpen(false)}><X size={20} /></button></div><label>Email address<input type="email" required value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="admin@example.com" /></label><label>Administrator role<select value={inviteRole} onChange={(event) => setInviteRole(event.target.value)}><option value="ADMIN">Admin</option><option value="MASTER_ADMIN">Master Admin</option></select></label>{inviteMessage && <p className={inviteMessage.includes("successfully") ? "admin-security-success" : "admin-security-error"} role="status">{inviteMessage}</p>}<div className="admin-invite-modal-actions"><button type="button" className="admin-accounts-secondary" disabled={inviteSaving} onClick={() => setInviteOpen(false)}>Cancel</button><button type="submit" className="admin-accounts-save" disabled={inviteSaving}>{inviteSaving ? "Sending…" : "Send Invitation"}</button></div></form></div>}
     </main>
   );
 }
