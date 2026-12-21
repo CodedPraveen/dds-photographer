@@ -673,7 +673,7 @@
 
 @media (min-width: 48rem) {
   .entryShell {
-    grid-template-columns: minmax(0, 1.08fr) minmax(24rem, 0.92fr);
+    grid-template-columns: minmax(0, 53fr) minmax(0, 47fr);
   }
 
   .photoPanel {
@@ -687,6 +687,31 @@
   .galleryGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Private gallery access presentation */
+.entryPage { background: #050505; }
+.formPanel { min-width: 0; background: #050505; }
+.form { box-sizing: border-box; width: min(100%, 35rem); padding-block: 1rem; }
+.formIntro { margin-bottom: 2rem; }
+.entryHeading { max-width: 11ch; font-size: clamp(2.7rem, 4.6vw, 4.25rem); line-height: 1.02; letter-spacing: -0.045em; }
+.introCopy { max-width: 38ch; font-size: 1.05rem; line-height: 1.5; }
+.label { text-align: left; }
+.input { box-sizing: border-box; min-height: 3.45rem; border-color: rgb(200 169 107 / 75%); background: #151516; color: #f2f0ea; }
+.input::placeholder { color: #aaa8a5; }
+.consentGroup { margin-block: 1.65rem; text-align: left; }
+.consentLabel { line-height: 1.45; }
+.checkbox { width: 1.35rem; height: 1.35rem; accent-color: #00d492; }
+.consentHelp { margin-left: calc(1.35rem + var(--dds-space-3)); line-height: 1.45; }
+.submitButton { min-height: 3.7rem; border-radius: 10px; font-weight: 700; transition: filter 160ms ease, transform 160ms ease; }
+.submitButton:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.submitButton:disabled { opacity: .55; }
+
+@media (max-width: 47.99rem) {
+  .photoPanel { min-height: 42svh; }
+  .formPanel { padding: 3.5rem 1.25rem 3rem; }
+  .entryHeading { max-width: 12ch; font-size: clamp(2.5rem, 11vw, 3.6rem); }
+  .form { padding-top: 0; }
 }
 
 @media (min-width: 80rem) {
