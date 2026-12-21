@@ -278,6 +278,7 @@
 }
 
 .galleryHeader {
+  position: relative;
   display: flex;
   width: min(100%, var(--dds-container-max));
   margin-inline: auto;
@@ -286,6 +287,10 @@
   gap: var(--dds-space-6);
   padding-bottom: var(--dds-space-8);
 }
+.galleryTitleBlock { flex: 1; text-align: left; }
+.galleryTitleBlock .eyebrow { justify-content: center; }
+.galleryTitleBlock .galleryHeading { margin-inline: 0; }
+.galleryHeader .privateNote { position: absolute; right: 0; bottom: 2.2rem; }
 
 .galleryHeading {
   max-width: 18ch;
@@ -342,8 +347,8 @@
   );
 
   width: min(100%, var(--dds-container-max));
-  margin: var(--dds-space-8) auto;
-  padding: var(--dds-space-6);
+  margin: var(--dds-space-5) auto;
+  padding: clamp(1.25rem, 3vw, 2rem);
   border: 1px solid #725d33;
   border-radius: 16px;
   background: #111113;
@@ -356,6 +361,10 @@
   justify-content: space-between;
   gap: var(--dds-space-6);
 }
+.findHeader { justify-content: center; text-align: center; }
+.findHeader > div { width: min(100%, 48rem); }
+.findEyebrow { color: #d9ae58; }
+.findPhotos h2 { letter-spacing: -0.035em; }
 .findEyebrow {
   margin: 0 0 var(--dds-space-2);
   color: var(--dds-color-muted);
@@ -431,7 +440,7 @@
   font-size: var(--dds-font-size-small);
 }
 .findDetails {
-  margin-top: var(--dds-space-5);
+  margin-top: 1.25rem;
 }
 .consentPanel,
 .consentState,
@@ -750,6 +759,8 @@
   .cameraStage { aspect-ratio: 16 / 9; }
   .howItWorks { padding: 1.2rem 0 0; border-top: 1px solid #3d3a35; border-left: 0; }
   .photoSectionHeader { align-items: start; }
+  .galleryHeader { display: block; padding-bottom: 1.5rem; text-align: center; }
+  .galleryHeader .privateNote { position: static; display: inline-flex; margin-top: 1rem; }
 }
 
 @media (min-width: 30rem) and (max-width: 47.99rem) {
