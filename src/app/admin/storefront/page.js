@@ -1,9 +1,12 @@
+import { redirect } from "next/navigation";
+
 import { StorefrontManager } from "@/features/admin/components/StorefrontManager";
 import { requireAdmin } from "@/features/admin/server/auth";
 import { prisma } from "@/features/admin/server/prisma";
 
 export default async function StorefrontPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  if (admin.role !== "MASTER_ADMIN") redirect("/admin");
   let images = [];
   let unavailable = false;
   try {

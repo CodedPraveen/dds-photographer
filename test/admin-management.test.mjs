@@ -108,7 +108,7 @@ test("role changes use the shared advisory lock and preserve one active master",
   ];
   const locks = [];
   const makeTx = () => ({
-    $queryRaw: async () => locks.push("dds.admin-master-state"),
+    $executeRaw: async () => locks.push("dds.admin-master-state"),
     adminUser: {
       findUnique: async ({ where }) =>
         admins.find((admin) => admin.id === where.id),

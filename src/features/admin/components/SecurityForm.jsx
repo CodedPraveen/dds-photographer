@@ -1,30 +1,9 @@
 "use client";
-
-import { useActionState } from "react";
+import { Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
+import { useActionState, useState } from "react";
 
 import { changePassword } from "@/features/admin/server/actions";
 
-export function SecurityForm() {
-  const [state, action, pending] = useActionState(changePassword, null);
-  return (
-    <form action={action}>
-      <label>
-        Current password
-        <input name="currentPassword" type="password" required />
-      </label>
-      <label>
-        New password
-        <input name="newPassword" type="password" minLength={12} required />
-      </label>
-      <label>
-        Confirm new password
-        <input name="confirmPassword" type="password" minLength={12} required />
-      </label>
-      {state?.error && <p role="alert">{state.error}</p>}
-      {state?.success && <p role="status">{state.success}</p>}
-      <button disabled={pending}>
-        {pending ? "Changing…" : "Change password"}
-      </button>
-    </form>
-  );
-}
+const requirements = [["At least 12 characters", (value) => value.length >= 12], ["One uppercase letter (A–Z)", (value) => /[A-Z]/.test(value)], ["One lowercase letter (a–z)", (value) => /[a-z]/.test(value)], ["One number (0–9)", (value) => /\d/.test(value)], ["One special character", (value) => /[^A-Za-z0-9]/.test(value)]];
+
+export function SecurityForm() { const [state, action, pending] = useActionState(changePassword, null); const [values, setValues] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" }); const [visible, setVisible] = useState({ currentPassword: false, newPassword: false, confirmPassword: false }); const update = (key, value) => setValues((current) => ({ ...current, [key]: value })); const strength = requirements.filter(([, check]) => check(values.newPassword)).length; const input = (name, label, placeholder) => <label className="admin-security-field">{label}<div className="admin-security-input"><LockKeyhole size={19} /><input name={name} type={visible[name] ? "text" : "password"} required minLength={name !== "currentPassword" ? 12 : undefined} placeholder={placeholder} value={values[name]} onChange={(event) => update(name, event.target.value)} /><button type="button" aria-label={visible[name] ? `Hide ${label}` : `Show ${label}`} onClick={() => setVisible((current) => ({ ...current, [name]: !current[name] }))}>{visible[name] ? <EyeOff size={19} /> : <Eye size={19} />}</button></div></label>; return <form action={action} className="admin-security-form">{input("currentPassword", "Current Password", "Enter your current password")}{input("newPassword", "New Password", "Enter a new password")}<div className="admin-security-strength"><div><strong>Password strength</strong><span>{strength} of 5 requirements</span></div><div className="admin-security-meter"><span style={{ width: `${strength * 20}%` }} /></div>{requirements.map(([label, check]) => <p className={check(values.newPassword) ? "is-valid" : ""} key={label}>{check(values.newPassword) ? "✓" : "○"} &nbsp;{label}</p>)}</div>{input("confirmPassword", "Confirm New Password", "Confirm your new password")}{state?.error && <p className="admin-security-error" role="alert">{state.error}</p>}{state?.success && <p className="admin-security-success" role="status">{state.success}</p>}<button className="admin-security-submit" disabled={pending}>{pending ? "Updating…" : "Update Password"}</button></form>; }

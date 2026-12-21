@@ -84,6 +84,13 @@ export async function POST(request, { params }) {
       });
     }
   }
+  // Gallery entry consent is the approved combined consent. If the external
+  // development service did not issue its consent reference, report a service
+  // availability failure rather than incorrectly asking the guest to consent
+  // again.
+  if (!consent && visitor?.consent) {
+    return searchErrorResponse("face_search_unavailable", 503);
+  }
   const accessError = getFaceSearchAccessError({
     gallery,
     visitor,

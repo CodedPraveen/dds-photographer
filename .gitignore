@@ -60,3 +60,7 @@ public/test*
 
 .vercel
 .env*
+
+
+# 
+private-evaluation*

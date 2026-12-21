@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+:root {
+  --font-inter: Inter, Arial, Helvetica, sans-serif;
+  --font-space-grotesk: "Arial Narrow", Arial, Helvetica, sans-serif;
+}
+
 @theme {
   --color-page: #060607;
   --color-surface: #111113;

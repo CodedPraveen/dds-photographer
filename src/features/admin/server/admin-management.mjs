@@ -53,7 +53,7 @@ export async function changeAdminRoleOrActiveState(
   tx,
   { adminId, role, isActive },
 ) {
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('dds.admin-master-state'))`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('dds.admin-master-state'))`;
   const current = await tx.adminUser.findUnique({ where: { id: adminId } });
   if (!current) throw new Error("Admin account not found.");
 
