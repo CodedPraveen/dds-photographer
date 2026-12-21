@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Download, Eye, X } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Download, Eye, Info, Search, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
@@ -377,18 +377,8 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
       <div className={styles.findDetails}>
         {consentState === "consented" && (
           <div className={styles.searchPanel}>
-            <div className={styles.selfieActions}>
-              <button
-                type="button"
-                className={styles.secondaryAction}
-                onClick={() => openCamera()}
-                disabled={controlsBusy || cameraOpen}
-              >
-                Take Selfie
-              </button>
-            </div>
-
-            {(cameraOpen || capturedPreview) && (
+            <div className={styles.findSearchLayout}>
+              <div className={styles.cameraColumn}>
               <div className={styles.cameraPanel} aria-label="Selfie camera">
                 <div className={styles.cameraStage}>
                   {cameraOpen && (
@@ -415,6 +405,7 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
                       unoptimized
                     />
                   )}
+                  {!cameraOpen && !capturedPreview && <div className={styles.cameraPlaceholder}><Camera size={48} /><strong>Camera Preview</strong><span>Allow camera access to take a selfie</span></div>}
                   {cameraOpen && cameraStatus !== "ready" && (
                     <p className={styles.cameraStageMessage} role="status">
                       {cameraStatus === "requesting"
@@ -452,6 +443,8 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
                   </div>
                 ) : (
                   <div className={styles.cameraControls}>
+                    {!capturedPreview && <button type="button" className={styles.primaryAction} onClick={() => openCamera()} disabled={controlsBusy}><Camera size={17} />Take Selfie</button>}
+                    {capturedPreview && <>
                     <button
                       type="button"
                       className={styles.secondaryAction}
@@ -468,10 +461,13 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
                     >
                       Use Photo
                     </button>
+                    </>}
                   </div>
                 )}
               </div>
-            )}
+              </div>
+              <aside className={styles.howItWorks}><h3>How it works</h3><p><Camera size={20} /><span><b>Take a Selfie</b>Use your camera to capture a clear selfie.</span></p><p><Search size={20} /><span><b>We Find Your Photos</b>We’ll match your face with photos in this gallery.</span></p><p><Eye size={20} /><span><b>View &amp; Download</b>Browse, select and download your photos.</span></p></aside>
+            </div>
 
             {cameraError && (
               <p className={styles.findError} role="alert">
@@ -506,13 +502,14 @@ export function FindMyPhotos({ token, faceSearchConsented = false }) {
               aria-busy={isSearching}
               disabled={!selectedFile || controlsBusy}
             >
-              {isSearching ? "Finding your photos…" : "Find my photos"}
+              {isSearching ? "Finding your photos…" : <><Search size={17} /> Find my photos</>}
             </button>
             {isSearching && (
               <p className={styles.findStatusMessage} role="status">
                 Comparing your selfie with indexed photos in this gallery…
               </p>
             )}
+            <p className={styles.privacyNote}><Info size={15} /> Your selected selfie remains in this browser until you remove it or leave this page. The gallery owner never stores this photo.</p>
           </div>
         )}
 
