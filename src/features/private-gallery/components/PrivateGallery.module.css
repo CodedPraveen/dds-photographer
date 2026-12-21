@@ -310,24 +310,23 @@
 .photoSectionHeader > span { padding: .45rem .8rem; border: 1px solid #725d33; border-radius: 999px; color: #f2d58c; white-space: nowrap; }
 
 .galleryGrid {
-  display: grid;
+  column-count: 1;
+  column-gap: .6rem;
   width: min(100%, var(--dds-container-max));
   margin: var(--dds-space-8) auto 0;
-  gap: var(--dds-space-4);
 }
 
 .galleryItem {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  min-height: 24rem;
+  display: inline-block;
+  width: 100%;
+  margin: 0 0 .6rem;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 12px;
   background: #111113;
+  break-inside: avoid;
 }
 
-.galleryItem:nth-child(3n + 1) {
-  min-height: 32rem;
-}
+.galleryImage { display: block; width: 100%; height: auto; object-fit: contain; }
 
 .emptyGallery {
   width: min(100%, var(--dds-container-max));
@@ -390,15 +389,11 @@
 .privacyNote { display: flex; align-items: flex-start; gap: .45rem; margin: 1rem 0 0; color: var(--dds-color-muted); font-size: .78rem; line-height: 1.45; }
 
 @media (min-width: 48rem) {
-  .galleryGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 11rem; gap: .55rem; }
-  .galleryItem, .galleryItem:nth-child(3n + 1) { min-height: 0; aspect-ratio: auto; }
-  .galleryItem:nth-child(4n + 1) { grid-row: span 2; }
-  .galleryItem:nth-child(4n + 2) { grid-row: span 2; }
-  .galleryItem:nth-child(4n + 3) { grid-column: span 2; grid-row: span 1; }
-  .galleryItem:nth-child(4n + 4) { grid-row: span 1; }
-  .galleryItem:nth-child(8n + 5) { grid-column: span 2; grid-row: span 2; }
-  .galleryItem:nth-child(8n + 6) { grid-column: span 1; grid-row: span 2; }
+  .galleryGrid { column-count: 3; }
 }
+
+@media (min-width: 80rem) { .galleryGrid { column-count: 4; } }
+@media (min-width: 110rem) { .galleryGrid { column-count: 5; } }
 .findStatus {
   flex: none;
   padding: 0.4rem 0.7rem;
@@ -758,11 +753,7 @@
 }
 
 @media (min-width: 30rem) and (max-width: 47.99rem) {
-  .galleryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 10rem; gap: .5rem; }
-  .galleryItem, .galleryItem:nth-child(3n + 1) { min-height: 0; aspect-ratio: auto; }
-  .galleryItem:nth-child(4n + 1) { grid-row: span 2; }
-  .galleryItem:nth-child(4n + 2) { grid-column: span 1; grid-row: span 1; }
-  .galleryItem:nth-child(4n + 3) { grid-column: span 2; grid-row: span 1; }
+  .galleryGrid { column-count: 2; }
 }
 
 @media (max-width: 47.99rem) {
