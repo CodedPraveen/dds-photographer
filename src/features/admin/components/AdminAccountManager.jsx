@@ -11,6 +11,8 @@ export function AdminAccountManager() {
   const [reference, setReference] = useState("");
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [drafts, setDrafts] = useState({});
+  const [savingId, setSavingId] = useState("");
   const load = async () => {
     setLoading(true);
     setError("");
@@ -22,6 +24,7 @@ export function AdminAccountManager() {
       if (!response.ok || !Array.isArray(result.accounts))
         throw new Error("Unable to load administrator accounts.");
       setAccounts(result.accounts);
+      setDrafts({});
     } catch {
       setReference(createReference());
       setError("load");
@@ -35,6 +38,7 @@ export function AdminAccountManager() {
     load();
   }, []);
   const update = async (adminId, changes) => {
+    setSavingId(adminId);
     const response = await fetch("/api/admin/accounts", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -44,10 +48,14 @@ export function AdminAccountManager() {
     if (!response.ok) {
       setReference(createReference());
       setError(result.error || "Unable to update administrator account.");
+      setSavingId("");
       return;
     }
+    setSavingId("");
     load();
   };
+  const draftFor = (account) => drafts[account.id] || { role: account.role, isActive: account.isActive };
+  const changeDraft = (account, changes) => setDrafts((current) => ({ ...current, [account.id]: { ...draftFor(account), ...changes } }));
   const copyReference = async () => {
     await navigator.clipboard.writeText(reference);
     setCopied(true);
@@ -138,25 +146,22 @@ export function AdminAccountManager() {
                 <td>{account.email}</td>
                 <td>
                   <select
-                    value={account.role}
-                    onChange={(e) =>
-                      update(account.id, { role: e.target.value })
-                    }
+                    value={draftFor(account).role}
+                    onChange={(e) => changeDraft(account, { role: e.target.value })}
                   >
                     <option value="ADMIN">Admin</option>
                     <option value="MASTER_ADMIN">Master Admin</option>
                   </select>
                 </td>
-                <td>{account.isActive ? "Active" : "Inactive"}</td>
+                <td>{draftFor(account).isActive ? "Active" : "Inactive"}</td>
                 <td>
                   <button
                     type="button"
-                    onClick={() =>
-                      update(account.id, { isActive: !account.isActive })
-                    }
+                    onClick={() => changeDraft(account, { isActive: !draftFor(account).isActive })}
                   >
-                    {account.isActive ? "Deactivate" : "Activate"}
+                    {draftFor(account).isActive ? "Deactivate" : "Activate"}
                   </button>
+                  <button type="button" disabled={!drafts[account.id] || savingId === account.id} onClick={() => update(account.id, drafts[account.id])}>{savingId === account.id ? "Saving…" : "Save"}</button>
                 </td>
               </tr>
             ))}
