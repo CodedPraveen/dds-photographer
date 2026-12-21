@@ -74,3 +74,18 @@ export async function PATCH(request) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 }
+export async function DELETE(request) {
+  const actor = await requireMaster();
+  if (!actor)
+    return NextResponse.json({ error: "Master Admin access required." }, { status: 403 });
+  const body = await request.json();
+  if (!body.adminId) return NextResponse.json({ error: "Admin account is required." }, { status: 400 });
+  const target = await prisma.adminUser.findUnique({ where: { id: body.adminId }, select: { id: true, email: true, isActive: true } });
+  if (!target) return NextResponse.json({ error: "Admin account not found." }, { status: 404 });
+  if (target.isActive) return NextResponse.json({ error: "Active admin accounts cannot be removed." }, { status: 400 });
+  await prisma.$transaction(async (tx) => {
+    await tx.adminAuditEvent.create({ data: { adminId: actor.id, action: "admin.account.remove_incomplete", targetId: target.id, metadata: { email: target.email } } });
+    await tx.adminUser.delete({ where: { id: target.id } });
+  });
+  return NextResponse.json({ ok: true, email: target.email });
+}

@@ -1,5 +1,5 @@
 "use client";
-import { Copy, Home, RefreshCw, Save, TriangleAlert, UserRoundPlus, X } from "lucide-react";
+import { Copy, Home, RefreshCw, Save, Trash2, TriangleAlert, UserRoundPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const createReference = () =>
@@ -61,6 +61,7 @@ export function AdminAccountManager() {
   const hasChanges = Object.keys(drafts).length > 0;
   const saveChanges = async () => { if (!hasChanges) return; setSaving(true); setError(""); const results = await Promise.all(Object.entries(drafts).map(([adminId, changes]) => update(adminId, changes))); if (results.every(Boolean)) { setDrafts({}); await load(); } setSaving(false); };
   const sendInvitation = async (event) => { event.preventDefault(); setInviteSaving(true); setInviteMessage(""); try { const response = await fetch("/api/admin/invitations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: inviteEmail, role: inviteRole }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error || "Unable to send invitation."); setInviteMessage("Invitation sent successfully."); setInviteEmail(""); await load(); } catch (inviteError) { setInviteMessage(inviteError.message); } finally { setInviteSaving(false); } };
+  const removeIncomplete = async (account) => { if (!window.confirm(`Remove the incomplete account for ${account.email}? You can then send a new invitation.`)) return; setError(""); const response = await fetch("/api/admin/accounts", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ adminId: account.id }) }); const result = await response.json(); if (!response.ok) { setError(result.error || "Unable to remove incomplete account."); return; } await load(); };
   const copyReference = async () => {
     await navigator.clipboard.writeText(reference);
     setCopied(true);
@@ -166,6 +167,7 @@ export function AdminAccountManager() {
                   >
                     {draftFor(account).isActive ? "Deactivate" : "Activate"}
                   </button>
+                  {!account.isActive && <button type="button" className="admin-accounts-remove" onClick={() => removeIncomplete(account)}><Trash2 size={15} />Remove &amp; Reinvite</button>}
                 </td>
               </tr>
             ))}
