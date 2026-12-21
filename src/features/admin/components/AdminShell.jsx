@@ -165,7 +165,7 @@ export function AdminShell({ children, role }) {
             </span>
           </div>
 
-          <form action={logout}>
+          <form action={logout} onSubmit={(event) => { if (!window.confirm("Are you sure you want to log out?")) event.preventDefault(); }}>
             <button className="admin-logout" type="submit">
               <LogOut size={17} />
               Log out
