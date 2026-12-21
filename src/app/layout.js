@@ -1,23 +1,7 @@
 import "./globals.css";
 
-import { Inter, Space_Grotesk } from "next/font/google";
-
 import NetworkStatus from "@/components/ui/network-status/NetworkStatus";
 import { siteConfig } from "@/config/site";
-
-const inter = Inter({
-  variable: "--font-inter",
-  display: "swap",
-  fallback: ["Arial", "Helvetica", "sans-serif"],
-  subsets: ["latin"],
-  weight: ["400", "600"],
-});
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
-  display: "swap",
-  subsets: ["latin"],
-  weight: ["700"],
-});
 
 export const metadata = {
   metadataBase: siteConfig.url,
@@ -61,7 +45,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html lang="en">
       <body>
         <NetworkStatus />
         {children}
