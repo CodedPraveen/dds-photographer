@@ -2,17 +2,167 @@
 import { Copy, Home, RefreshCw, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 
-const createReference = () => `ACC-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+const createReference = () =>
+  `ACC-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
 export function AdminAccountManager() {
-  const [accounts, setAccounts] = useState([]); const [error, setError] = useState(""); const [reference, setReference] = useState(""); const [loading, setLoading] = useState(true); const [copied, setCopied] = useState(false);
-  const load = async () => { setLoading(true); setError(""); try { const response = await fetch("/api/admin/accounts", { cache: "no-store" }); const result = await response.json(); if (!response.ok || !Array.isArray(result.accounts)) throw new Error("Unable to load administrator accounts."); setAccounts(result.accounts); } catch { setReference(createReference()); setError("load"); } finally { setLoading(false); } };
+  const [accounts, setAccounts] = useState([]);
+  const [error, setError] = useState("");
+  const [reference, setReference] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/accounts", {
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok || !Array.isArray(result.accounts))
+        throw new Error("Unable to load administrator accounts.");
+      setAccounts(result.accounts);
+    } catch {
+      setReference(createReference());
+      setError("load");
+    } finally {
+      setLoading(false);
+    }
+  };
   // The initial request synchronizes the component with the protected accounts API.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { load(); }, []);
-  const update = async (adminId, changes) => { const response = await fetch("/api/admin/accounts", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ adminId, ...changes }) }); const result = await response.json(); if (!response.ok) { setReference(createReference()); setError(result.error || "Unable to update administrator account."); return; } load(); };
-  const copyReference = async () => { await navigator.clipboard.writeText(reference); setCopied(true); setTimeout(() => setCopied(false), 1600); };
-  if (loading) return <main className="admin-page"><div className="admin-accounts-loading">Loading administrator accounts…</div></main>;
-  if (error === "load") return <main className="admin-accounts-error-page"><div className="admin-accounts-brand"><span><span className="admin-accounts-brand-icon">▣</span><strong>DDS Photographer</strong></span><small>STUDIO MANAGEMENT</small></div><section className="admin-accounts-error-card"><div className="admin-accounts-warning"><TriangleAlert size={58} /></div><div className="admin-accounts-eyebrow"><span />SOMETHING WENT WRONG<span /></div><h1>We couldn’t load the administrator accounts.</h1><p>Please try again. If the problem continues, check your connection or return to the dashboard.</p><div className="admin-accounts-actions"><button className="admin-accounts-primary" type="button" onClick={load}><RefreshCw size={20} />Try Again</button><a className="admin-accounts-secondary" href="/admin"><Home size={20} />Return to Dashboard</a></div><div className="admin-accounts-reference"><span>Reference ID: <strong>{reference}</strong></span><button type="button" onClick={copyReference} aria-label="Copy error reference ID"><Copy size={18} />{copied ? "Copied" : ""}</button></div></section></main>;
-  return <main className="admin-page"><div className="admin-page-header"><h1>Admin accounts</h1><p>Manage roles and access. Account changes are audited.</p></div><div className="admin-table-wrap"><table className="admin-data-table"><thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{accounts.map((account) => <tr key={account.id}><td>{account.email}</td><td><select value={account.role} onChange={(e) => update(account.id, { role: e.target.value })}><option value="ADMIN">Admin</option><option value="MASTER_ADMIN">Master Admin</option></select></td><td>{account.isActive ? "Active" : "Inactive"}</td><td><button type="button" onClick={() => update(account.id, { isActive: !account.isActive })}>{account.isActive ? "Deactivate" : "Activate"}</button></td></tr>)}</tbody></table></div></main>;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, []);
+  const update = async (adminId, changes) => {
+    const response = await fetch("/api/admin/accounts", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ adminId, ...changes }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      setReference(createReference());
+      setError(result.error || "Unable to update administrator account.");
+      return;
+    }
+    load();
+  };
+  const copyReference = async () => {
+    await navigator.clipboard.writeText(reference);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+  if (loading)
+    return (
+      <main className="admin-page">
+        <div className="admin-accounts-loading">
+          Loading administrator accounts…
+        </div>
+      </main>
+    );
+  if (error === "load")
+    return (
+      <main className="admin-accounts-error-page">
+        <div className="admin-accounts-brand">
+          <span>
+            <span className="admin-accounts-brand-icon">▣</span>
+            <strong>DDS Photographer</strong>
+          </span>
+          <small>STUDIO MANAGEMENT</small>
+        </div>
+        <section className="admin-accounts-error-card">
+          <div className="admin-accounts-warning">
+            <TriangleAlert size={58} />
+          </div>
+          <div className="admin-accounts-eyebrow">
+            <span />
+            SOMETHING WENT WRONG
+            <span />
+          </div>
+          <h1>We couldn’t load the administrator accounts.</h1>
+          <p>
+            Please try again. If the problem continues, check your connection or
+            return to the dashboard.
+          </p>
+          <div className="admin-accounts-actions">
+            <button
+              className="admin-accounts-primary"
+              type="button"
+              onClick={load}
+            >
+              <RefreshCw size={20} />
+              Try Again
+            </button>
+            <a className="admin-accounts-secondary" href="/admin">
+              <Home size={20} />
+              Return to Dashboard
+            </a>
+          </div>
+          <div className="admin-accounts-reference">
+            <span>
+              Reference ID: <strong>{reference}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={copyReference}
+              aria-label="Copy error reference ID"
+            >
+              <Copy size={18} />
+              {copied ? "Copied" : ""}
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  return (
+    <main className="admin-page">
+      <div className="admin-page-header">
+        <h1>Admin accounts</h1>
+        <p>Manage roles and access. Account changes are audited.</p>
+      </div>
+      {error && <p className="admin-invitations-alert" role="alert">{error}</p>}
+      <div className="admin-table-wrap">
+        <table className="admin-data-table">
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {accounts.map((account) => (
+              <tr key={account.id}>
+                <td>{account.email}</td>
+                <td>
+                  <select
+                    value={account.role}
+                    onChange={(e) =>
+                      update(account.id, { role: e.target.value })
+                    }
+                  >
+                    <option value="ADMIN">Admin</option>
+                    <option value="MASTER_ADMIN">Master Admin</option>
+                  </select>
+                </td>
+                <td>{account.isActive ? "Active" : "Inactive"}</td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      update(account.id, { isActive: !account.isActive })
+                    }
+                  >
+                    {account.isActive ? "Deactivate" : "Activate"}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  );
 }
