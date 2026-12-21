@@ -113,6 +113,101 @@ export default async function GalleryAdminPage({ params, searchParams }) {
       <section className="admin-card gallery-detail-card">
         <div className="admin-section-heading">
           <div>
+            <h2>Gallery settings</h2>
+            <p>Update the title, banner image, and access status.</p>
+          </div>
+        </div>
+
+        <form action={updateGallery.bind(null, id)} className="gallery-settings-form">
+          <div className="gallery-settings-basic">
+            <label className="gallery-field">
+              <span>Gallery title <b aria-hidden="true">*</b></span>
+              <input className="admin-input" name="title" defaultValue={gallery.title} maxLength={160} required />
+            </label>
+            <label className="gallery-field">
+              <span>Guest access mode</span>
+              <select className="admin-input" name="accessMode" defaultValue={gallery.accessMode}>
+                <option value="FULL_ACCESS">Full gallery</option>
+                <option value="FACE_SEARCH">Face search matches only</option>
+                <option value="PHOTO_SELECTION">Full gallery with photo selection</option>
+                <option value="VIP_FACE_SEARCH">VIP face search matches only</option>
+              </select>
+            </label>
+            <label className="gallery-checkbox-field">
+              <input name="isActive" type="checkbox" defaultChecked={gallery.isActive} />
+              <span>Allow visitors to access this gallery</span>
+            </label>
+            <div className="gallery-detail-meta">
+              <span>Created: {gallery.createdAt.toLocaleString("en-IN")}</span>
+              <span>Last updated: {gallery.updatedAt.toLocaleString("en-IN")}</span>
+            </div>
+            <button className="admin-primary-button" type="submit">Save changes</button>
+          </div>
+          <fieldset className="gallery-settings-banner">
+            <legend>Gallery Banner</legend>
+            <p className="admin-help-text">Choose the image visitors see first on the shared gallery link and QR poster.</p>
+            <GalleryBannerDropZone galleryId={id} banner={gallery.media.find((item) => item.isCover) || null} />
+          </fieldset>
+        </form>
+      </section>
+
+      <section className="admin-card gallery-detail-card gallery-private-links-card">
+        <div className="admin-section-heading">
+          <div>
+            <h2>Private Gallery Links</h2>
+            <p>
+              Share this gallery with your client using a secure link or QR code.
+            </p>
+          </div>
+        </div>
+
+        <div className="gallery-link-grid">
+          {galleryUrl ? (
+            <GalleryQrCode
+              galleryUrl={galleryUrl}
+              qrDataUrl={qrDataUrl}
+              posterUrl={`/api/admin/galleries/${id}/poster`}
+            />
+          ) : (
+            <div className="gallery-warning-message">
+              This gallery is inactive. Its private link is currently unavailable.
+            </div>
+          )}
+
+          <div className="gallery-pin-inline">
+            <div className="gallery-card-heading">
+              <h3>Gallery PIN</h3>
+              <p>The PIN is stored securely and is never displayed after saving.</p>
+            </div>
+            <div className="gallery-pin-status">Current PIN is securely set</div>
+            <form action={rotateGalleryPin.bind(null, id)} className="gallery-edit-form">
+              <label className="gallery-field"><span>New six-digit PIN</span><input className="admin-input" name="pin" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required /></label>
+              <button className="admin-secondary-button" type="submit">Rotate PIN</button>
+            </form>
+            <form action={revokeGallery.bind(null, id)} className="gallery-revoke-form">
+              <button className="admin-secondary-button" type="submit" disabled={!gallery.isActive}>Revoke Access</button>
+            </form>
+          </div>
+        </div>
+
+        <p className="admin-help-text gallery-qr-help">
+          This QR code contains the same signed 30-day link shown above. A new
+          token is generated when this admin page renders; revoking the gallery
+          increments its token version and invalidates previously issued links.
+        </p>
+
+        {qrDataUrl && (
+          <a className="gallery-download-qr admin-primary-button" href={qrDataUrl} download="gallery-qr-code.png">
+            ↓ Download QR Code
+          </a>
+        )}
+      </section>
+
+      <GalleryMediaManager galleryId={gallery.id} media={gallery.media} />
+
+      <section className="admin-card gallery-detail-card">
+        <div className="admin-section-heading">
+          <div>
             <h2>Gallery errors</h2>
             <p>Latest errors for this gallery. Older entries roll off after 50.</p>
           </div>
@@ -144,130 +239,6 @@ export default async function GalleryAdminPage({ params, searchParams }) {
         ) : (
           <p className="admin-help-text">No recorded errors for this gallery.</p>
         )}
-      </section>
-
-      <section className="admin-card gallery-detail-card">
-        <div className="admin-section-heading">
-          <div>
-            <h2>Gallery settings</h2>
-            <p>Update the title, banner image, and access status.</p>
-          </div>
-        </div>
-
-        <form
-          action={updateGallery.bind(null, id)}
-          className="gallery-edit-form"
-        >
-          <label className="gallery-field">
-            <span>Gallery title</span>
-            <input
-              className="admin-input"
-              name="title"
-              defaultValue={gallery.title}
-              maxLength={160}
-              required
-            />
-          </label>
-
-          <fieldset className="gallery-field">
-            <legend>Gallery banner</legend>
-            <p className="admin-help-text">
-              Choose the image visitors see first on the shared gallery link and
-              QR poster.
-            </p>
-            <GalleryBannerDropZone
-              galleryId={id}
-              banner={gallery.media.find((item) => item.isCover) || null}
-            />
-          </fieldset>
-
-          <label className="gallery-field">
-            <span>Guest access mode</span>
-            <select
-              className="admin-input"
-              name="accessMode"
-              defaultValue={gallery.accessMode}
-            >
-              <option value="FULL_ACCESS">Full gallery</option>
-              <option value="FACE_SEARCH">Face search matches only</option>
-              <option value="PHOTO_SELECTION">
-                Full gallery with photo selection
-              </option>
-              <option value="VIP_FACE_SEARCH">
-                VIP face search matches only
-              </option>
-            </select>
-          </label>
-
-          <label className="gallery-checkbox-field">
-            <input
-              name="isActive"
-              type="checkbox"
-              defaultChecked={gallery.isActive}
-            />
-            <span>Allow visitors to access this gallery</span>
-          </label>
-
-          <div className="gallery-detail-meta">
-            <span>Created: {gallery.createdAt.toLocaleString("en-IN")}</span>
-            <span>
-              Last updated: {gallery.updatedAt.toLocaleString("en-IN")}
-            </span>
-          </div>
-
-          <button className="admin-primary-button" type="submit">
-            Save changes
-          </button>
-        </form>
-      </section>
-
-      <section className="admin-card gallery-detail-card">
-        <div className="admin-section-heading">
-          <div>
-            <h2>Private Gallery Links</h2>
-            <p>
-              Share this link with clients to give them access to the gallery.
-            </p>
-          </div>
-        </div>
-
-        {galleryUrl ? (
-          <GalleryQrCode
-            galleryUrl={galleryUrl}
-            qrDataUrl={qrDataUrl}
-            posterUrl={`/api/admin/galleries/${id}/poster`}
-          />
-        ) : (
-          <div className="gallery-warning-message">
-            This gallery is inactive. Its private link is currently unavailable.
-          </div>
-        )}
-
-        <p className="admin-help-text">
-          This QR code contains the same signed 30-day link shown above. A new
-          token is generated when this admin page renders; revoking the gallery
-          increments its token version and invalidates previously issued links.
-        </p>
-
-        <form action={revokeGallery.bind(null, id)}>
-          <button
-            className="admin-secondary-button"
-            type="submit"
-            disabled={!gallery.isActive}
-          >
-            Revoke gallery access
-          </button>
-        </form>
-      </section>
-
-      <GalleryMediaManager galleryId={gallery.id} media={gallery.media} />
-
-      <section className="admin-card gallery-detail-card">
-        <div className="admin-section-heading"><div><h2>Gallery PIN</h2><p>The PIN is never displayed after saving. Rotate it to issue a new code.</p></div></div>
-        <form action={rotateGalleryPin.bind(null, id)} className="gallery-edit-form">
-          <label className="gallery-field"><span>New six-digit PIN</span><input className="admin-input" name="pin" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required /></label>
-          <button className="admin-secondary-button" type="submit">Rotate PIN</button>
-        </form>
       </section>
 
       <section className="admin-card gallery-danger-card">

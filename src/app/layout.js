@@ -1,5 +1,6 @@
 import "./globals.css";
 
+import { VercelToolbar } from "@vercel/toolbar/next";
 import { Inter, Nunito, Oswald, Space_Grotesk } from "next/font/google";
 
 import NetworkStatus from "@/components/ui/network-status/NetworkStatus";
@@ -85,6 +86,7 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${oswald.variable} ${nunito.variable}`}>
       <body>
         <NetworkStatus />
+        {process.env.NODE_ENV === "development" ? <VercelToolbar /> : null}
         {children}
       </body>
     </html>
