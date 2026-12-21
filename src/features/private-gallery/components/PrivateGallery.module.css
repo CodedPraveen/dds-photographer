@@ -1,7 +1,18 @@
 .entryPage,
 .galleryPage {
   min-height: 100svh;
-  background: var(--dds-color-background);
+  --dds-color-background: #060607;
+  --dds-color-foreground: #f2f0ea;
+  --dds-color-muted: #acaaa6;
+  --dds-color-surface: #111113;
+  --dds-color-border: #77746e;
+  --dds-color-focus: #00d492;
+  --dds-color-text-subtle: #8e8b84;
+  --dds-color-inverse-background: #111113;
+  --dds-color-inverse-foreground: #f2f0ea;
+  --dds-color-surface-raised: #1b1b1e;
+  background: #060607;
+  color: #f2f0ea;
 }
 
 .entryShell {
@@ -13,7 +24,7 @@
   position: relative;
   min-height: 42svh;
   overflow: hidden;
-  background: var(--dds-color-inverse-background);
+  background: #111113;
 }
 
 .coverImage,
@@ -71,8 +82,10 @@
 }
 
 .form {
-  width: min(100%, 31rem);
+  width: min(100%, 32.5rem);
   margin-inline: auto;
+  padding-top: clamp(1rem, 2vw, 2rem);
+  text-align: center;
 }
 
 .formIntro {
@@ -80,12 +93,25 @@
 }
 
 .eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
   margin-bottom: var(--dds-space-3);
   color: var(--dds-color-muted);
 }
 
+.eyebrow::before,
+.eyebrow::after {
+  width: 3.5rem;
+  height: 1px;
+  background: #c8a96b;
+  content: "";
+}
+
 .entryHeading {
   max-width: 12ch;
+  margin-inline: auto;
   font-size: clamp(2rem, 5vw, 3.75rem);
 }
 
@@ -110,7 +136,7 @@
   width: 100%;
   min-height: 3rem;
   padding: var(--dds-space-3) var(--dds-space-4);
-  border: 1px solid var(--dds-color-border);
+  border: 1px solid color-mix(in srgb, #c8a96b 55%, var(--dds-color-border));
   border-radius: var(--dds-radius-md);
   background: var(--dds-color-surface);
   transition:
@@ -119,8 +145,8 @@
 }
 
 .input:focus-visible {
-  border-color: var(--dds-color-focus);
-  box-shadow: 0 0 0 3px rgb(23 23 23 / 0.1);
+  border-color: #c8a96b;
+  box-shadow: 0 0 0 3px rgb(0 212 148 / 18%);
 }
 
 .input[aria-invalid="true"] {
@@ -171,6 +197,20 @@
 .submitButton {
   width: 100%;
   min-height: 3.25rem;
+  background: #00d492;
+  color: #000000;
+}
+
+.form > .label {
+  display: block;
+  text-align: left;
+  margin-bottom: var(--dds-space-2);
+}
+
+.form > .input {
+  display: block;
+  margin-bottom: var(--dds-space-3);
+  text-align: left;
 }
 
 .srStatus {
@@ -185,6 +225,54 @@
   border: 0;
 }
 
+@media (max-width: 40rem) {
+  .formPanel {
+    align-items: start;
+    padding: clamp(5rem, 18vh, 8rem) clamp(1.25rem, 6vw, 2rem) 3rem;
+  }
+
+  .form {
+    width: 100%;
+    max-width: 31rem;
+    margin-inline: auto;
+  }
+
+  .formIntro {
+    margin-bottom: clamp(2.5rem, 9vw, 3.5rem);
+  }
+
+  .entryHeading {
+    max-width: 10ch;
+    font-size: clamp(2.25rem, 12vw, 3.25rem);
+    line-height: 0.98;
+  }
+
+  .introCopy {
+    max-width: 30ch;
+    margin-top: 1.25rem;
+    font-size: 0.98rem;
+    line-height: 1.5;
+  }
+
+  .input,
+  .submitButton {
+    min-height: 3.5rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .formPanel {
+    padding: 4.5rem 1.25rem 2.5rem;
+  }
+
+  .entryHeading {
+    font-size: 2.45rem;
+    line-height: 0.98;
+  }
+
+  .introCopy { font-size: 0.94rem; }
+}
+
 .galleryPage {
   padding: var(--dds-space-8) var(--dds-container-padding) var(--dds-space-16);
 }
@@ -197,7 +285,6 @@
   justify-content: space-between;
   gap: var(--dds-space-6);
   padding-bottom: var(--dds-space-8);
-  border-bottom: 1px solid var(--dds-color-border);
 }
 
 .galleryHeading {
@@ -222,8 +309,8 @@
   aspect-ratio: 4 / 3;
   min-height: 24rem;
   overflow: hidden;
-  border-radius: var(--dds-radius-sm);
-  background: var(--dds-color-border);
+  border-radius: 16px;
+  background: #111113;
 }
 
 .galleryItem:nth-child(3n + 1) {
@@ -246,8 +333,9 @@
   width: min(100%, var(--dds-container-max));
   margin: var(--dds-space-8) auto;
   padding: var(--dds-space-6);
-  border: 1px solid var(--dds-color-border);
-  border-radius: var(--dds-radius-md);
+  border: 0;
+  border-radius: 16px;
+  background: #111113;
 }
 
 .findHeader {
@@ -360,8 +448,8 @@
   font-weight: var(--dds-font-weight-semibold);
 }
 .primaryAction {
-  background: var(--dds-color-gold);
-  color: var(--dds-color-background);
+  background: #00d492;
+  color: #000000;
 }
 .secondaryAction {
   border-color: var(--dds-color-text-subtle);
@@ -436,8 +524,8 @@
   aspect-ratio: 4 / 3;
   min-height: 12rem;
   overflow: hidden;
-  border-radius: var(--dds-radius-sm);
-  background: var(--dds-color-border);
+  border-radius: 16px;
+  background: #111113;
 }
 .resultPreviewButton {
   position: absolute;

@@ -174,8 +174,8 @@ def create_app(worker=None):
             store.replace_media(gallery_id, media_id, body.media_revision, image, authorization_ref=body.authorization_ref, model=(body.model_id, body.model_version))
             job_id = store.create_job(gallery_id, media_id, body.media_revision)
             store.update_job(job_id, "processing")
-            app.state.worker.process(gallery_id, media_id, body.media_revision, participant_id=body.participant_id)
-            store.update_job(job_id, "succeeded")
+            result = app.state.worker.process(gallery_id, media_id, body.media_revision, participant_id=body.participant_id)
+            store.update_job(job_id, result["status"])
             return {"status": "replaced", "media_id": media_id, "media_revision": body.media_revision, "job_id": job_id}
         except (ValueError, base64.binascii.Error) as error:
             if isinstance(error, ValueError) and str(error) == "stale media revision":

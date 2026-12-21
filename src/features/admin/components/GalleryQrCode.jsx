@@ -54,24 +54,36 @@ export default function GalleryQrCode({ galleryUrl, qrDataUrl, posterUrl }) {
     }
   }
 
+  async function shareLink() {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Private gallery", url: galleryUrl });
+      } else {
+        await copyLink();
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError") setCopyState("error");
+    }
+  }
+
   return (
     <div className="gallery-share-tools">
-      <div>
-        <button
-          className="admin-primary-button"
-          type="button"
-          onClick={sharePoster}
-          disabled={shareState === "loading"}
-        >
-          {shareState === "loading" ? "Preparing poster..." : "Share Gallery"}
-        </button>
-        <a
-          className="admin-secondary-button"
-          href={posterUrl}
-          download="gallery-share-poster.png"
-        >
-          Download share poster
-        </a>
+      <div className="gallery-share-actions">
+        <div className="gallery-share-actions-heading">
+          <h3>Share Gallery</h3>
+          <p>Share this gallery securely with your client.</p>
+        </div>
+        <div className="gallery-share-buttons">
+          <a className="admin-secondary-button" href={`https://wa.me/?text=${encodeURIComponent(galleryUrl)}`} target="_blank" rel="noreferrer"><span aria-hidden="true">◔</span> WhatsApp</a>
+          <a className="admin-secondary-button" href={`mailto:?subject=${encodeURIComponent("Private gallery")}&body=${encodeURIComponent(galleryUrl)}`}><span aria-hidden="true">✉</span> Email</a>
+          <button className="admin-secondary-button" type="button" onClick={shareLink}><span aria-hidden="true">⌯</span> Share</button>
+        </div>
+        <div className="gallery-poster-actions">
+          <button className="admin-secondary-button" type="button" onClick={sharePoster} disabled={shareState === "loading"}>
+            {shareState === "loading" ? "Preparing poster..." : "Share gallery poster"}
+          </button>
+          <a className="admin-secondary-button" href={posterUrl} download="gallery-share-poster.png">Download share poster</a>
+        </div>
         {shareState === "error" && (
           <p role="alert">
             Poster unavailable. Try downloading it or copy the gallery link.
@@ -85,6 +97,10 @@ export default function GalleryQrCode({ galleryUrl, qrDataUrl, posterUrl }) {
         {shareState === "shared" && <p role="status">Poster shared.</p>}
       </div>
       <div className="gallery-qr-preview">
+        <div className="gallery-card-heading">
+          <h3>QR Code</h3>
+          <p>Scan to open this private gallery.</p>
+        </div>
         <Image
           src={qrDataUrl}
           alt="QR code for the private gallery link"
@@ -92,30 +108,24 @@ export default function GalleryQrCode({ galleryUrl, qrDataUrl, posterUrl }) {
           height={320}
           unoptimized
         />
-        <a
-          className="admin-secondary-button"
-          href={qrDataUrl}
-          download="gallery-qr-code.png"
-        >
-          Download QR image
-        </a>
       </div>
-      <div className="gallery-private-link">
-        <a href={galleryUrl} target="_blank" rel="noreferrer">
-          {galleryUrl}
-        </a>
-        <button
-          className="admin-secondary-button"
-          type="button"
-          onClick={copyLink}
-          disabled={copyState === "loading"}
-        >
-          {copyState === "loading" ? "Copying..." : "Copy gallery link"}
-        </button>
-        {copyState === "success" && <p role="status">Gallery link copied.</p>}
-        {copyState === "error" && (
-          <p role="alert">Could not copy the link. Copy it manually.</p>
-        )}
+      <div className="gallery-link-panel">
+        <div className="gallery-card-heading">
+          <h3>Gallery Share Link</h3>
+          <p>Share this secure link directly with your clients.</p>
+        </div>
+        <div className="gallery-private-link">
+          <a href={galleryUrl} target="_blank" rel="noreferrer">
+            {galleryUrl}
+          </a>
+          <button className="gallery-copy-icon" type="button" onClick={copyLink} disabled={copyState === "loading"} aria-label="Copy gallery link" title="Copy gallery link">⧉</button>
+        </div>
+        <div className="gallery-link-actions">
+          {copyState === "success" && <p role="status">Gallery link copied.</p>}
+          {copyState === "error" && (
+            <p role="alert">Could not copy the link. Copy it manually.</p>
+          )}
+        </div>
       </div>
     </div>
   );

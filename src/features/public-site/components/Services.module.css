@@ -20,6 +20,13 @@
 .visualLabel span:first-child { font: 700 clamp(1.4rem, 3vw, 2.5rem)/1 var(--font-space-grotesk); }
 .visualLabel span:last-child { color: #acaaa6; font-size: .75rem; }
 .mobileVisual { display: none; }
-@media (max-width: 48rem) { .section { padding: 48px 0; } .layout { grid-template-columns: 1fr; } .visual { min-height: min(72vw, 28rem); } }
+@media (max-width: 48rem) {
+  .section { padding: 48px 0; }
+  .layout { grid-template-columns: 1fr; }
+  .visual { display: none; }
+  .mobileVisual { position: relative; display: block; grid-column: 1 / -1; width: 100%; min-height: min(72vw, 20rem); margin: 0 0 1rem; overflow: hidden; padding: 0; border: 0; border-radius: 16px; background: #060607; }
+  .mobileVisual:focus-visible { outline: 2px solid #00d492; outline-offset: 4px; }
+  .mobileVisualImage { object-fit: cover; }
+}
 @media (max-width: 30rem) { .list { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .visualImage { transition: none; } }

@@ -238,9 +238,18 @@ class IndexingStore:
                             (gallery_id,media_id,face_index,face_id,job_id,bbox) VALUES (%s,%s,%s,%s,%s,%s)
                     """, (job["gallery"], job["media"], face.face_index,
                           uuid5(NAMESPACE_OID, f'{job["id"]}:{face.face_index}'), job["id"], list(face.detection[:4])))
-                status = "partial" if any(face.embedding is None for face in scan.faces) else "succeeded"
+                has_success = any(face.embedding is not None for face in scan.faces)
+                has_failure = any(face.embedding is None for face in scan.faces)
+                if has_failure and not has_success:
+                    status = "retry" if row[0] < row[1] else "failed"
+                else:
+                    status = "partial" if has_failure else "succeeded"
             else:
-                status = "retry" if scan.code == ProcessingCode.DETECTION_FAILED and row[0] < row[1] else "failed"
+                retryable = scan.code in (
+                    ProcessingCode.DETECTION_FAILED,
+                    ProcessingCode.PROCESSING_FAILED,
+                )
+                status = "retry" if retryable and row[0] < row[1] else "failed"
             connection.execute("""
                 UPDATE ai_private.evaluation_index_jobs SET status=%s,result_code=%s,duration_ms=coalesce(duration_ms,0)+%s,
                     lease_token=NULL,lease_until=NULL,available_at=clock_timestamp()+(%s * interval '1 second'),
@@ -356,7 +365,12 @@ class IndexingWorker:
             if hashlib.sha256(job["image"]).hexdigest() != job["checksum"]:
                 scan = ScanResult(ProcessingCode.INVALID_IMAGE)
             else:
-                scan = self.engine.scan(EvaluationImage(job["image"], True))
+                try:
+                    scan = self.engine.scan(EvaluationImage(job["image"], True))
+                except Exception:
+                    # Keep the failure attached to this media job. A broken model
+                    # or unexpected OpenCV error must not stop unrelated images.
+                    scan = ScanResult(ProcessingCode.PROCESSING_FAILED)
         finally:
             done.set()
             heartbeat.join(6)
@@ -375,19 +389,21 @@ class IndexingWorker:
             return
 
     def _run(self):
-        try:
-            while not self.stop_event.is_set():
-                try:
-                    if not self.run_once():
-                        self.stop_event.wait(.1)
-                    self.failure = None
-                except psycopg.OperationalError:
-                    self.failure = "database_unavailable"
-                    self.stop_event.wait(.5)
-        except (psycopg.Error, RuntimeError, ValueError, OSError):
-            # Do not expose input bytes, connection strings or exception messages.
-            self.failure = "worker_stopped"
-            self.stop_event.set()
+        while not self.stop_event.is_set():
+            try:
+                if not self.run_once():
+                    self.stop_event.wait(.1)
+                self.failure = None
+            except psycopg.Error:
+                # A database outage affects only the current job attempt. The
+                # lease expires and the same media can be claimed after recovery.
+                self.failure = "database_unavailable"
+                self.stop_event.wait(.5)
+            except (RuntimeError, ValueError, OSError):
+                # Keep the worker alive for unrelated media and avoid exposing
+                # image bytes, connection strings, or exception messages.
+                self.failure = "worker_iteration_failed"
+                self.stop_event.wait(.5)
 
     def start(self):
         if self.thread is not None and self.thread.is_alive():
